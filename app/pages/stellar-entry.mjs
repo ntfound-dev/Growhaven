@@ -7,17 +7,12 @@ import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 import {repairOffer,ingredientView} from '../chain/stellar-equipment-view.mjs';
 import {marketCreation,tradeKind,reviewTrade,npcOffer,cafeOffer} from '../chain/stellar-market-preflight.mjs';
 import {mountStellarSettlement} from '../ui/stellar-settlement.mjs';
+import {quickProductionActions} from '../chain/stellar-production-view.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
 const roles=['Farmer','Rancher','Chef','Craftsman'];
-const actions=Object.freeze({
-  Farmer:[['Plant wheat','crop_action',['Plant','wheat']],['Water wheat','crop_action',['Water','wheat']],['Harvest wheat','crop_action',['Harvest','wheat']],['Refill water','refill_water',[]]],
-  Rancher:[['Water hen','animal_action',[0,'Water','poultryFeed']],['Feed hen','animal_action',[0,'Feed','poultryFeed']],['Collect eggs','animal_action',[0,'Collect','poultryFeed']]],
-  Chef:[['Bake bread','start_job',[0,'bread']],['Collect bread','collect_job',[0]]],
-  Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
-});
-let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null;
+let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null,confirmedAccount=null,estateAccount=null;
 const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,page:marketPage,submit:(label,op,args)=>run(()=>submit(label,op,args))});
@@ -29,7 +24,7 @@ $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classLi
 installHudVisibility(document,$('stellar-left-toggle'),{key:'growhaven:stellar:hud:left',targets:[$('estate-resource-hud'),$('stellar-hud-left-actions')],label:'player HUD',defaultOpen:true});
 installHudVisibility(document,$('stellar-right-toggle'),{key:'growhaven:stellar:hud:right',targets:[$('stellar-hud-tools')],label:'world tools',defaultOpen:true,onChange:open=>{if(!open)$('stellar-estate').querySelector('.estate-navigation').open=false;}});
 $('stellar-hud-menu').onclick=()=>{expandEstate(false);$('stellar-player-name').scrollIntoView({block:'start'});};
-function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
+function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateAccount=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=()=>{closeEstate();render();};
 async function enterArea(area){
  const role=validRole(player);if(!role||!loaded||api.pending())return;
@@ -41,7 +36,7 @@ async function enterArea(area){
   estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,verifyChat:async presence=>{if(busy||!loaded||api.pending())throw Error('Resolve wallet request first');const account=api.account();busy=true;try{await presence.verifyChat(account,challenge=>api.signChat(challenge));}finally{busy=false;render();}},onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
    if(id==='return-estate'){void run(()=>enterArea('estate'));return;}
    if(facilities.open(id,fixture)){expandEstate(false);if(estateArea==='village'&&id==='orders'){$('stellar-trade').open=true;$('stellar-trade').scrollIntoView({block:'start'});}else $('stellar-facilities').scrollIntoView({block:'start'});}
-  }});estateRole=role;estateArea=area;render();
+  }});estateRole=role;estateAccount=api.account();estateArea=area;render();
  }catch(error){console.warn('Stellar scene initialization failed',error);closeEstate();render();status('3D is not available on this device. Use your facility panels below.');}
 }
 $('stellar-enter-estate').onclick=()=>void run(()=>enterArea('estate'));
@@ -50,7 +45,9 @@ window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
 function render(){
-  const account=api?.account(),pending=api?.pending(),role=validRole(player);
+  const account=api?.account(),pending=api?.pending();
+  if(loaded&&confirmedAccount!==account){loaded=false;player=null;cosmetics=null;trade.clear();wardrobe.setView(null,0);}
+  const role=validRole(player);
   $('stellar-connect-panel').hidden=!!account;
   $('stellar-account').hidden=!account;
   $('stellar-address').textContent=account??'';
@@ -59,7 +56,7 @@ function render(){
   $('stellar-create').hidden=!account||!loaded||player!==null||!!pending;
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
-  if(estate&&(!account||(role&&estateRole!==role)))closeEstate();
+  if(estate&&(!account||estateAccount!==account||(!loaded&&!pending&&!busy)||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
     facilities.setRole(role,estateArea);
     $('stellar-production').hidden=estateArea==='village';$('stellar-guide').hidden=estateArea==='village';
@@ -80,13 +77,13 @@ function render(){
     const job=role==='Farmer'?player.crop?.[1]:role==='Rancher'?player.animals?.['0']:player.jobs?.['0'];
     $('stellar-work-state').textContent=job?.ready!=null?'Ready after '+new Date(Number(job.ready)*1000).toLocaleString()+'. The network checks readiness.':'Choose an activity to begin.';
     const panel=$('stellar-actions');panel.replaceChildren();
-    for(const [label,operation,args] of actions[role]){
+    for(const [label,operation,args] of quickProductionActions(role,player)){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>void run(()=>submit(label,operation,args));panel.append(button);
     }
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
-  const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!!pending||!$('stellar-estate').dataset.near;
+  const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!loaded||!!pending||!$('stellar-estate').dataset.near;
   settlement.setContext(account&&loaded&&role&&!pending?account:null);settlement.setBusy(busy||!available||!!pending);
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
 }
@@ -130,7 +127,8 @@ async function refresh(){
   if(validRole(p)&&p.starter?.[0]==='Claimed'){
     try{cosmetics=projectStellarWardrobe(await api.read('wardrobe',[account]));}catch{cosmetics=null;}
   }
-  player=p;loaded=true;
+  if(api.account()!==account)throw Error('Wallet account changed during refresh');
+  player=p;confirmedAccount=account;loaded=true;
   status(api.pending()?'Check your pending transaction.':p===null?'Create a character to begin.':validRole(p)?'Your workplace is ready.':'Choose your permanent profession.');
 }
 function confirmAction(label,{feeStroops}){
@@ -159,7 +157,7 @@ async function receipt(){
   submittedMotion=null;
 }
 async function submit(label,operation,args){
-  if(!loaded||api.pending())throw Error('Resolve previous pending transaction');
+  if(!loaded||confirmedAccount!==api.account()||api.pending())throw Error('Resolve previous pending transaction');
   status('Checking the action with Stellar…');
   if(operation==='npc_buy'||operation==='npc_sell'){
     const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);

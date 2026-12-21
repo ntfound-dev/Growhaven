@@ -54,3 +54,29 @@ export function cafeTickets(player,now=Date.now()/1000){
 export function cafeMenu(player){
  return Object.entries(player?.cafe?.menu??{}).filter(([item,price])=>Number.isInteger(price)&&price>0&&price<=100).map(([item,price])=>({item,price,stock:player.inventory?.[item]??0}));
 }
+
+ // Quick actions use the same confirmed state as the facility panels.
+export function quickProductionActions(role,player){
+ if(!player)return [];
+ if(role==='Farmer'){
+  const field=fieldCards(player).find(f=>f.value===0);
+  const refill=['Refill water','refill_water',[]];
+  if(!field)return [refill];
+  if(!field.active)return [['Plant wheat','crop_action',['Plant','wheat']],refill];
+  const item=field.item;
+  return [['Water '+human(item),'crop_action',['Water',item]],['Harvest '+human(item),'crop_action',['Harvest',item]],refill];
+ }
+ if(role==='Rancher'){
+  const animal=animalCards(player)[0];
+  if(!animal)return [];
+  const {value,kind}=animal,feed=animalFeedChoices(player,value)[0];
+  return [['Water '+kind,'animal_action',[value,'Water',feed]],['Feed '+kind,'animal_action',[value,'Feed',feed]],['Collect '+(kind==='hen'?'eggs':'milk'),'animal_action',[value,'Collect',feed]]];
+ }
+ if(role==='Chef'||role==='Craftsman'){
+  const item=role==='Chef'?'bread':'parts',jobs=jobCards(player),free=jobs.find(j=>!j.active),active=jobs.find(j=>j.item===item),out=[];
+  if(free)out.push([role==='Chef'?'Bake bread':'Craft parts','start_job',[free.value,item]]);
+  if(active)out.push(['Collect '+item,'collect_job',[active.value]]);
+  return out;
+ }
+ return [];
+}

@@ -204,6 +204,7 @@ try{
    assert.equal(await page.locator('#stellar-work').isVisible(),false);
    await page.locator('#stellar-receipt').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
+   if(role==='Farmer'){assert.equal(await page.getByRole('button',{name:'Plant wheat',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Harvest wheat',exact:true}).count(),1);}
    if(viewport.width===1280){
     if(role==='Farmer')assert.equal(await page.locator('#stellar-estate').getAttribute('data-crop'),'wheat');
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-confirmed-operation'),role==='Farmer'?'crop_action':role==='Rancher'?'animal_action':'start_job');

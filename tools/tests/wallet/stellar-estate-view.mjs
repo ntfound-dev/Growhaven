@@ -192,3 +192,13 @@ assert.deepEqual(cafeOffer('cafe_buy','chef','bread',openChef,'buyer',npcPlayer)
 assert.equal(cafeOffer('cafe_buy','buyer','bread',openChef,'buyer',npcPlayer),null);
 assert.equal(cafeOffer('cafe_dine','chef','bread',{...openChef,cafe:{...openChef.cafe,open:false}},'buyer',npcPlayer),null);
 console.log('PASS NPC catalog, stock/capacity and fresh cafe menu preflight');
+
+import {quickProductionActions} from '../../../app/chain/stellar-production-view.mjs';
+const shortcuts=quickProductionActions('Farmer',{property_nft:1,crop:['Active',{item:'corn',ready:100}]});
+assert.ok(shortcuts.some(a=>a[0]==='Harvest corn'&&a[2][1]==='corn'));
+assert.ok(!shortcuts.some(a=>a[0]==='Plant wheat'));
+assert.deepEqual(quickProductionActions('Rancher',{animals:{2:{kind:'cow'}},animal_nfts:{2:42}})[0][2],[2,'Water','hay']);
+assert.deepEqual(quickProductionActions('Chef',{facility_slots:2,jobs:{0:{item:'soup',ready:100}}})[0][2],[1,'bread']);
+assert.deepEqual(quickProductionActions('Craftsman',{facility_slots:1,jobs:{0:{item:'parts',ready:100}}}),[['Collect parts','collect_job',[0]]]);
+assert.deepEqual(quickProductionActions('Chef',{facility_slots:1,jobs:{0:{item:'soup',ready:100}}}),[]);
+console.log('PASS state-bound quick actions and occupied job slots');

@@ -1,4 +1,11 @@
-# Architecture decision — Stellar World size
+# Stellar architecture decisions
+
+Current: World owns gameplay, inventory, Coin, NFT and escrow; Rules immutable catalogs and calculations; Ranking World-bound rankings; Commerce lifecycle; Settlement Disabled; Grow disposable verified proof only. Five gameplay instances, six core artifacts and three session lab artifacts. Numeric dispatch supersedes tagged input. World 127137 B. See [verified release](../../docs/technical/stellar/current-status.md). No in-place migration or arbitrary generic state setter.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 Date: 2026-12-16. Scope: source dependency review at 7dcbef2, preceding verified optimized build at eb8cd2f. Internal engineering audit, not independent security certification.
 

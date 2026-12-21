@@ -1,4 +1,11 @@
-# Stellar audit baseline — 2026-12-16
+# Stellar contract internal audit
+
+Current evidence: [26 signed transactions and 83 assertions](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463), five verified core hashes/bindings, [TGROW constructor and reserve](https://github.com/ntfound-dev/Growhaven/actions/runs/50740710766), [recovery-only Relayer](https://github.com/ntfound-dev/Growhaven/actions/runs/50737161358). World 127137 B. This is evidence reconciliation, not a fresh independent security assessment. Historical findings below are not automatically closed. Open: maximal Player state, economic abuse and distribution fairness, persistent custody, settlement conversion, archive/restore/TTL, independent dependency and cross-contract audit, physical wallet acceptance. No mainnet.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 Scope: source review of World and TGROW at 98a1cd2 and first remediation batch. Internal review only, not an independent security certification.
 

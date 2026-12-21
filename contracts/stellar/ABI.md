@@ -1,4 +1,11 @@
-# Stellar ABI routing — first slim experiment
+# Stellar ABI — Protocol 30
+
+Current interface: numeric `execute(actor, opcode, args: Vec<Val>)`, explicit ScVal and tagged results. The numeric command ABI v2 section below supersedes earlier typed-enum experiments. 78 logical routes, 69 enabled and 9 disabled. Generated XDR specs from [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/50733451111) and [routing source](../../packages/wallet/stellar/routes.mjs) are authoritative. OZ 0.8 TGROW balance uses `account: Address`, not `id`; total_supply is opt-in. NFT mint retains explicit ID and collision checks. See [release](../../docs/technical/stellar/current-status.md).
+
+---
+
+## Historical engineering record — not current instructions
+
 
 Baseline CI #40: World 149,360 bytes, 29,115-byte spec. This pre-deployment ABI change removes 19 duplicate World exports. It does not remove game operations or relax any authorization. Route using `packages/wallet/stellar/routes.mjs`; transport/signing integration is still pending. Existing Gno adapter untouched.
 

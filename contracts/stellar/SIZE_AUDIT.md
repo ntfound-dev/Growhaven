@@ -1,4 +1,25 @@
-# Audit ukuran WASM dan arsitektur Stellar
+# Stellar WASM size audit
+
+## Current Protocol 30 artifacts
+
+| Artifact | Bytes |
+|---|---:|
+| World | 127137 |
+| Rules | 31121 |
+| Ranking | 9178 |
+| Commerce | 10523 |
+| Settlement | 12413 |
+| TGROW | 37169 |
+| Session account | 29964 |
+| Session policy | 12881 |
+| Session verifier | 1156 |
+
+World has 3935 bytes (3.0%) headroom under 131072 bytes. [Core build](https://github.com/ntfound-dev/Growhaven/actions/runs/50719451008), [session build](https://github.com/ntfound-dev/Growhaven/actions/runs/50722754721), [latest CI](https://github.com/ntfound-dev/Growhaven/actions/runs/50733451111). Reviewed artifact sizes, not throughput or maximal state proof. Older mixed-language engineering notes below are historical.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 Tanggal 16 Desember 2026. Baseline `c4c6eab`, [CI #40](https://github.com/ntfound-dev/Growhaven/actions/runs/49754952630). Audit internal berbasis kode dan artefak CI, bukan sertifikasi keamanan eksternal.
 

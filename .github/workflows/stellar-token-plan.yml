@@ -1,0 +1,23 @@
+name: Stellar Token Plan
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/plan_persistent_grow.py'
+      - 'tools/release/stellar/test_plan_persistent_grow.py'
+      - '.github/workflows/stellar-token-plan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline plan validation (no deployment)
+        run: |
+          python3 tools/release/stellar/test_plan_persistent_grow.py -v
+          python3 tools/release/stellar/plan_persistent_grow.py --help

@@ -51,10 +51,19 @@ python -m pip install stellar-sdk==17.0.2
 
 The TGROW helper requires an existing manifest: it does not generate salts or a deployment plan from an empty file. For a disposable reproduction use the pinned [TGROW proof workflow](../../../.github/workflows/stellar-tgrow-testnet.yml) and [planner](../../../tools/release/stellar/plan_grow_proof.py), which create a separate manifest for two disposable identities. Do not use the previous core manifest or disposable token ID for a persistent deployment. A new operator-controlled token requires a separately reviewed manifest containing network, rpc, source controller, and contracts.grow with predicted contract id, salt, exact SHA-256 and status planned. Derive the ID from the controller and salt using the pinned CLI. Preserve the manifest and identity; never replace an uncertain plan. The constructor config is recorded by the non-submit helper before authorization.
 
-For an explicitly reviewed new token plan, select and preserve a future launch timestamp, for example seven days ahead:
+For an explicitly reviewed new token plan, select and preserve a future launch timestamp. The operator-controlled planner below validates the pinned token artifact and distinct local public identities, derives a new contract ID and exclusively creates the manifest required by deploy_grow.py. It cannot sign or submit. Back up both identities outside CI; do not use disposable proof accounts. Choose the launch only when the pre-launch distribution plan is ready.
 
 ```sh
 LAUNCH=$(python -c 'import time; print(int(time.time())+7*86400)')
+python3 tools/release/stellar/plan_persistent_grow.py \
+  --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
+  --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \
+  --manifest "$HOME/growhaven-token/manifest.json"
+```
+
+Use the same launch value recorded in the manifest for the following constructor check. Do not generate a new timestamp after planning. The following example assumes the same shell:
+
+```sh
 python tools/release/stellar/deploy_grow.py \
   --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
   --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \

@@ -1,4 +1,15 @@
-# Stellar session authorization — proposed, not enabled
+# Stellar session authorization — verified recovery-only lab
+
+Protocol 30: SDK 30.0.0, Host 30.0.1, CLI 30.0.1 and pinned local OpenZeppelin 0.8 dependency port (not independently audited).
+
+[Internal proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50723652179) and [Relayer proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50737161358) passed. Separate owner-approved smart C-account, one active non-default recovery rule, ephemeral Ed25519 session key, ledger expiry 20/30/60 minutes and up to 60 operations. Exact World, actor, opcode 3073 and Rest/Sleep/Drink only. Smart Account Kit 0.11.1 and the internal canonical OZ 0.8 digest must agree. Delegated owner uses the structured preimage. Verified grant reader checks three reviewed WASM hashes and authFormat oz-0.8. Sponsor simulates, reserves fees durably, validates Relayer sign-only envelope, submits once and retains receipt. Live recovery changed state, wrong-key/replay/revoked simulations rejected, session revoked. Sleep/Drink offline coverage does not imply separately signed live receipts.
+
+Public Auto-sign and existing G-account migration are not enabled. Physical Varial flow, persistent private sponsor, cross-device/world sequence coordination, TTL and independent review remain gates. Historical provisioning and serving commands are blocked on the new release; use [reviewed operator proof](../../../labs/stellar-session-policy/relayer/README.md). No primary wallet secret or automatic resubmission.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 ## Current decision
 

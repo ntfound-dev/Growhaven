@@ -1,5 +1,12 @@
 # Stellar wallet transport
 
+Current production client uses JS SDK 17.5.0 and Varial 7.0.0, pinned Protocol 30 World and five core IDs in networks.mjs. No TGROW, settlement or review activation. Production READY on fa5520f. [Transport #32](https://github.com/ntfound-dev/Growhaven/actions/runs/50728054429), [Browser #25](https://github.com/ntfound-dev/Growhaven/actions/runs/50728054442), [Frontend #40](https://github.com/ntfound-dev/Growhaven/actions/runs/50728054360) passed fixture tests, not physical acceptance. 69 enabled / 9 disabled logical routes. Manual approval, typed ScVal, simulation, envelope validation, fee consent, receipt reconciliation and Web Locks. Same-origin owner/world lock is not cross-device/world coordination. Preserve old pending journals; never auto-retry. Isolated session signer, reader, lifecycle, panel and recovery client verified via [Kit/Relayer proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50737161358), not mounted in public gameplay. See [release](../../../docs/technical/stellar/current-status.md).
+
+---
+
+## Historical engineering record — not current instructions
+
+
 Tahap integrasi terpisah, belum dipasang pada AppKit/scene produksi. Testnet deployment IDs berasal dari CI 49802669796 dan smoke 49925789707. `networks.mjs` tidak berisi alamat TGROW karena token belum deployed.
 
 - `codec.mjs`: tipe ScVal eksplisit, enum Rust sebagai vector Symbol, integer presisi, read allowlist, blokir fitur yang belum aktif.

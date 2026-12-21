@@ -1,4 +1,23 @@
-# Growhaven session policy lab
+# Growhaven session policy lab — Protocol 30
+
+Protocol 30: SDK 30.0.0, Host 30.0.1, CLI 30.0.1 and pinned local OpenZeppelin 0.8 dependency port (not independently audited).
+
+[Signed internal proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50723652179) and [real Relayer proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50737161358) passed. Account/policy/verifier WASMs 29,964 / 12,881 / 1,156 bytes; exact hashes enforced. Kit 0.11.1, JS SDK 17.5.0, Python SDK 17.0.2. Recovery only, 20/30/60 minutes and max 60 operations. No public service or identity migration.
+
+From repository root:
+
+```sh
+bash contracts/stellar/tools/prepare_protocol30.sh
+cargo generate-lockfile --manifest-path labs/stellar-session-policy/Cargo.toml
+cargo test --locked --manifest-path labs/stellar-session-policy/Cargo.toml --workspace
+```
+
+Build all three WASMs with CLI 30.0.1 as in [Protocol 30 CI](../../.github/workflows/stellar-protocol30.yml). Use [Relayer proof guide](relayer/README.md). Do not run historical local provisioning/serving commands: scripts deliberately block the new release pending physical-wallet proof. No primary wallet secrets or public Auto-sign.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 ## Current Protocol 30 source
 

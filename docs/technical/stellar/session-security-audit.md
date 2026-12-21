@@ -1,4 +1,23 @@
-# Stellar auto-sign release-readiness audit
+# Stellar Auto-sign internal release-readiness audit
+
+Current evidence reconciliation, not an independent penetration test. [CI #15](https://github.com/ntfound-dev/Growhaven/actions/runs/50729595604) passed 30 Python fixtures; [Relayer proof](https://github.com/ntfound-dev/Growhaven/actions/runs/50737161358) passed actual recovery and revocation. Prior findings remain traceable.
+
+| Finding | Current disposition |
+|---|---|
+| AS-01 | Shared owner/world journal regression passed; cross-device/world sequencing open. |
+| AS-02 | Bounded expiry reconciliation and tombstone implemented; production recovery open. |
+| AS-03 | Stale panel/account change and physical UI acceptance open. |
+| AS-04 | Private runner signing verified; multi-worker sequencing and limits open. |
+| AS-05 | TTL/archive/restore runbook open. |
+| AS-06 | SDK/fixtures verified; physical Varial and full session dialog open. |
+| AS-07 | Persistent sponsor and public provisioning not enabled. |
+
+NO-GO for public Auto-sign and mainnet. Historical findings are not automatically closed by CI success.
+
+---
+
+## Historical engineering record — not current instructions
+
 
 - Review date: 2026-12-17
 - Reviewed revision: `aa541af0624faf17321cb6c34e7ffae82b0c203a`

@@ -40,7 +40,7 @@ On failure, preserve the manifest and salt. Inspect the transaction hash in CLI 
 
 ## TGROW separate deployment
 
-TGROW requires distinct controller and registrar authorities, both authorized during construction, and a future launch timestamp. Use the verified explicit two-authority SDK path. Do not bypass constructor authorization. The separate Python 17.0.2 SDK helper uses the controller as the source and the registrar as a separate identity. Use local Testnet accounts only. Following confirmation, keys are read from CLI storage into process memory, not printed or persisted in the manifest.
+TGROW requires distinct controller and registrar authorities, both authorized during construction, and a future launch timestamp. The disposable proof is already verified; do not activate that instance or repeat deployment solely to reproduce evidence. Use the verified explicit two-authority SDK path. Do not bypass constructor authorization. The separate Python 17.0.2 SDK helper uses the controller as the source and the registrar as a separate identity. Use local Testnet accounts only. Following confirmation, keys are read from CLI storage into process memory, not printed or persisted in the manifest.
 
 ```sh
 stellar keys generate gh-registrar --network testnet --fund

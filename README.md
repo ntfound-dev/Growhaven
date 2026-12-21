@@ -2,7 +2,7 @@
 
 ![Growhaven](app/assets/growhaven-logo.webp)
 
-A 3D farming, ranching, business and life simulation developed by DXJ Labs. The Gno.land client is available; Stellar Testnet gameplay contracts are deployed and signed smoke tests pass, with browser integration pending.
+A 3D farming, ranching, business and life simulation developed by DXJ Labs. The Gno.land client is available; Stellar Protocol 30 Testnet gameplay and signed trade tests are verified, with a production browser client. Isolated Smart Account Kit, Relayer and TGROW proofs passed; public Auto-sign and conversion remain disabled.
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
 

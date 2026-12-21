@@ -3,7 +3,7 @@
 Network-specific engineering references are separated by ecosystem.
 
 - [Gno.land](gno/README.md) — existing Gno/Onyx implementation and release evidence.
-- [Stellar](stellar/README.md) — five Soroban gameplay contracts deployed to Testnet; signed smoke verified, browser integration pending.
+- [Stellar](stellar/README.md) — Protocol 30, five verified gameplay contracts, production frontend and isolated session/Relayer/TGROW proofs. Physical wallets and public Auto-sign remain gated.
 
 ## Shared references
 

@@ -92,7 +92,7 @@ The deployed Settlement constructor received `StakeConfig::Disabled`. There is n
 
 ### Read-only candidate verification
 
-The separate `verify_settlement_candidate.py` helper accepts a verified operator-controlled token manifest and a separate five-module candidate manifest. The latter must explicitly record `settlement: TestSettlement`, `review: Disabled`, `token` (the actual token ID), `activation_authorized: false`, the Testnet network/RPC, and verified module rows matching the reviewed core WASM hashes. The existing core deployer remains Disabled-only; no candidate deployment is implied. The verifier rejects overlap with the public core, checks live code hashes, token authorities and metadata, reciprocal bindings, conversion flags, and independent SEP-41 balance versus custody liabilities. An empty reserve is reported as unfunded, not ready for conversion. It uses simulation only and never signs, funds or changes configuration. Run only after a separately reviewed candidate deployment exists:
+The separate `verify_settlement_candidate.py` helper accepts a verified operator-controlled token manifest and a separate five-module candidate manifest. The latter must explicitly record `settlement: TestSettlement`, `review: Disabled`, `token` (the actual token ID), `activation_authorized: false`, the Testnet network/RPC, and verified module rows matching the reviewed core WASM hashes. The existing core deployer remains Disabled-only. The separate candidate deployer described below supplies this manifest; no candidate deployment is implied. The verifier rejects overlap with the public core, checks live code hashes, token authorities and metadata, reciprocal bindings, conversion flags, and independent SEP-41 balance versus custody liabilities. An empty reserve is reported as unfunded, not ready for conversion. It uses simulation only and never signs, funds or changes configuration. Run only after a separately reviewed candidate deployment exists:
 
 ```sh
 python3 tools/release/stellar/verify_settlement_candidate.py \\
@@ -102,3 +102,17 @@ python3 tools/release/stellar/verify_settlement_candidate.py \\
 ```
 
 A passing verification is not permission to activate or migrate. RPC reads are sequential and can change between calls; investigate or repeat a mismatched snapshot, never treat it as an atomic audit. Verify released reward funding provenance, signed gameplay and withdrawal/replay tests, archival and the explicit player migration decision separately. The offline fixture does not establish live deployment evidence.
+
+### Prepare an isolated token-bound candidate
+
+After deploying and verifying a retained-authority TGROW token, use the same reviewed Protocol 30 artifacts and a separate local funded Testnet identity. The new helper defaults to planning only. It pins the five WASM hashes and predicted IDs, checks the token constructor and rejects overlap with the current public core.
+
+```sh
+python3 tools/release/stellar/deploy_settlement_candidate.py \
+  --source gh-testnet \
+  --token-manifest "$HOME/growhaven-token/manifest.json" \
+  --wasm-dir "$HOME/growhaven-wasm" \
+  --manifest "$HOME/growhaven-candidate/manifest.json"
+```
+
+After review, an operator may run the same command with `--submit` and type `TESTNET CANDIDATE` locally. This uses Python stellar-sdk 17.0.2, typed constructor arguments, enforced simulation, a 10 Testnet XLM ceiling per create-contract transaction (WASM upload fees separate), and a receipt journal. A failed or uncertain submission stops rather than silently creating replacement addresses. The candidate uses TestSettlement (staking and funded conversion, no token checkout), not TestCommerce. No automatic funding, player migration, public frontend switch or token approval is performed. Offline tests cover planning and constructor order only; the signed deployment path has not yet been exercised on Testnet. Keep the existing world available.

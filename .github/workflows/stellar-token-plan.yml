@@ -8,6 +8,8 @@ on:
       - 'tools/release/stellar/verify_settlement_candidate.py'
       - 'tools/release/stellar/test_verify_settlement_candidate.py'
       - 'tools/release/stellar/deploy_testnet.py'
+      - 'tools/release/stellar/deploy_settlement_candidate.py'
+      - 'tools/release/stellar/test_deploy_settlement_candidate.py'
       - 'tools/release/stellar/requests/**'
       - '.github/workflows/stellar-token-plan.yml'
   workflow_dispatch:
@@ -27,3 +29,6 @@ jobs:
           python3 tools/release/stellar/plan_persistent_grow.py --help
           python3 tools/release/stellar/test_verify_settlement_candidate.py -v
           python3 tools/release/stellar/verify_settlement_candidate.py --help
+
+          python3 tools/release/stellar/test_deploy_settlement_candidate.py -v
+          python3 tools/release/stellar/deploy_settlement_candidate.py --help

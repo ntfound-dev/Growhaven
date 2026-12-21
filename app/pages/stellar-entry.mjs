@@ -5,7 +5,7 @@ import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
 import {installHudVisibility} from '../ui/hud-visibility.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 import {repairOffer,ingredientView} from '../chain/stellar-equipment-view.mjs';
-import {marketCreation,tradeKind,reviewTrade} from '../chain/stellar-market-preflight.mjs';
+import {marketCreation,tradeKind,reviewTrade,npcOffer,cafeOffer} from '../chain/stellar-market-preflight.mjs';
 import {mountStellarSettlement} from '../ui/stellar-settlement.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
@@ -162,9 +162,14 @@ async function submit(label,operation,args){
   if(!loaded||api.pending())throw Error('Resolve previous pending transaction');
   status('Checking the action with Stellar…');
   if(operation==='npc_buy'||operation==='npc_sell'){
-    const quote=await api.read('npc_quote',[args[0]]),price=quote?.[operation==='npc_buy'?0:1];
-    if(!Number.isSafeInteger(price)||price<=0)throw Error('Unavailable item');
-    args=[args[0],args[1],price];label+=' · '+args[1]+' × '+price+' Coin';
+    const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);
+    if(!offer){status('NPC trade unavailable. Check stock, Coin, warehouse space and quantity.');return;}
+    args=offer.args;label=offer.label;
+  }
+  if(['cafe_buy','cafe_dine'].includes(operation)){
+    const chef=await api.read('player',[args[0]]),offer=cafeOffer(operation,args[0],args[1],chef,api.account(),player);
+    if(!offer){status('Meal unavailable. Check the chef’s open menu, stock and your Coin.');return;}
+    args=offer.args;label=offer.label;
   }
   if(operation==='buy_repair'){
     const offer=repairOffer(await api.read('repair_quote',args.slice(0,2)),args[0],args[1],player);

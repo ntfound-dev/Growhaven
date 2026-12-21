@@ -178,3 +178,17 @@ assert.equal(settlementView({...disabledSettlement,enabled:true}).status,'unexpe
 assert.equal(settlementView({...disabledSettlement,custody:{token:'unexpected'}}).status,'unexpected');
 assert.equal(settlementView({...disabledSettlement,state:{...disabledSettlement.state,paid:1n}}).status,'unverified');
 console.log('PASS settlement disabled, unexpected and unverifiable status');
+
+import {npcItems,npcOffer,cafeOffer} from '../../../app/chain/stellar-market-preflight.mjs';
+const npcPlayer={...escrowPlayer,coin:20,inventory:{wheat:2,seed:3},role:['Selected',['Farmer']]};
+assert.deepEqual(npcItems('npc_sell',npcPlayer),['wheat']);
+assert.equal(npcOffer('npc_buy','seed',6,[4,0],npcPlayer),null);
+assert.equal(npcOffer('npc_buy','fertilizer',5,[5,3],{...npcPlayer,coin:50}),null);
+assert.deepEqual(npcOffer('npc_buy','seed',2,[4,0],npcPlayer).args,['seed',2,4]);
+assert.equal(npcOffer('npc_sell','wheat',3,[7,6],npcPlayer),null);
+assert.match(npcOffer('npc_sell','wheat',2,[7,6],npcPlayer).label,/12 Coin/);
+const openChef={role:['Selected',['Chef']],username:'ChefOne',cafe:{open:true,menu:{bread:5}},inventory:{bread:1}};
+assert.deepEqual(cafeOffer('cafe_buy','chef','bread',openChef,'buyer',npcPlayer).args,['chef','bread',5]);
+assert.equal(cafeOffer('cafe_buy','buyer','bread',openChef,'buyer',npcPlayer),null);
+assert.equal(cafeOffer('cafe_dine','chef','bread',{...openChef,cafe:{...openChef.cafe,open:false}},'buyer',npcPlayer),null);
+console.log('PASS NPC catalog, stock/capacity and fresh cafe menu preflight');

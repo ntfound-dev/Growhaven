@@ -17,6 +17,6 @@
 </section>
 <footer><a href="./">Return to Growhaven</a> · <a href="https://github.com/ntfound-dev/Growhaven/tree/main/docs/technical/stellar">Stellar field guide</a></footer>
 </main>
-<dialog id="stellar-confirm" aria-labelledby="stellar-confirm-title"><h2 id="stellar-confirm-title">Confirm action</h2><p id="stellar-confirm-text"></p><p id="stellar-confirm-fee"></p><form method="dialog"><button value="cancel">Cancel</button><button value="approve">Continue to wallet</button></form></dialog>
+<dialog id="stellar-confirm" class="village-game-dialog" aria-labelledby="stellar-confirm-title"><header><h2 id="stellar-confirm-title">Confirm action</h2></header><div class="game-dialog-content"><p id="stellar-confirm-text"></p><p id="stellar-confirm-fee" class="game-warning"></p><form method="dialog"><button value="approve" class="game-primary">Continue to wallet</button><button value="cancel" class="game-secondary" autofocus>Cancel</button></form></div></dialog>
 <script type="module" src="./pages/stellar-entry.mjs"></script>
 </body></html>

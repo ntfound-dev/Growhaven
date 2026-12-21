@@ -71,3 +71,20 @@ h2,h3,h4,p{margin:0 0 12px}h3{margin-top:18px}h4{font-size:15px;margin-top:16px}
 .stellar-scene-stage .estate-interaction button{min-height:44px;min-width:84px;padding:5px 10px;background:var(--paper-wood);color:var(--paper-on-wood);border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;font:650 14px var(--paper-body)}
 @media(max-width:600px){.stellar-game-hud .estate-hud{width:100%}.stellar-game-hud .estate-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:420px) and (orientation:landscape){#stellar-estate.estate-expanded .stellar-game-hud .estate-hud{max-height:100px;overflow:auto;pointer-events:auto}}
+
+/* Reuse Gno's game-dialog frame, game-chip and game-primary controls. Only
+   the inline mounting and Stellar typed-input layout are network-specific. */
+#stellar-facilities.stellar-facility-panel{width:100%;max-width:100%;max-height:none;margin:18px 0 0;overflow:hidden;color-scheme:light}
+#stellar-facilities>header{position:static}
+#stellar-facilities .facility-tabs{margin:0;padding-bottom:8px;border-bottom:1px solid var(--paper-line)}
+#stellar-facilities .facility-tabs button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
+#stellar-facilities .stellar-activity-tabs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#stellar-facilities .stellar-activity-tabs .game-chip{border-radius:7px;font-size:13px;text-align:left;white-space:normal;flex:1 1 120px}
+#stellar-facilities :is(input,select){color:var(--paper-ink);background:var(--paper-paper);border-color:var(--paper-line);min-width:0}
+#stellar-facilities label,#stellar-facilities .facility-result{color:var(--paper-muted)}
+#stellar-facilities .apiary-overview{background:transparent;border-color:var(--paper-line);color:var(--paper-ink);margin:0}
+#stellar-facilities .chef-tile{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center;border-bottom:1px solid var(--paper-line);padding:5px 0}
+#stellar-facilities .chef-tile p{font-size:12px;color:var(--paper-muted)}
+#stellar-facilities .stellar-item-art{width:42px;height:42px;object-fit:contain}
+#stellar-confirm.village-game-dialog{color-scheme:light}
+#stellar-confirm .game-dialog-content form{margin:0;grid-template-columns:minmax(0,1fr)}

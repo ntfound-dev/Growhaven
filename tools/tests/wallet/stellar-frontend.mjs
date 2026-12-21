@@ -147,6 +147,10 @@ try{
     console.log('PASS confirmed cosmetic equip and unequip updates live avatar');
    }
    await page.locator('[data-facility=warehouse]').click();
+   assert.equal(await page.locator('#stellar-facilities.village-game-dialog .game-primary').count(),1);
+   assert.ok(await page.locator('#stellar-facilities .chef-tile img').count()>0);
+   assert.equal(await page.locator('#stellar-facilities select[aria-label="Choose activity"]').isVisible(),false);
+   assert.equal(await page.locator('#stellar-facilities .stellar-activity-tabs [aria-pressed=true]').count(),1);
    assert.match(await page.locator('.apiary-overview').textContent(),/6 stored \+ 3 reserved \/ 24 capacity/);
    if(viewport.width===1280&&['Chef','Craftsman'].includes(role)){
     await page.locator('#stellar-estate canvas').click();
@@ -163,10 +167,10 @@ try{
    if(role==='Rancher'){
     await page.locator('[data-facility=apiary]').click();
     assert.match(await page.locator('.apiary-overview').textContent(),/Hive #15 · Colony #21/);
-    await page.locator('#stellar-facilities select[aria-label="Choose activity"]').selectOption({label:'Assign colony to hive'});
+    await page.locator('#stellar-facilities .stellar-activity-tabs').getByRole('button',{name:'Assign colony to hive',exact:true}).click();
     const inputs=page.locator('.facility-fields select');
     assert.equal(await inputs.nth(0).inputValue(),'22');assert.equal(await inputs.nth(1).inputValue(),'17');
-    await page.locator('#stellar-facilities select[aria-label="Choose activity"]').selectOption({label:'Care for bees'});
+    await page.locator('#stellar-facilities .stellar-activity-tabs').getByRole('button',{name:'Care for bees',exact:true}).click();
     assert.equal(await inputs.nth(0).inputValue(),'21');
    }
    await page.evaluate(()=>window.holdReceipt=true);

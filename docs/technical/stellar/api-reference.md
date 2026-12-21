@@ -50,7 +50,7 @@ Every row below takes the actor address separately as the first argument of exec
 | `apiary_water` | 1550 | `quantity: u32` | `Done` | Supply apiary water. |
 | `bee_action` | 4865 | `colony_id: u32`, `action: BeeAction` | `Done` | Care for colony or collect honey/wax. |
 | `buy_breeding_male` | 4611 | `kind: Symbol` | `Number` | Purchase male animal for breeding. |
-| `start_breeding` | 771 | `mother: u32`, `father: u32` | `Done` | Start breeding for owned compatible animals. |
+| `start_breeding` | 771 | `mother_token_id: u32`, `father_token_id: u32` | `Done` | Start breeding for owned compatible animals. |
 | `finish_breeding` | 4612 | `kind: Symbol` | `Number` | Complete ready breeding job. |
 | `split_colony` | 772 | `colony_id: u32`, `hive_id: u32` | `Number` | Split eligible colony into available hive. |
 | `expand_land` | 2310 | — | `Number` | Farmer spends 60 Coin for new land NFT; return ID. |
@@ -252,7 +252,38 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 | `vested_quote(pool: Symbol, launch: u64, now: u64)` | `Option<i128>` |
 
 
-The inherited SEP-41 token and SEP-50 NFT interfaces are supplied by OpenZeppelin, including the standard balance/transfer and ownership interfaces. Use the generated contract spec and [OpenZeppelin Stellar documentation](https://docs.openzeppelin.com/stellar-contracts) for inherited signatures. TGROW exposes total_supply through its opt-in extension. The current balance argument is account: Address.
+The inherited SEP-41 token and SEP-50 NFT interfaces use OpenZeppelin. World overrides direct NFT transfer to relocate productive state; transfer_from, approve and approve_for_all are explicitly rejected with Unavailable (12). A direct owner transfer exists at contract level but is not exposed by the public wallet write allowlist. Use the generated contract spec and [OpenZeppelin Stellar documentation](https://docs.openzeppelin.com/stellar-contracts) for inherited signatures. TGROW exposes total_supply through its opt-in extension. The current balance argument is account: Address.
+
+## Direct read selectors and enums
+
+| Logical read | Contract method | Meaning |
+|---|---|---|
+| coin_issued | World.stat(1) | Cumulative Coin issuance |
+| coin_spent | World.stat(2) | Cumulative Coin spent |
+| coin_outstanding | World.stat(3) | Issued minus spent |
+| paid_checkout_enabled | World.stat(4) | Treasury configuration present (0/1), normalized to bool by adapter; not proof of eligibility |
+| commerce_contract | World.contract_addr(1) | Bound Commerce |
+| rules_contract | World.contract_addr(2) | Bound Rules |
+| ranking_contract | World.contract_addr(3) | Bound Ranking |
+| settlement_contract | World.contract_addr(4) | Bound Settlement |
+
+A direct contract export is not automatically exposed through wallet.read or wallet.submit. The public codec has separate read and write allowlists. For example, expire_order, expire_barter and expire_nft are explicit direct writes rather than numeric commands; direct SEP-50 transfer is not accepted by the public submit codec. See [codec](../../../packages/wallet/stellar/codec.mjs).
+
+| Enum | Variants |
+|---|---|
+| Gender | Male, Female |
+| Role | Farmer, Rancher, Chef, Craftsman |
+| CropAction | Plant, Water, Fertilize, Harvest, Spray, Treat, HarvestStraw |
+| AnimalAction | Water, Feed, Collect, Manure, Clean, Treat |
+| Recovery | Rest, Sleep, Drink, EmergencyMeal, Bread, Egg, Milk |
+| BeeAction | Feed, Honey, Wax, Water, Supplement, Clean, Smoke, Treat, Queen |
+| MarketStatus | Open, Accepted, Completed, Cancelled, Expired |
+| SellerState | None, Assigned(Address) |
+| RoleState | Unselected, Selected(Role) |
+| StarterState | Unclaimed, Claimed(Starter) |
+| CropState | Empty, Active(Crop) |
+
+The wallet encodes its supported simple enum arguments as ScVal vectors containing the variant symbol. Payload-bearing result enums contain additional values; do not encode them as plain strings. See [state reference](storage.md) for structured values.
 
 ## World error reference
 

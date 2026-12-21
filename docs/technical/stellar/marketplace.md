@@ -44,7 +44,7 @@ Example: a Rancher offers one eggs for one bread with `create_barter('eggs', 'br
 
 A listing is a quote for a transferable idle NFT, not a transfer. Listing requires owner authorization, current ownership, no existing listing, Coin price 1–100000 and TTL 60–604800 seconds. A new listing increments the nonce. A buyer supplies token ID, exact nonce and price, cannot be the seller and must purchase before expiry. World relocates productive state and transfers Coin and ownership atomically. The seller can close a live listing; anyone can expire it after the deadline. Both operations match the nonce, so a stale cancellation cannot close a newer listing. The cleared record retains its nonce with zero price.
 
-Read `asset(token_id)`, `owner_of(token_id)` and `nft_listing(token_id)`. Check the current owner and price/nonce again just before submission. Busy, installed, equipped or locked assets may not be transferable even if the class supports transfers. The listing does not grant arbitrary SEP-50 movement. TGROW-priced listing and purchase remain disabled.
+Read `asset(token_id)`, `owner_of(token_id)` and `nft_listing(token_id)`. Check the current owner and price/nonce again just before submission. Busy, installed, equipped or locked assets may not be transferable even if the class supports transfers. Direct SEP-50 owner transfer also validates idle state and relocates productive state; listed assets cannot bypass settlement. Operator approvals and transfer_from are disabled, and the public wallet write codec does not expose direct transfer. The listing does not grant arbitrary SEP-50 movement. TGROW-priced listing and purchase remain disabled.
 
 ## Discovery and pagination
 

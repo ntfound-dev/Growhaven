@@ -38,7 +38,7 @@ Usernames are 3–20 ASCII letters, digits or underscores. The uniqueness index 
 
 ### Storage and identifiers
 
-The persistent `Player(Address)` record is an aggregate: identity, role/starter, property and NFT references, Coin, inventory, warehouse limits, escrow counters, production jobs, crops, animals, workshop/café/apiary state, needs, cooldowns and activity. The separate Name index and counters enforce identity uniqueness and allocate IDs. Player IDs, logical property IDs and NFT IDs are different namespaces. Do not assume they are equal. Storage access extends TTL within the network maximum; archival/restoration still needs an operational runbook.
+The persistent `Player(Address)` record is an aggregate: identity, role/starter, property and NFT references, Coin, inventory, warehouse limits, escrow counters, production jobs, crops, animals, workshop/café/apiary state, needs, cooldowns and activity. The separate Name index and counters enforce identity uniqueness and allocate IDs. Player IDs, logical property IDs and NFT IDs are different namespaces. Do not assume they are equal. See [state and storage](storage.md) for field definitions, key scopes and capacity accounting. Storage access extends TTL within the network maximum; archival/restoration still needs an operational runbook.
 
 ### Authorization and API design
 
@@ -46,7 +46,7 @@ The compact entrypoint is `execute(actor: Address, opcode: u32, args: Vec<Val>) 
 
 For example, create_character uses opcode 1025 with [String, Gender]; start_profession uses 1281 with [Role]. In the logical wallet API, actor is the first argument; in the contract API it is a separate argument, not duplicated in args. Result tags: Done, Number(u32), Stake(StakePosition), Amount(i128). A successful result is not evidence of inclusion until a transaction receipt is confirmed.
 
-Events include CharacterCreated(owner, id), ProfessionStarted(owner, role, property_id), SeedPurchased(owner, quantity, coin_spent), NpcTrade(owner, item, quantity, total, buy) and ProductionCollected(owner, item, quantity). Use the exact contract's event spec for XDR topic encoding. Events are discovery aids, not the canonical current inventory.
+Emitted events include CharacterCreated(owner, id), ProfessionStarted(owner, role, property_id), NpcTrade(owner, item, quantity, total, buy) and ProductionCollected(owner, item, quantity). SeedPurchased is declared but the current NPC seed purchase path publishes NpcTrade instead. See [event reference](events.md). Use the exact contract's event spec for XDR topic encoding. Events are discovery aids, not the canonical current inventory.
 
 Source: [World](../../../contracts/stellar/world/src/lib.rs), [player](../../../contracts/stellar/world/src/player.rs), [dispatcher](../../../contracts/stellar/world/src/commands.rs).
 

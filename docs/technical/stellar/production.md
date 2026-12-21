@@ -20,7 +20,7 @@ Verified: [plant wheat](https://stellar.expert/explorer/testnet/tx/93a81190882ed
 
 The starter provides a hen and cow in slots 0 and 1. animal_action(slot, action, feed) supports Water, Feed, Collect, Manure, Clean and Treat. The handler uses the actual owned animal, feed stock, health and readiness. Read animal_nfts and animals together; a slot is not the token ID. Capacity rights support tiers 3, 6, 12 and 24; query ranch_capacity rather than guessing free slots.
 
-Breeding uses owned compatible mother/father and a timed job; locked animals cannot be moved arbitrarily. Bee colonies and hives are distinct owned assets; assign a colony to a hive before applicable production/care actions. BeeAction variants: Feed, Honey, Wax, Water, Supplement, Clean, Smoke, Treat, Queen. Splitting requires an eligible colony and hive. The signed gameplay test verifies basic hen care and collection, not every breeding or apiary path.
+Breeding uses owned compatible mother/father NFT IDs (not animal slots) and a timed job; locked animals cannot be moved arbitrarily. Bee colonies and hives are distinct owned assets; assign a colony to a hive before applicable production/care actions. BeeAction variants: Feed, Honey, Wax, Water, Supplement, Clean, Smoke, Treat, Queen. Splitting requires an eligible colony and hive. The signed gameplay test verifies basic hen care and collection, not every breeding or apiary path.
 
 ### Feed and compost
 
@@ -37,7 +37,7 @@ Verified: [water hen](https://stellar.expert/explorer/testnet/tx/3bb96c950b4d083
 
 ## Chef and Craftsman recipe jobs
 
-Both use start_job(slot, output_item), then collect_job(slot). The slot must be usable and empty. Recipe inputs are debited at start. The base time increases by ten seconds for low needs; a usable tool can subtract five seconds (minimum ten), and an expansion asset grade can reduce time within the floor. The job stores item and ready timestamp. Collection creates one output, removes the job and records production. An occupied slot, wrong role, missing inputs, premature collection or insufficient capacity fails without granting output. Fence jobs require finish_fence instead.
+Both use start_job(slot, output_item), then collect_job(slot). The slot must be usable and empty. Recipe inputs are debited at start. The base time increases by ten seconds for low needs; a usable tool can subtract five seconds (minimum ten), and an expansion asset grade can reduce time within the floor. The job stores item and ready timestamp. See [Job and Player structures](storage.md). Collection creates one output, removes the job and records production. An occupied slot, wrong role, missing inputs, premature collection or insufficient capacity fails without granting output. Fence jobs require finish_fence instead.
 
 Chef recipes include bread (two wheat, oven, 45 seconds base), breakfast and soup. Craftsman recipes and equipment use the current Rules catalog; craft_equipment and finish_equipment are separate from commodity recipes and return asset IDs on completion.
 

@@ -26,7 +26,7 @@ Open http://localhost:8080/app/stellar.html. A static server does not implement 
 
 ## Integrate the client
 
-Use the [wallet integration example](wallet.md) to connect, read a player and prepare a user-approved write. Consult [API reference](api-reference.md) for argument types and [smart contracts](smart-contracts.md) for authorization and storage. Before developing a new action, identify the domain handler, add contract and typed-encoding regression tests, and preserve the confirmed-receipt boundary.
+Use the [wallet integration example](wallet.md) to connect, read a player and prepare a user-approved write. Consult [API reference](api-reference.md) for argument types and [smart contracts](smart-contracts.md) for authorization and storage. Before developing a new action, follow the [developer guide](development.md), [state reference](storage.md) and [security invariants](security.md). Add contract and typed-encoding regression tests, and preserve the confirmed-receipt boundary.
 
 ## Tests and release checks
 

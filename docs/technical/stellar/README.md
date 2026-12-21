@@ -10,6 +10,10 @@ Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://grow
 | [Architecture](architecture.md) | Contract boundaries, typed ABI and chain isolation |
 | [Smart contracts](smart-contracts.md) | Responsibilities, state, authorization and lifecycle |
 | [API reference](api-reference.md) | Numeric commands, direct signatures and errors |
+| [State and storage](storage.md) | Data types, persistent keys, ownership and capacity |
+| [Events](events.md) | Event payloads, filtering and reliable indexing |
+| [Security model](security.md) | Trust boundaries, invariants and failure handling |
+| [Developer guide](development.md) | Build, extend, test and verify contract changes |
 | [Game economy](economy.md) | Production, Coin, escrow, token distribution and custody |
 | [Production and facilities](production.md) | Role-specific workflows, timing, inputs and outputs |
 | [Run locally](getting-started.md) | Build and launch the client; reviewer checklist |

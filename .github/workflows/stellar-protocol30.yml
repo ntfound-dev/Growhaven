@@ -98,6 +98,9 @@ jobs:
               replace("world/src/assets.rs", "Base::mint(e,owner,id);", "if e.storage().persistent().has(&NFTStorageKey::Owner(id)) { return Err(WorldError::Arithmetic); }\n    Base::mint_with_id(e,owner,id);")
           else:
               replace("account/src/tests.rs", "let mut digest: Bytes = payload.into();\n    digest.append(&vec![e, rule].to_xdr(e));\n    let signature = key.sign(&e.crypto().sha256(&digest).to_bytes().to_array());", "let digest = stellar_accounts::smart_account::AuthDigestPreimage { account: account.clone(), signature_payload: payload, context_rule_ids: vec![e, rule] }.digest(e);\n    let signature = key.sign(&digest.to_array());")
+          if os.environ["CANDIDATE"] == "labs/stellar-session-policy":
+              with (root / "account/src/tests.rs").open("a") as f:
+                  f.write("\n#[test]\nfn protocol30_auth_digest_vector() {\n    let e = Env::default();\n    let account = Address::from_string(&String::from_str(&e, WORLD));\n    let digest = stellar_accounts::smart_account::AuthDigestPreimage {\n        account, signature_payload: BytesN::from_array(&e, &[42;32]),\n        context_rule_ids: vec![&e, 7u32],\n    }.digest(&e);\n    std::println!(\"OZ08_DIGEST_VECTOR={:?}\", digest.to_array());\n}\n")
           # No changes to active signers, contracts or deployment manifests.
           lock = root / "Cargo.lock"
           lock.unlink(missing_ok=True)
@@ -129,6 +132,77 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --workspace -- --nocapture 2>&1 | tee native-tests.log
+      - name: Cross-language authorization compatibility (isolated)
+        if: matrix.workspace == 'labs/stellar-session-policy'
+        working-directory: ${{ runner.temp }}/protocol30/labs/stellar-session-policy
+        run: |
+          set -euo pipefail
+          python3 -m pip install stellar-sdk==17.0.2
+          sandbox="$RUNNER_TEMP/protocol30"
+          mkdir -p "$sandbox/packages/wallet" "$sandbox/tools/tests/wallet"
+          cp -a "$GITHUB_WORKSPACE/packages/wallet/stellar" "$sandbox/packages/wallet/stellar"
+          cp "$GITHUB_WORKSPACE/tools/tests/wallet/stellar-session-signer.test.mjs" "$sandbox/tools/tests/wallet/"
+          npm ci --prefix "$sandbox/packages/wallet/stellar" --ignore-scripts --no-audit --no-fund
+          export STELLAR_SDK_DIR="$sandbox/packages/wallet/stellar"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "protocol30"
+          def replace(path, before, after, expected=1):
+              p = root / path
+              s = p.read_text()
+              assert s.count(before) == expected, f"Unexpected migration site: {path}"
+              p.write_text(s.replace(before, after))
+          # Only the isolated candidate uses the new digest.
+          py = "labs/stellar-session-policy/session_xdr.py"
+          replace(py, 'def auth_digest(payload, rule):\n    # Pinned OZ 0.7.3 native host test uses payload || XDR(Vec<u32>).\n    return sha(payload + rule_vector(rule).to_xdr_bytes())', 'def auth_digest(payload, rule, account):\n    return sha(scval.to_map({scval.to_symbol("account"): scval.to_address(account), scval.to_symbol("context_rule_ids"): rule_vector(rule), scval.to_symbol("signature_payload"): scval.to_bytes(payload)}).to_xdr_bytes())')
+          replace(py, 'auth_digest(authorization_payload_hash(preimage), rule)', 'auth_digest(authorization_payload_hash(preimage), rule, account)', 2)
+          js = "packages/wallet/stellar/session-signer.mjs"
+          replace(js, 'const digest=sdk.hash(join(payload,ids.toXdr()));', 'const digest=sdk.hash(v.scvMap([\n          new x.ScMapEntry({key:v.scvSymbol("account"),val:sdk.Address.fromString(account).toScVal()}),\n          new x.ScMapEntry({key:v.scvSymbol("context_rule_ids"),val:ids}),\n          new x.ScMapEntry({key:v.scvSymbol("signature_payload"),val:v.scvBytes(payload)})\n        ]).toXdr());')
+          test = "tools/tests/wallet/stellar-session-signer.test.mjs"
+          replace(test, 'assert.equal(sdk.Keypair.fromPublicKey(session.request().publicKey).verify(sdk.hash(bytes),sdk.scValToNative(signer.val)),true);', '''const digestFor=actor=>sdk.hash(v.scvMap([
+            new x.ScMapEntry({key:v.scvSymbol("account"),val:sdk.Address.fromString(actor).toScVal()}),
+            new x.ScMapEntry({key:v.scvSymbol("context_rule_ids"),val:ids}),
+            new x.ScMapEntry({key:v.scvSymbol("signature_payload"),val:v.scvBytes(payload)})
+          ]).toXdr());
+          const key=sdk.Keypair.fromPublicKey(session.request().publicKey),sig=sdk.scValToNative(signer.val);
+          assert.equal(key.verify(digestFor(account),sig),true);
+          assert.equal(key.verify(digestFor(verifier),sig),false);
+          assert.equal(key.verify(sdk.hash(bytes),sig),false);''')
+          log = pathlib.Path("native-tests.log").read_text()
+          matches = re.findall(r"OZ08_DIGEST_VECTOR=(\[[0-9, ]+\])", log)
+          assert len(matches) == 1, "Missing Rust digest vector"
+          digest = bytes(json.loads(matches[0]))
+          assert len(digest) == 32
+          pathlib.Path("digest-vector.json").write_text(json.dumps({"digest":digest.hex()}))
+          PY
+          python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
+          python3 - <<'PY'
+          import json
+          from session_xdr import auth_digest, WORLD
+          from stellar_sdk import StrKey
+          payload = bytes([42])*32
+          expected = json.load(open("digest-vector.json"))["digest"]
+          assert auth_digest(payload, 7, WORLD).hex() == expected
+          assert auth_digest(payload, 8, WORLD).hex() != expected
+          assert auth_digest(payload, 7, StrKey.encode_contract(bytes([7])*32)).hex() != expected
+          print("Python digest matches Rust; account and rule mutation rejected")
+          PY
+          node "$sandbox/tools/tests/wallet/stellar-session-signer.test.mjs"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import {readFileSync} from 'node:fs';
+          const sdk=createRequire(process.env.STELLAR_SDK_DIR+'/package.json')('@stellar/stellar-sdk');
+          const {ScVal:v,ScMapEntry}=sdk.xdr;
+          const world='CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D';
+          const preimage=v.scvMap([
+            new ScMapEntry({key:v.scvSymbol('account'),val:sdk.Address.fromString(world).toScVal()}),
+            new ScMapEntry({key:v.scvSymbol('context_rule_ids'),val:v.scvVec([v.scvU32(7)])}),
+            new ScMapEntry({key:v.scvSymbol('signature_payload'),val:v.scvBytes(new Uint8Array(32).fill(42))})
+          ]);
+          assert.equal(Buffer.from(sdk.hash(preimage.toXdr())).toString('hex'),JSON.parse(readFileSync('digest-vector.json','utf8')).digest);
+          console.log('JavaScript digest matches Rust and Python');
+          JS
       - name: Install pinned Stellar CLI 30.0.1
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,4 +248,5 @@ jobs:
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/dependency-tree.txt
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/native-tests.log
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/candidate-sizes.json
+            ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/digest-vector.json
           if-no-files-found: ignore

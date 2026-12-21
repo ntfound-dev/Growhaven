@@ -4,6 +4,7 @@ import {mountStellarTrade} from '../ui/stellar-trade.mjs';
 import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
 import {installHudVisibility} from '../ui/hud-visibility.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
+import {repairOffer,ingredientView} from '../chain/stellar-equipment-view.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
@@ -160,6 +161,16 @@ async function submit(label,operation,args){
     const quote=await api.read('npc_quote',[args[0]]),price=quote?.[operation==='npc_buy'?0:1];
     if(!Number.isSafeInteger(price)||price<=0)throw Error('Unavailable item');
     args=[args[0],args[1],price];label+=' · '+args[1]+' × '+price+' Coin';
+  }
+  if(operation==='buy_repair'){
+    const offer=repairOffer(await api.read('repair_quote',args.slice(0,2)),args[0],args[1],player);
+    if(!offer||!offer.affordable){status('No affordable repair offer. Check your equipment and the Craftsman’s service.');return;}
+    args=offer.args;label='Repair NFT #'+args[1]+' · '+offer.price+' Coin · '+offer.uses+' → '+offer.restored+' uses';
+  }
+  if(['start_job','craft_equipment'].includes(operation)){
+    const terms=ingredientView(await api.read(operation==='craft_equipment'?'equipment_recipe':'recipe_terms',[args[1]]),player);
+    if(!terms||!terms.available){status('Recipe unavailable or ingredients missing. Check your warehouse.');return;}
+    label+=' · '+args[1]+' · '+terms.items.map(x=>x.quantity+' '+x.item).join(', ');
   }
   const submitted=await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
   submittedMotion={hash:submitted.hash,operation,args:[...args]};

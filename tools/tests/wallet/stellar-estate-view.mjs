@@ -139,3 +139,16 @@ for(const role of ['Farmer','Rancher','Chef','Craftsman']){
  assert.deepEqual(fixture?.fields[0].options,role==='Chef'?['cafeTable']:role==='Rancher'?['henTrough','cowTrough']:undefined);
 }
 console.log('PASS crop identity, species feed, café ticket IDs and role-scoped fixtures');
+
+import {ownedTools,repairOffer,ingredientView} from '../../../app/chain/stellar-equipment-view.mjs';
+const repairPlayer={coin:12,tool_nfts:{hoe:71},tool_charges:{hoe:45},inventory:{wood:2}};
+const makerAddress='G'+'A'.repeat(55),quote={maker:makerAddress,id:71,price:4,nonce:2,uses:45,max:50};
+assert.deepEqual(ownedTools(repairPlayer).map(x=>x.value),[71]);
+assert.deepEqual(repairOffer(quote,makerAddress,71,repairPlayer),{args:[makerAddress,71,4,2,45],price:4,uses:45,restored:50,affordable:true});
+assert.equal(repairOffer({...quote,id:72},makerAddress,71,repairPlayer),null);
+assert.equal(repairOffer({...quote,uses:50},makerAddress,71,repairPlayer),null);
+assert.equal(repairOffer(quote,makerAddress,71,{...repairPlayer,coin:1}).affordable,false);
+assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:1},{item:'wood',quantity:2}]},repairPlayer).available,false);
+assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:2}]},repairPlayer).available,true);
+assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:0}]},repairPlayer),null);
+console.log('PASS owned repair equipment, fresh quote projection and ingredient totals');

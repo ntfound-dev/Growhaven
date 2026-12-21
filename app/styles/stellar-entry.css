@@ -114,3 +114,5 @@ h2,h3,h4,p{margin:0 0 12px}h3{margin-top:18px}h4{font-size:15px;margin-top:16px}
 #stellar-facilities .stellar-quest-tabs{display:flex;flex-wrap:wrap;gap:5px}
 #stellar-facilities .stellar-quest-card{display:grid;gap:6px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:8px;padding:10px;min-width:0}
 #stellar-facilities .stellar-quest-board>label{display:grid;gap:4px}
+
+#stellar-facilities .facility-fields>.game-secondary{width:100%}

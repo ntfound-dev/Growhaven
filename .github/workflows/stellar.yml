@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 7e3a3ea36c1eb4aba98f0051d37ec8c4efda7c20
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32v1-none

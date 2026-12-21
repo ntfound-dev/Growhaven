@@ -7,8 +7,8 @@ edition = "2021"
 license = "MIT"
 
 [workspace.dependencies]
-soroban-sdk = { version = "=26.1.0", features = ["experimental_spec_shaking_v2"] }
-stellar-tokens = "=0.7.2"
+soroban-sdk = "=30.0.0"
+stellar-tokens = "=0.8.0"
 
 [profile.release]
 opt-level = "z"
@@ -17,3 +17,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+# Local, pinned upstream OZ v0.8.0 source with SDK 30 dependency port.
+# Run tools/prepare_protocol30.sh from this workspace before cargo.
+[patch.crates-io]
+stellar-accounts = { path = "../../.stellar-deps/oz-v080/packages/accounts" }
+stellar-access = { path = "../../.stellar-deps/oz-v080/packages/access" }
+stellar-contract-utils = { path = "../../.stellar-deps/oz-v080/packages/contract-utils" }
+stellar-governance = { path = "../../.stellar-deps/oz-v080/packages/governance" }
+stellar-macros = { path = "../../.stellar-deps/oz-v080/packages/macros" }
+stellar-tokens = { path = "../../.stellar-deps/oz-v080/packages/tokens" }

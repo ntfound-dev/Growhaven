@@ -4,7 +4,7 @@
 //! burn or external mint. Productive transfers preserve the gameplay state.
 use crate::{WorldError,Role,RoleState,Player,player::{self,MAX_BALANCE}};
 use soroban_sdk::{contracttype,Address,Env,String,Symbol};
-use stellar_tokens::non_fungible::{Base,emit_transfer};
+use stellar_tokens::non_fungible::{Base,emit_transfer,NFTStorageKey};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -34,10 +34,11 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     let key=AssetKey::AssetSequence;
     let id=e.storage().persistent().get::<_,u32>(&key).unwrap_or(0)
         .checked_add(1).filter(|v|*v<=MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
-    // Base::mint checks existing token ownership and updates standard balances.
+    // Preserve Growhaven's one-based IDs; OZ 0.8 mint_with_id does not check uniqueness.
     // Caller authorization is enforced in player::create / player::start,
     // not by this internal helper. All writes roll back on contract error.
-    Base::mint(e,owner,id);
+    if e.storage().persistent().has(&NFTStorageKey::Owner(id)) { return Err(WorldError::Arithmetic); }
+    Base::mint_with_id(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
     let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));

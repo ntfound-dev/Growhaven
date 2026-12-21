@@ -1,7 +1,7 @@
 #![no_std]
 use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, MuxedAddress, String, Symbol, Vec};
 
-use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};
+use stellar_tokens::fungible::{Base, FungibleToken, MintOverrides, Compose, burnable::FungibleBurnable, total_supply::{TotalSupply, FungibleTotalSupply}};
 
 mod distribution;
 mod airdrop;
@@ -69,7 +69,7 @@ impl GrowToken {
     pub fn __constructor(e: &Env, controller: Address, registrar: Address, launch: u64) {
         distribution::initialize(e,controller,registrar,launch);
         Base::set_metadata(e, 6, String::from_str(e, "Growhaven Test GROW"), String::from_str(e, "TGROW"));
-        Base::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);
+        <Self as FungibleToken>::ContractType::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);
     }
     pub fn distribution_config(env:Env)->DistributionConfig{distribution::config(&env)}
     pub fn pool_state(env:Env,pool:Symbol)->Option<PoolState>{distribution::pool(&env,&pool)}
@@ -105,7 +105,10 @@ impl GrowToken {
 }
 
 #[contractimpl(contracttrait)]
-impl FungibleToken for GrowToken { type ContractType = Base; }
+impl FungibleToken for GrowToken { type ContractType = Compose<(TotalSupply,)>; }
+
+#[contractimpl(contracttrait)]
+impl FungibleTotalSupply for GrowToken {}
 
 #[contractimpl(contracttrait)]
 impl FungibleBurnable for GrowToken {}

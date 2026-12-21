@@ -12,3 +12,5 @@ broadcast/
 .vercel/
 
 dist/
+
+/.stellar-deps/

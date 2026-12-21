@@ -10,10 +10,15 @@ Soroban candidate implementation of the Growhaven game economy. Gno is maintaine
 ## Build and verify
 
 ```sh
-cargo test --manifest-path contracts/stellar/Cargo.toml --workspace
+# From the repository root; use Stellar CLI 30.0.1 and the wasm32v1-none target.
+bash contracts/stellar/tools/prepare_protocol30.sh
+cargo generate-lockfile --manifest-path contracts/stellar/Cargo.toml
+cargo test --locked --manifest-path contracts/stellar/Cargo.toml --workspace
 cd contracts/stellar
 stellar contract build --locked --optimize
 ```
+
+The development source uses SDK 30.0.0, host 30.0.1, and the pinned local OZ 0.8 port. The dependency preparation step verifies the upstream Git commit and permits only the exact SDK manifest patch. Existing deployed contracts remain unchanged; old build figures below are historical. The port is not an independently audited release.
 
 CI resolves the compatible dependency lock before testing and building. A committed reproducible lockfile, resource simulations and testnet deployment are still required. Last verified baseline: commit dde15c2, Stellar run 49726095092, 41 native tests passed (6 GROW, 35 World), 42,057-byte GROW WASM and 189,782-byte World WASM. The AVL and twelve-pack matrix both passed. Stage-four CI pending.
 

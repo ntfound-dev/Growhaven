@@ -36,3 +36,21 @@ export function productionSlots(player,group,row,now=Date.now()/1000){
   return j.item!=='fence'&&recipes.includes(j.item);
  });
 }
+
+ // These choices reflect confirmed inventory and crop identity; simulation still checks timers and ownership.
+export function cropChoices(player,slot,allCrops){
+ const field=fieldCards(player).find(c=>c.value===slot);
+ if(!field)return {actions:[],items:[]};
+ if(!field.active)return {actions:['Plant'],items:allCrops};
+ return {actions:['Water','Fertilize','Harvest','Spray','Treat',...(field.item==='wheat'?['HarvestStraw']:[])],items:[field.item]};
+}
+export function animalFeedChoices(player,slot){
+ const animal=animalCards(player).find(a=>a.value===slot);
+ return animal?.kind==='hen'?['poultryFeed']:animal?.kind==='cow'?['hay','cattleFeed']:[];
+}
+export function cafeTickets(player,now=Date.now()/1000){
+ return Object.values(player?.cafe?.tickets??{}).filter(q=>nftId(q?.id)&&typeof q.item==='string'&&q.served===false&&Number(q.until)>now).map(q=>({value:q.id,item:q.item,label:'Customer #'+q.id,detail:human(q.item)+' · '+q.price+' Coin · '+(Number(q.ready)>now?'Waiting':'Ready to check')})).sort((a,b)=>a.value-b.value);
+}
+export function cafeMenu(player){
+ return Object.entries(player?.cafe?.menu??{}).filter(([item,price])=>Number.isInteger(price)&&price>0&&price<=100).map(([item,price])=>({item,price,stock:player.inventory?.[item]??0}));
+}

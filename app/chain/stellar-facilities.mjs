@@ -4,7 +4,7 @@ import {groupsFor,actorReads} from './stellar-actions.mjs';
 import {breedingChoices} from './stellar-breeding-view.mjs';
 import {createProductionPanelUI} from '../ui/production-panel-ui.mjs';
 import {marketArt} from '../market/market-art.mjs';
-import {fieldCards,animalCards,jobCards,productionSlots} from './stellar-production-view.mjs';
+import {fieldCards,animalCards,jobCards,productionSlots,cropChoices,animalFeedChoices,cafeTickets,cafeMenu} from './stellar-production-view.mjs';
 import {mountStellarQuestBoard} from '../ui/stellar-quest-board.mjs';
 // Forms are generated from the typed, reviewed catalog, not arbitrary contract method input.
 const make=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
@@ -20,7 +20,8 @@ export function mountStellarFacilities(root,{read,submit,account}){
  const human=item=>item.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
  const artFor=item=>{const img=make('img');img.className='stellar-item-art';img.alt='';try{img.src=marketArt(item);}catch{img.src='./assets/nft/tool.svg';}return img;};
  const {chefTile}=createProductionPanelUI({doc:root.ownerDocument,body:overview,artFor,line:(parent,text)=>parent.append(make('p',text))});
- function renderOverview(){overview.hidden=group?.id==='quests'||!['apiary','pantry','warehouse','field','barn','prep','stove','oven','drinks','workshop'].includes(group?.id)&&!['materials','storage'].includes(fixture);overview.replaceChildren();if(overview.hidden)return;
+ function renderOverview(){overview.hidden=group?.id==='quests'||!['apiary','pantry','warehouse','field','barn','prep','stove','oven','drinks','workshop','cafe'].includes(group?.id)&&!['materials','storage'].includes(fixture);overview.replaceChildren();if(overview.hidden)return;
+ if(group?.id==='cafe'){overview.append(make('p',player?.cafe?.open?'Café open':'Café closed'));for(const m of cafeMenu(player))chefTile(overview,m.item,human(m.item),m.price+' Coin · '+m.stock+' stored',null);for(const q of cafeTickets(player))chefTile(overview,q.item,q.label,q.detail,null);return;}
  const cards=group?.id==='field'?fieldCards(player):group?.id==='barn'?animalCards(player):['prep','stove','oven','drinks','workshop'].includes(group?.id)?jobCards(player):null;
  if(cards&&!['materials','storage'].includes(fixture)){for(const card of cards)chefTile(overview,card.item,card.label,card.detail,null);if(!cards.length)overview.append(make('p','No confirmed facility records. Refresh your player state.'));return;}
  if(group?.id!=='apiary'){const w=warehouseView(player);overview.append(make('p','Warehouse: '+w.used+' stored + '+w.reserved+' reserved / '+w.capacity+' capacity'),make('p','Available space: '+w.available));for(const [item,qty] of Object.entries(w.stock))chefTile(overview,item,human(item),qty+' stored',null);if(group?.id==='warehouse')for(const t of w.tools)chefTile(overview,t.kind,human(t.kind),'NFT #'+t.id+' · '+t.uses+' uses',null);return;}if(!apiary)return;overview.append(make('p','Water: '+apiary.water+'/12 · Hives: '+apiary.hives.length+' · Colonies: '+apiary.colonies.length));if(!apiary.hives.length)overview.append(make('p','No hives yet. Buy a hive to begin.'));for(const h of apiary.slots){const p=make('p','Hive #'+h.hive+(h.colony?' · Colony #'+h.colony:' · Empty'));if(h.status)p.append(make('small','Health '+h.status.health+' · Population '+h.status.population+' · Hunger '+h.status.hunger+' · Thirst '+h.status.thirst+(h.status.sick?' · Needs care':'')+(h.status.ready?' · Honey ready after '+new Date(h.status.ready*1000).toLocaleString():'')+(h.status.waxReady?' · Wax available':'')));overview.append(p);}for(const c of apiary.colonies.filter(c=>!c.hive))overview.append(make('p','Colony #'+c.id+' · Unassigned'));if(apiary.hives.length>6)overview.append(make('small','The compact 3D apiary displays the first six hives. All owned hives are available here.'));}
@@ -29,7 +30,12 @@ export function mountStellarFacilities(root,{read,submit,account}){
   fields.replaceChildren();controls=[];missingChoice=false;result.textContent='';renderOverview();
   for(const button of activities.children)button.setAttribute('aria-pressed',String(button.dataset.activity===select.value));
   const item=group.rows[Number(select.value)];if(!item)return;
-  for(const f of item.fields){
+  for(const original of item.fields){
+   let f=original;
+   const isCrop=['crop_action','field_action'].includes(item.operation),slot=item.operation==='crop_action'?0:Number(controls[0]?.input.value);
+   if(isCrop&&(f.label==='Care'||f.label==='Crop')){const choices=cropChoices(player,slot,item.fields.find(x=>x.label==='Crop').options);const options=f.label==='Care'?choices.actions:choices.items;f={...f,options,value:options[0]};}
+   if(item.operation==='animal_action'&&f.label==='Feed'){const options=animalFeedChoices(player,Number(controls[0]?.input.value));f={...f,options,value:options[0]};}
+   if(item.operation==='cafe_queue'&&f.label==='Meal'){const options=player?.cafe?.open?cafeMenu(player).filter(m=>m.stock>0).map(m=>m.item):[];f={...f,options,value:options[0]};}
    const label=make('label',f.label);let input;
    if(item.operation==='start_breeding'){
     input=make('select');input.required=true;
@@ -47,14 +53,19 @@ export function mountStellarFacilities(root,{read,submit,account}){
     input=make('select');input.required=true;const choices=productionSlots(player,group,item);
     if(!choices.length){const option=make('option','No available slot');option.value='';input.append(option);missingChoice=true;}
     for(const choice of choices){const option=make('option',choice.label+' · '+choice.detail);option.value=String(choice.value);input.append(option);}
-   }else if(f.options){input=make('select');for(const value of f.options){const option=make('option',value.replace(/([a-z])([A-Z])/g,'$1 $2'));option.value=value;input.append(option);}input.value=f.value;}
+   }else if(['cafe_serve','cafe_cancel'].includes(item.operation)&&f.label==='Queue ID'){
+    input=make('select');input.required=true;const choices=cafeTickets(player);if(!choices.length){const option=make('option','No waiting customer');option.value='';input.append(option);missingChoice=true;}for(const q of choices){const option=make('option',q.label+' · '+q.detail);option.value=String(q.value);input.append(option);}
+   }else if(item.operation==='cafe_queue'&&f.label==='Agreed price'){
+    input=make('input');input.type='number';input.readOnly=true;const price=cafeMenu(player).find(m=>m.item===controls[0]?.input.value)?.price;input.value=String(price??0);if(!price)missingChoice=true;
+   }else if(f.options){input=make('select');if(!f.options.length){const o=make('option','No available choice');o.value='';input.append(o);missingChoice=true;}for(const value of f.options){const option=make('option',value.replace(/([a-z])([A-Z])/g,'$1 $2'));option.value=value;input.append(option);}if(f.options.length)input.value=f.value;}
    else{input=make('input');if(f.type==='bool'){input.type='checkbox';input.checked=f.value;}else if(f.type==='u32'||f.type==='u64'){input.type='number';input.min='0';input.max=f.type==='u32'?'4294967295':'9007199254740991';input.step='1';input.value=String(f.value);input.required=true;}else{input.value=f.value;input.required=true;input.autocomplete='off';input.maxLength=f.type==='Address'?56:32;if(f.type==='Symbol')input.pattern='[A-Za-z0-9_]{1,32}';if(f.type==='Address')input.pattern='[GC][A-Z2-7]{55}';}}
    if(preserve===true&&input.tagName==='SELECT'&&Array.from(input.options).some(o=>o.value===previous[controls.length]))input.value=previous[controls.length];
+   if((isCrop&&f.label==='Field slot')||(item.operation==='animal_action'&&f.label==='Animal slot')||(item.operation==='cafe_queue'&&f.label==='Meal'))input.onchange=()=>showFields(true);
    label.append(input);fields.append(label);controls.push({input,type:f.type});
    if(f.options&&f.type==='Symbol'&&['Recipe','Product','Equipment','Crop','Meal','Feed'].includes(f.label)){
     const picker=make('div');picker.className='stellar-item-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choose '+f.label.toLowerCase());
     const sync=()=>{for(const btn of picker.children)btn.setAttribute('aria-pressed',String(btn.dataset.item===input.value));};
-    for(const value of f.options){const btn=make('button');btn.type='button';btn.className='game-chip';btn.dataset.item=value;btn.append(artFor(value),make('span',human(value)));btn.onclick=()=>{if(!busy){input.value=value;sync();}};picker.append(btn);}
+    for(const value of f.options){const btn=make('button');btn.type='button';btn.className='game-chip';btn.dataset.item=value;btn.append(artFor(value),make('span',human(value)));btn.onclick=()=>{if(!busy){input.value=value;sync();if(item.operation==='cafe_queue'&&f.label==='Meal')showFields(true);}};picker.append(btn);}
     input.hidden=true;label.after(picker);sync();
    }
   }
@@ -69,5 +80,5 @@ export function mountStellarFacilities(root,{read,submit,account}){
   if(item.read){try{const value=await read(item.operation,actorReads.has(item.operation)?[account(),...args]:args);result.textContent=pretty(value);}catch{result.textContent='Unable to read this information. Refresh and try again.';}return;}
   await submit(item.label,item.operation,args);
  };
- return {setPlayer(nextPlayer){if(player===nextPlayer)return;player=nextPlayer;quest.setContext(player,group?.id==='quests');const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed||group?.rows[Number(select.value)]?.operation==='start_breeding'||productionSlots(player,group??{},group?.rows[Number(select.value)])!==null)showFields(true);else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.className='game-chip';button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
+ return {setPlayer(nextPlayer){if(player===nextPlayer)return;player=nextPlayer;quest.setContext(player,group?.id==='quests');const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed||group?.rows[Number(select.value)]?.operation==='start_breeding'||group?.id==='cafe'||group?.id==='field'||productionSlots(player,group??{},group?.rows[Number(select.value)])!==null)showFields(true);else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.className='game-chip';button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
 }

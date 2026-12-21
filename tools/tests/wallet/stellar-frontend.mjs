@@ -85,6 +85,8 @@ try{
    await panel.locator('.stellar-activity-tabs').getByRole('button',{name:{Farmer:'Care for expanded field',Rancher:'Care for animal',Chef:'Prepare recipe',Craftsman:'Start crafting'}[role],exact:true}).click();
    assert.ok(await panel.locator('.facility-fields select').count()>0);
    assert.ok(await panel.locator('.apiary-overview .chef-tile').count()>0);
+   if(role==='Farmer')assert.deepEqual(await panel.locator('.facility-fields select').nth(1).locator('option').allTextContents(),['Plant']);
+   if(role==='Rancher'){const animalSlot=panel.locator('.facility-fields select').first();await animalSlot.selectOption('1');assert.deepEqual(await panel.locator('.facility-fields select').nth(2).locator('option').allTextContents(),['hay','cattle Feed']);}
    if(role!=='Rancher'){assert.ok(await panel.locator('.stellar-item-picker button').count()>0);}
 
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');

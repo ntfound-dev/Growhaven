@@ -123,3 +123,19 @@ assert.equal(dailyEligibility(daily,{inventory:{}}).eligible,false);
 assert.equal(rankPeriod('Wealth',undefined),0n);assert.equal(rankPeriod('Farmer',21001),3000n);
 assert.equal(dateDay('1970-01-01'),1);assert.equal(dateDay('2026-02-30'),null);
 console.log('PASS daily quest eligibility, UTC day and ranking period');
+
+import {cropChoices,animalFeedChoices,cafeTickets,cafeMenu} from '../../../app/chain/stellar-production-view.mjs';
+assert.deepEqual(cropChoices(fieldOwner,0,['wheat','corn']).items,['corn']);
+assert.ok(!cropChoices(fieldOwner,0,['wheat']).actions.includes('HarvestStraw'));
+assert.deepEqual(cropChoices(fieldOwner,1,['wheat']).actions,['Plant']);
+assert.ok(cropChoices(fieldOwner,2,['wheat']).actions.includes('HarvestStraw'));
+assert.deepEqual(animalFeedChoices(herd,2),['hay','cattleFeed']);
+assert.deepEqual(animalFeedChoices(herd,0),['poultryFeed']);
+const cafeOwner={inventory:{bread:2},cafe:{menu:{bread:5,soup:4},tickets:{0:{id:55,item:'bread',price:5,ready:80n,until:200n,served:false},1:{id:56,item:'soup',price:4,ready:1n,until:90n,served:false},2:{id:57,item:'bread',price:5,ready:1n,until:300n,served:true}}}};
+assert.deepEqual(cafeTickets(cafeOwner,100).map(q=>q.value),[55]);
+assert.deepEqual(cafeMenu(cafeOwner).map(m=>m.stock),[2,0]);
+for(const role of ['Farmer','Rancher','Chef','Craftsman']){
+ const fixture=groupsFor(role).find(g=>g.id==='equipment').rows.find(r=>r.operation==='install_workshop');
+ assert.deepEqual(fixture?.fields[0].options,role==='Chef'?['cafeTable']:role==='Rancher'?['henTrough','cowTrough']:undefined);
+}
+console.log('PASS crop identity, species feed, café ticket IDs and role-scoped fixtures');

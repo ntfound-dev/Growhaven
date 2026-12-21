@@ -53,6 +53,10 @@ python3 -m http.server 8080 --directory dist
 
 Open http://localhost:8080/app/stellar.html. A static server does not implement Vercel API routes, Redis presence or authentication; wallet extensions may require their supported origin configuration. Use the deployed HTTPS client for actual multiplayer/wallet acceptance. Do not store wallet credentials in environment files or source code.
 
+## Choose a learning path
+
+If you are new to Growhaven, first run the browser client and create a disposable Testnet character. If you are integrating another application, start with the read-only commands above, then [wallet examples](wallet.md) and the exact public read/write tables in [API reference](api-reference.md). If you are modifying Rust contracts, start with [developer setup](development.md) and the [security invariants](security.md). If you are reviewing the submission, use [verified contract IDs](current-status.md) and the [transaction table](testnet-verification.md) before any deployment.
+
 ## Integrate the client
 
 Use the [wallet integration example](wallet.md) to connect, read a player and prepare a user-approved write. Consult [API reference](api-reference.md) for argument types and [smart contracts](smart-contracts.md) for authorization and storage. Before developing a new action, follow the [developer guide](development.md), [state reference](storage.md) and [security invariants](security.md). Add contract and typed-encoding regression tests, and preserve the confirmed-receipt boundary.

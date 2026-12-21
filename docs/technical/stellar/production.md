@@ -39,7 +39,7 @@ Verified: [water hen](https://stellar.expert/explorer/testnet/tx/3bb96c950b4d083
 
 ## Chef and Craftsman recipe jobs
 
-Both use start_job(slot, output_item), then collect_job(slot). The slot must be usable and empty. Recipe inputs are debited at start. The base time increases by ten seconds for low needs; a usable tool can subtract five seconds (minimum ten), and an expansion asset grade can reduce time within the floor. The job stores item and ready timestamp. See [Job and Player structures](storage.md). Collection creates one output, removes the job and records production. An occupied slot, wrong role, missing inputs, premature collection or insufficient capacity fails without granting output. Fence jobs require finish_fence instead.
+Both use start_job(slot, output_item), then collect_job(slot). The slot must be usable and empty. Recipe inputs are debited at start. The base time increases by ten seconds for low needs; a usable tool can subtract five seconds (minimum ten), and an expansion asset grade can reduce time within the floor. The job stores item and ready timestamp. See [Job and Player structures](storage.md). Collection credits one additional output unit, removes the job and records production. For example, a Craftsman starts with two parts in starter inventory; collecting one new part results in three total, not a three-part recipe yield. An occupied slot, wrong role, missing inputs, premature collection or insufficient capacity fails without granting output. Fence jobs require finish_fence instead.
 
 Chef recipes include bread (two wheat, oven, 45 seconds base), breakfast and soup. Craftsman recipes and equipment use the current Rules catalog; craft_equipment and finish_equipment are separate from commodity recipes and return asset IDs on completion.
 
@@ -54,6 +54,22 @@ A ticket is ready after 15 seconds and expires after 600 seconds if unserved. Ar
 ### Workshop and capacity
 
 Warehouse upgrades cost 40 Coin and add 24 units up to 240. Chef/Craftsman facility expansions cost 50 Coin, create a property NFT and add a slot up to six. Listing a capacity asset can reduce usable space. Repair services quote maker, token ID, price, nonce, current uses and maximum uses; a buyer submits matching quote data. This protects against silently paying for a changed asset or price.
+
+## Recovery and player needs
+
+All four professions use recover(action). Rest and Sleep share next_rest; Drink uses next_drink. A recovery at full energy/hydration returns without increasing that stat or setting a fresh cooldown. Otherwise a premature repeat fails Cooldown. All restored stats are capped at 100.
+
+| Action | State change | Requirements / cooldown |
+|---|---|---|
+| Rest | Energy +15 | 15 seconds on shared rest timer |
+| Sleep | Energy +60 | 60 seconds on shared rest timer |
+| Drink | Hydration +35 | 20 seconds on drink timer |
+| EmergencyMeal | Satiety set to 15 | Satiety below 15, 60-second meal timer |
+| Bread | Satiety +30 | Consume one bread, satiety below 100 |
+| Egg | Satiety +30 | Consume one eggs, satiety below 100 |
+| Milk | Hydration +40, satiety +10 | Consume one milk, at least one stat below 100 |
+
+These are the exact source-defined Recovery variants; eat_meal handles the separate meal catalog. A manual recovery is authorized like any other gameplay action. The isolated smart-account lab allows only Rest, Sleep and Drink. See [session authorization](session-authorization.md) for proof and restrictions. The public Auto-sign feature remains disabled.
 
 ## Developer references
 

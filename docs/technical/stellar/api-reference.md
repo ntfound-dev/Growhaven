@@ -256,6 +256,48 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 
 The inherited SEP-41 token and SEP-50 NFT interfaces use OpenZeppelin. World overrides direct NFT transfer to relocate productive state; transfer_from, approve and approve_for_all are explicitly rejected with Unavailable (12). A direct owner transfer exists at contract level but is not exposed by the public wallet write allowlist. Use the generated contract spec and [OpenZeppelin Stellar documentation](https://docs.openzeppelin.com/stellar-contracts) for inherited signatures. TGROW exposes total_supply through its opt-in extension. The current balance argument is account: Address.
 
+## Public wallet read reference
+
+The adapter has 33 allowed logical reads. Call `wallet.read(operation, args)` after connecting; the transport validates the wallet and performs unsigned simulation. These are native JS representations decoded from ScVal, not JSON wire schemas. u64 and i128 may decode to BigInt; do not coerce to Number without checking range. Absent Option results are not zero balances. Read failures throw.
+
+| Logical read | Arguments in order | Result | Use |
+|---|---|---|---|
+| `player` | `Address` | Player or absent | Read owner state; distinguish no character from RPC failure. |
+| `username_available` | `String` | bool | Check name syntax, reserved names and uniqueness; creation checks again. |
+| `owner_of` | `u32` | Address | Canonical NFT ownership; nonexistent token may fail. |
+| `asset` | `u32` | AssetInfo or absent | NFT class, kind, transferability and grade. |
+| `nft_listing` | `u32` | Listing or absent | Seller, Coin/token quote, nonce and deadline; zero price is cleared. |
+| `rank_position` | `Address`, `Symbol`, `u64` | RankPosition or absent | One-based rank, points and participant count. |
+| `npc_quote` | `Symbol` | [buy, sell] | Coin per unit; zero denotes unavailable direction. |
+| `starter_terms` | `Role` | Starter | Role-specific property, tools and supplies. |
+| `recipe_terms` | `Symbol` | Recipe or absent | Base recipe inputs, tool, role and seconds. |
+| `order` | `u32` | Order or absent | Current Commerce order; check status and deadline. |
+| `barter` | `u32` | Barter or absent | Current barter and recorded quantities. |
+| `coin_issued` | — | u64 | Cumulative issued Coin. |
+| `coin_spent` | — | u64 | Cumulative spent Coin. |
+| `coin_outstanding` | — | u64 | Issued minus spent. |
+| `paid_checkout_enabled` | — | bool | Treasury configured; not proof of eligibility. |
+| `commerce_contract` | — | Address | Bound Commerce. |
+| `rules_contract` | — | Address | Bound Rules. |
+| `ranking_contract` | — | Address | Bound Ranking. |
+| `settlement_contract` | — | Address | Bound Settlement. |
+| `conversion_enabled` | — | bool | Disabled in deployed core. |
+| `weather` | — | [Weather, u64] | Ledger-derived weather and associated time value. |
+| `field_environment` | `Address`, `u32` | FieldEnvironment or absent | Moisture, fertility, pests and disease. |
+| `ranch_capacity` | `Address`, `Symbol` | u32 | Usable capacity by species symbol. |
+| `equipment_recipe` | `Symbol` | EquipmentRecipe or absent | Equipment inputs, time and maximum uses. |
+| `repair_quote` | `Address`, `u32` | RepairQuote or absent | Maker, ID, price, nonce, uses and maximum. |
+| `cafe_seats` | `Address` | u32 | Usable café seat capacity. |
+| `lamp` | `Address` | Lamp or absent | Owner's lamp and placement state. |
+| `wardrobe` | `Address` | Wardrobe | Owned cosmetics, equipped slots and pack mask. |
+| `daily_request` | `Address` | DailyRequest or absent | Current requested item, price and eligibility progress. |
+| `daily_entry` | `Address`, `u64` | DailyEntry or absent | Admission ordinal and claimed flag for a day. |
+| `leaderboard` | `Symbol`, `u64`, `u32`, `u32` | Vec<RankRow> | Page sorted by points then player ID; offset zero-based, limit 1–25. |
+| `referral` | `Address` | Referral or absent | Immutable referral parent and counters. |
+| `referral_history` | `Address`, `u32`, `u32` | ReferralPage | Bounded children page; next=0 marks end. |
+
+The source of this allowlist is [codec.mjs](../../../packages/wallet/stellar/codec.mjs). Direct exports listed above can be used with an independent Soroban SDK client, but are not automatically supported by wallet.read. For example, Rules.crop and World.daily_allocation are direct exports, not public adapter reads.
+
 ## Direct read selectors and enums
 
 | Logical read | Contract method | Meaning |
@@ -269,7 +311,7 @@ The inherited SEP-41 token and SEP-50 NFT interfaces use OpenZeppelin. World ove
 | ranking_contract | World.contract_addr(3) | Bound Ranking |
 | settlement_contract | World.contract_addr(4) | Bound Settlement |
 
-A direct contract export is not automatically exposed through wallet.read or wallet.submit. The public codec has separate read and write allowlists. For example, expire_order, expire_barter and expire_nft are explicit direct writes rather than numeric commands; direct SEP-50 transfer is not accepted by the public submit codec. See [codec](../../../packages/wallet/stellar/codec.mjs).
+A direct contract export is not automatically exposed through wallet.read or wallet.submit. The three direct permissionless writes use args [id] for expire_order and expire_barter, or [token_id, nonce] for expire_nft; the public transport still requires a connected classic account, consent and transaction fee. The public codec has separate read and write allowlists. For example, expire_order, expire_barter and expire_nft are explicit direct writes rather than numeric commands; direct SEP-50 transfer is not accepted by the public submit codec. See [codec](../../../packages/wallet/stellar/codec.mjs).
 
 | Enum | Variants |
 |---|---|

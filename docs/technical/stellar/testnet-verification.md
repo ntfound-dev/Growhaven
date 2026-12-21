@@ -42,6 +42,12 @@ Every receipt below is from that run's signed transaction log. The instruction c
 | NFT list | 257 | 6360030 | 2133326 | 1304536 | [Tx](https://stellar.expert/explorer/testnet/tx/e78a5e4a855b920ef15ff09004b2de6168077c5db2801b17e2d29668b4d6c849) |
 | NFT buy | 513 | 6360032 | 11367698 | 528737 | [Tx](https://stellar.expert/explorer/testnet/tx/3b074ecde90ac475a7886cc83df977d787c1be8f18af730743ed268740719fde) |
 
+## Follow a verified transaction sequence
+
+The signed run used separate disposable Farmer, Rancher, Chef and Craftsman accounts. To follow the actual order settlement, open the three receipts for delivery order create (ledger 6360022), accept (6360023), and deliver (6360024) above. The smoke script requested one wheat for two Coin with a 600-second TTL. Its assertions check the buyer's reservation at creation, seller assignment on acceptance and exact inventory/escrow/Coin deltas at completion. This is different from the illustrative two-wheat/six-Coin example in [marketplace](marketplace.md).
+
+For production, the script verifies that each collected item balance increased relative to its before-state, rather than inferring output quantity from the final inventory total. The [source of the signed smoke](../../../tools/release/stellar/smoke_testnet.py) defines the exact operation arguments and assertions.
+
 The assertions cover enrollment, one-time starter, four production paths, NFT ownership, escrow/refund, order delivery, barter and NFT trade. Rejected replay, self-trade and invalid-price simulations left state unchanged; rejected simulations were not submitted. This does not establish every operation or attack scenario.
 
 ## Test strategy and reproduction

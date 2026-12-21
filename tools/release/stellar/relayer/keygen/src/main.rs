@@ -8,6 +8,6 @@ fn main() {
     let file = "local-signer.json".to_string();
     let path = std::path::Path::new(&dir).join(&file);
     assert!(!path.exists(), "refusing to replace keystore");
-    LocalClient::generate(dir, password, Some(&file));
+    LocalClient::generate(dir.into(), password, Some(&file));
     assert!(path.is_file(), "keystore generation failed");
 }

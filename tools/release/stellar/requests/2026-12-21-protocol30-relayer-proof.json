@@ -5,5 +5,6 @@
   "scope": "One disposable private runner proof of Smart Account Kit and real Relayer sponsored recovery; no mainnet, public service, production key or core redeployment",
   "core_run": 50720407858,
   "session_build_run": 50722754721,
-  "previous_offline_ci": 50729595604
+  "previous_offline_ci": 50729595604,
+  "retry_reason": "Proof 50733451192 stopped before container startup and funding: oz-keystore 0.1.4 requires PathBuf. Fix conversion and retry only Relayer proof."
 }

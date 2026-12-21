@@ -32,7 +32,7 @@ export const groups=[
  group('barn','Animal care',['Rancher'],[
   row('animal_action','Care for animal',n('Animal slot'),animal,choose('Feed','poultryFeed hay cattleFeed')),
   row('buy_animal','Buy animal',species),row('buy_breeding_male','Buy breeding male',species),row('ranch_expand','Expand animal housing',marketSpecies),
-  row('start_breeding','Start breeding',n('Mother slot'),n('Father slot',1)),row('finish_breeding','Finish breeding',species),
+  row('start_breeding','Start breeding',id('Mother NFT ID'),id('Father NFT ID')),row('finish_breeding','Finish breeding',species),
   row('refill_trough','Refill trough',species,n('Water quantity',1)),read('ranch_capacity','Inspect animal capacity',marketSpecies)
  ]),
  group('apiary','Apiary',['Rancher'],[
@@ -98,6 +98,6 @@ export const groups=[
  group('warehouse','Warehouse',null,[row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),row('repair_equipment','Repair owned equipment',id('Tool NFT ID'))])
 ];
 export const publicFacilityIds=Object.freeze(['market','orders','assets','quests']);
-export const groupsFor=(role,area='estate')=>groups.filter(g=>(!g.roles||g.roles.includes(role))&&(area!=='village'||publicFacilityIds.includes(g.id)));
+export const groupsFor=(role,area='estate')=>groups.filter(g=>(!g.roles||g.roles.includes(role))&&(area!=='village'||publicFacilityIds.includes(g.id))).map(g=>g.id==='home'&&!['Chef','Craftsman'].includes(role)?{...g,rows:g.rows.filter(r=>r.operation!=='expand_facility')}:g);
 export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history']);
 export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];

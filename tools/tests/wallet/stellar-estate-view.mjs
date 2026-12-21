@@ -82,3 +82,20 @@ for(const type of ['Character','Property','Tool','Animal','Colony','Hive','Cosme
 }
 assert.throws(()=>stellarAssetMetadata(7,{class:['Unknown'],kind:'x',transferable:true,grade:0},metaOwner));assert.throws(()=>stellarAssetMetadata(7,{class:['Tool'],kind:'../x',transferable:true,grade:0},metaOwner));
 console.log('PASS Stellar class metadata and artwork scope');
+
+import {breedingChoices} from '../../../app/chain/stellar-breeding-view.mjs';
+const herd={animal_nfts:{0:101,1:204,2:305,3:406,4:501,5:502},animals:{
+ 0:{kind:'hen',male:false},1:{kind:'hen',male:true},2:{kind:'cow',male:false},
+ 3:{kind:'cow',male:true},4:{kind:'hen',male:false},5:{kind:'hen',male:true}
+},breeding:{}};
+assert.deepEqual(breedingChoices(herd,101).mothers.map(x=>x.value),[101,305,501]);
+assert.deepEqual(breedingChoices(herd,101).fathers.map(x=>x.value),[204,502]);
+assert.deepEqual(breedingChoices(herd,305).fathers.map(x=>x.value),[406]);
+assert.deepEqual(breedingChoices({...herd,breeding:{hen:{mother:101,father:204}}}).mothers.map(x=>x.value),[305]);
+assert.deepEqual(breedingChoices({animal_nfts:{0:101},animals:{0:{kind:'hen',male:false}}}).fathers,[]);
+assert.deepEqual(breedingChoices(null),{mothers:[],fathers:[]});
+for(const role of ['Farmer','Rancher','Chef','Craftsman']){
+ const home=groupsFor(role).find(g=>g.id==='home');
+ assert.equal(home.rows.some(r=>r.operation==='expand_facility'),['Chef','Craftsman'].includes(role));
+}
+console.log('PASS breeding uses owned NFT IDs and compatible parents; role-scoped workplace expansion');

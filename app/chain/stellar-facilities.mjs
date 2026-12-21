@@ -1,6 +1,7 @@
 import {warehouseView} from './stellar-estate-view.mjs';
 import {projectStellarApiary,apiaryChoices} from './stellar-apiary-view.mjs';
 import {groupsFor,actorReads} from './stellar-actions.mjs';
+import {breedingChoices} from './stellar-breeding-view.mjs';
 // Forms are generated from the typed, reviewed catalog, not arbitrary contract method input.
 const make=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const pretty=v=>typeof v==='bigint'?v.toString():Array.isArray(v)?v.map(pretty).join(' · '):v&&typeof v==='object'?Object.entries(v).map(([k,val])=>k+': '+pretty(val)).join('\n'):String(v??'Not found');
@@ -11,11 +12,20 @@ export function mountStellarFacilities(root,{read,submit,account}){
  const overview=make('div');overview.className='apiary-overview';root.insertBefore(overview,form);let role=null,area='estate',group=null,controls=[],busy=false,apiary=null,missingChoice=false,player=null,fixture=null;
  function renderOverview(){overview.hidden=!['apiary','pantry','warehouse'].includes(group?.id)&&!['materials','storage'].includes(fixture);overview.replaceChildren();if(overview.hidden)return;if(group?.id!=='apiary'){const w=warehouseView(player);overview.append(make('p','Warehouse: '+w.used+' stored + '+w.reserved+' reserved / '+w.capacity+' capacity'),make('p','Available space: '+w.available));for(const [item,qty] of Object.entries(w.stock))overview.append(make('small',item+' · '+qty));if(group?.id==='warehouse')for(const t of w.tools)overview.append(make('small',t.kind+' · NFT #'+t.id+' · '+t.uses+' uses'));return;}if(!apiary)return;overview.append(make('p','Water: '+apiary.water+'/12 · Hives: '+apiary.hives.length+' · Colonies: '+apiary.colonies.length));if(!apiary.hives.length)overview.append(make('p','No hives yet. Buy a hive to begin.'));for(const h of apiary.slots){const p=make('p','Hive #'+h.hive+(h.colony?' · Colony #'+h.colony:' · Empty'));if(h.status)p.append(make('small','Health '+h.status.health+' · Population '+h.status.population+' · Hunger '+h.status.hunger+' · Thirst '+h.status.thirst+(h.status.sick?' · Needs care':'')+(h.status.ready?' · Honey ready after '+new Date(h.status.ready*1000).toLocaleString():'')+(h.status.waxReady?' · Wax available':'')));overview.append(p);}for(const c of apiary.colonies.filter(c=>!c.hive))overview.append(make('p','Colony #'+c.id+' · Unassigned'));if(apiary.hives.length>6)overview.append(make('small','The compact 3D apiary displays the first six hives. All owned hives are available here.'));}
  function showFields(){
+  const previous=group?.rows[Number(select.value)]?.operation==='start_breeding'?controls.map(({input})=>Number(input.value)):[];
   fields.replaceChildren();controls=[];missingChoice=false;result.textContent='';renderOverview();
   const item=group.rows[Number(select.value)];if(!item)return;
   for(const f of item.fields){
    const label=make('label',f.label);let input;
-   if(group.id==='apiary'&&['Colony NFT ID','Hive NFT ID','Empty hive NFT ID'].includes(f.label)){
+   if(item.operation==='start_breeding'){
+    input=make('select');input.required=true;
+    const choices=breedingChoices(player,f.label==='Father NFT ID'?Number(controls[0]?.input.value):previous[0]);
+    const options=f.label==='Mother NFT ID'?choices.mothers:choices.fathers;
+    if(!options.length){const option=make('option','No compatible owned animal');option.value='';input.append(option);missingChoice=true;}
+    for(const choice of options){const option=make('option',choice.label);option.value=String(choice.value);input.append(option);}
+    const old=previous[f.label==='Mother NFT ID'?0:1];if(options.some(c=>c.value===old))input.value=String(old);
+    if(f.label==='Mother NFT ID')input.onchange=showFields;
+   }else if(group.id==='apiary'&&['Colony NFT ID','Hive NFT ID','Empty hive NFT ID'].includes(f.label)){
     input=make('select');const choices=apiaryChoices(apiary,item.operation,f.label);input.required=true;
     if(!choices.length){const option=make('option','No eligible NFT');option.value='';input.append(option);missingChoice=true;}
     for(const choice of choices){const option=make('option',choice.label);option.value=String(choice.value);input.append(option);}
@@ -34,5 +44,5 @@ export function mountStellarFacilities(root,{read,submit,account}){
   if(item.read){try{const value=await read(item.operation,actorReads.has(item.operation)?[account(),...args]:args);result.textContent=pretty(value);}catch{result.textContent='Unable to read this information. Refresh and try again.';}return;}
   await submit(item.label,item.operation,args);
  };
- return {setPlayer(nextPlayer){player=nextPlayer;const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed)showFields();else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
+ return {setPlayer(nextPlayer){player=nextPlayer;const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed||group?.rows[Number(select.value)]?.operation==='start_breeding')showFields();else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
 }

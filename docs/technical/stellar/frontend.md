@@ -61,7 +61,7 @@ For an existing supported route, define its operation, label and ordered fields 
 
 For example, the field action's logical arguments are ["Plant","wheat"] for crop_action. Expanded fields use [slot,"Plant","wheat"] for field_action. The adapter converts these into the numeric command and typed ScVal vector. The UI must not call the Rules calculator and then credit the player's inventory itself.
 
-Important ID distinction: start_breeding expects mother and father **NFT IDs**, not positions in the barn or indices into Player.animals. Player.animal_nfts maps slot to ID. At the documented revision the generic action labels still say "Mother slot" and "Father slot"; use the actual NFT IDs. This is a known UI labeling limitation, not a different contract ABI. See [production](production.md) and [API reference](api-reference.md).
+Important ID distinction: start_breeding expects mother and father **NFT IDs**, not positions in the barn or indices into Player.animals. Player.animal_nfts maps slot to ID. The breeding form now lists owned compatible mother/father NFT IDs, excludes already breeding species and updates the father options when the mother changes. These are display checks; maturity, listing, ownership, capacity and other eligibility are still verified by simulation and contract authorization. See [production](production.md) and [API reference](api-reference.md).
 
 ## Confirming a write
 

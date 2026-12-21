@@ -27,6 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--world-proof", action="store_true")
     parser.add_argument("--browser-proof", action="store_true")
+    parser.add_argument("--relayer-proof", action="store_true", help="Use preconfigured private Testnet Relayer, never fall back to local signing")
     options = parser.parse_args()
     if not (options.world_proof and options.browser_proof):
         parser.error('This reviewed Protocol 30 request requires the complete isolated World/browser proof')
@@ -37,6 +38,16 @@ def main():
     if not __import__("re").search(r"\b30\.0\.1\b", cli("--version")):
         raise RuntimeError("Reviewed CLI required")
     limits = read_limits()
+    remote = None
+    if options.relayer_proof:
+        from oz_relayer import RelayerEnvelopeSigner
+        remote = RelayerEnvelopeSigner.from_environment()
+        remote.assert_ready()
+        with SorobanServer(RPC) as preflight:
+            if preflight.get_network().passphrase != PASSPHRASE:
+                raise RuntimeError('Wrong sponsor RPC network')
+            preflight.load_account(remote.public_key)  # must already be funded
+        print('PASS private Testnet Relayer identity and funded account preflight', flush=True)
     wasm_dir = Path(__file__).resolve().parent / "target/wasm32v1-none/release"
     paths = {}
     for name, (filename, size, digest) in WASM.items():
@@ -53,7 +64,8 @@ def main():
         raise RuntimeError("Existing deployment report: do not retry an uncertain submission")
     report = {"network": PASSPHRASE, "rpc": RPC, "limits": limits,
               "contracts": {}, "transactions": [], "checks": [], "completed": False,
-              "disposable_testnet_owner": True, "world_invoked": False}
+              "disposable_testnet_owner": True, "world_invoked": False,
+              "sponsor_backend": "oz-relayer-sign-only" if remote else "internal-testnet"}
     save(output, report)
 
     def check(name, ok):
@@ -153,7 +165,7 @@ def main():
 
         if options.world_proof:
             from world_session_smoke import prove
-            prove(server, ids, owner_key, session_key, rule, report, output, check, revoke)
+            prove(server, ids, owner_key, session_key, rule, report, output, check, revoke, remote=remote)
         else:
             revoke()
     report["completed"] = True

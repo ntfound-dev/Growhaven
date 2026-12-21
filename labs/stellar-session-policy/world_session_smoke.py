@@ -55,7 +55,7 @@ def delegated_owner(entry, account, owner_key, until):
     return [signed, delegated]
 
 
-def prove(server, ids, owner_key, session_key, rule, report, output, check, revoke):
+def prove(server, ids, owner_key, session_key, rule, report, output, check, revoke, *, remote=None):
     import json
     manifest = json.loads((Path(__file__).resolve().parents[2] / "core-manifest/manifest.json").read_text())
     if not manifest.get("core_verified") or manifest["contracts"]["world"]["id"] != WORLD:
@@ -63,8 +63,15 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     verify_core("gh-session-lab-owner", manifest)
     account = ids["account"]
     owner = owner_key.public_key
-    cli("keys", "generate", "gh-session-lab-sponsor", "--network", "testnet", "--fund")
-    sponsor = Keypair.from_secret(cli("keys", "secret", "gh-session-lab-sponsor"))
+    if remote is None:
+        cli("keys", "generate", "gh-session-lab-sponsor", "--network", "testnet", "--fund")
+        sponsor = Keypair.from_secret(cli("keys", "secret", "gh-session-lab-sponsor"))
+    else:
+        remote.assert_ready()
+        sponsor = Keypair.from_public_key(remote.public_key)
+        if sponsor.public_key == owner:
+            raise RuntimeError("Sponsor and disposable owner must differ")
+        check("private Testnet Relayer identity verified", True)
     report["world"] = WORLD
     report["sponsor"] = sponsor.public_key
     report["world_invoked"] = True
@@ -77,7 +84,7 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     session_id = grant.session_id()
     check("live registry grant verified", grant.rule == rule
           and grant.public == session_key.raw_public_key() and grant.remaining == 2)
-    engine = SponsorEngine(server, sponsor, journal, registry)
+    engine = SponsorEngine(server, sponsor, journal, registry, envelope_signer=remote)
     token = secrets.token_urlsafe(32)
     app = create_app(engine, registry, {account: hashlib.sha256(token.encode()).hexdigest()}, CAP, 2 * CAP)
 
@@ -231,5 +238,6 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     report["reserved_session_fee_stroops"] = journal.spent(session_id)
     report["world_session_verified"] = True
     report["sponsor_api_verified"] = True
+    report["oz_relayer_verified"] = remote is not None
     report["javascript_signer_verified"] = hasattr(session_key, "sign_entry")
     save(output, report)

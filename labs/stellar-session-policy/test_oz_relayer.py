@@ -69,6 +69,20 @@ class RelayerTests(unittest.TestCase):
         self.assertNotIn("test-only",str(ctx.exception))
         self.adapter._opener.open.assert_called_once()
 
+    def test_ready_requires_pinned_testnet_identity(self):
+        data={"id":"lab","address":self.key.public_key,"network_type":"stellar",
+              "network":"testnet","paused":False,"system_disabled":False}
+        self.adapter._opener.open.return_value=Response(json.dumps({"success":True,"data":data}).encode())
+        self.adapter.assert_ready()
+        request=self.adapter._opener.open.call_args.args[0]
+        self.assertEqual(request.full_url,"http://127.0.0.1:8080/api/v1/relayers/lab")
+        self.assertEqual(request.get_method(),"GET")
+        for change in ({"network":"mainnet"},{"network_type":"evm"},{"id":"other"},
+                       {"address":Keypair.random().public_key},{"paused":True},{"system_disabled":True}):
+            self.adapter._opener.open.return_value=Response(json.dumps(
+                {"success":True,"data":{**data,**change}}).encode())
+            with self.assertRaises(Denied): self.adapter.assert_ready()
+
     def test_reject_bad_config(self):
         with self.assertRaises(Denied):
             RelayerEnvelopeSigner(port=8080,relayer_id="../bad",api_key="test",sponsor=self.key.public_key)

@@ -5,6 +5,7 @@ No public endpoint, fee bump, delegated wallet consent or retry of writes.
 Connect only to a trusted loopback Relayer configured for Stellar Testnet.
 """
 import json
+import os
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from stellar_sdk import Keypair, StrKey, TransactionEnvelope, xdr
@@ -52,9 +53,44 @@ class RelayerEnvelopeSigner:
                 or not StrKey.is_valid_ed25519_public_key(sponsor)):
             raise Denied("invalid private relayer configuration")
         self.public_key = sponsor
-        self._url = f"http://127.0.0.1:{port}/api/v1/relayers/{relayer_id}/sign-transaction"
+        self._id = relayer_id
+        self._base = f"http://127.0.0.1:{port}/api/v1/relayers/{relayer_id}"
+        self._url = self._base + "/sign-transaction"
         self._token = api_key
         self._opener = build_opener(ProxyHandler({}), NoRedirect())
+
+    @classmethod
+    def from_environment(cls):
+        try:
+            return cls(port=int(os.environ["GH_OZ_RELAYER_PORT"]),
+                       relayer_id=os.environ["GH_OZ_RELAYER_ID"],
+                       api_key=os.environ["GH_OZ_RELAYER_API_KEY"],
+                       sponsor=os.environ["GH_OZ_RELAYER_SPONSOR"])
+        except (KeyError, ValueError):
+            raise Denied("private Testnet Relayer configuration required") from None
+
+    def assert_ready(self):
+        """Read-only identity gate before deploying even disposable contracts."""
+        request = Request(self._base, method="GET",
+                          headers={"Authorization": "Bearer " + self._token})
+        try:
+            with self._opener.open(request, timeout=10) as response:
+                if response.status != 200:
+                    raise Denied("relayer metadata unavailable")
+                raw = response.read(524289)
+                if len(raw) > 524288:
+                    raise Denied("relayer metadata too large")
+                result = json.loads(raw)
+            data = result.get("data")
+            if (result.get("success") is not True or not isinstance(data, dict)
+                    or data.get("id") != self._id or data.get("address") != self.public_key
+                    or data.get("network_type") != "stellar" or data.get("network") != "testnet"
+                    or data.get("paused") is not False or data.get("system_disabled") is not False):
+                raise Denied("relayer identity, network or availability mismatch")
+        except Denied:
+            raise
+        except Exception:
+            raise Denied("private relayer metadata unavailable") from None
 
     def __call__(self, unsigned):
         # Called only by SponsorEngine AFTER durable reservation. No sign retry.

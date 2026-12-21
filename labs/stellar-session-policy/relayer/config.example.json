@@ -1,0 +1,49 @@
+{
+  "relayers": [
+    {
+      "id": "growhaven-testnet",
+      "name": "Growhaven recovery lab",
+      "network": "testnet",
+      "network_type": "stellar",
+      "paused": false,
+      "signer_id": "local-testnet-signer",
+      "policies": {
+        "fee_payment_strategy": "relayer",
+        "max_fee": 100000000
+      }
+    }
+  ],
+  "notifications": [],
+  "signers": [
+    {
+      "id": "local-testnet-signer",
+      "type": "local",
+      "config": {
+        "path": "config/keys/local-signer.json",
+        "passphrase": {
+          "type": "env",
+          "value": "KEYSTORE_PASSPHRASE"
+        }
+      }
+    }
+  ],
+  "networks": [
+    {
+      "type": "stellar",
+      "network": "testnet",
+      "rpc_urls": [
+        {
+          "url": "https://soroban-testnet.stellar.org",
+          "weight": 100
+        }
+      ],
+      "explorer_urls": [
+        "https://stellar.expert/explorer/testnet"
+      ],
+      "average_blocktime_ms": 5000,
+      "is_testnet": true,
+      "passphrase": "Test SDF Network ; September 2015"
+    }
+  ],
+  "plugins": []
+}

@@ -1,10 +1,10 @@
-name: Stellar Testnet Trade Smoke
+name: Stellar Protocol 30 Signed Gameplay and Trade
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'tools/release/stellar/requests/2026-12-17-trade-smoke.json'
+      - 'tools/release/stellar/requests/2026-12-21-protocol30-trade-smoke.json'
 permissions:
   contents: read
   actions: read
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
     steps:
@@ -22,20 +22,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify successful deployment provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/50720407858 > "$RUNNER_TEMP/deployment-run.json"
+          gh api repos/${{ github.repository }}/actions/artifacts/17404142423 > "$RUNNER_TEMP/deployment-artifact.json"
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-trade-smoke.json").read_text())
+          root=Path(os.environ["RUNNER_TEMP"])
+          r=json.loads((root/"deployment-run.json").read_text())
+          a=json.loads((root/"deployment-artifact.json").read_text())
+          assert r["id"]==p["deployment_run_id"] and r["conclusion"]=="success" and r["head_sha"]==p["deployment_commit"] and r["head_branch"]=="main"
+          assert a["id"]==p["artifact_id"] and a["digest"]==p["artifact_digest"] and not a["expired"]
+          assert a["name"]=="stellar-protocol30-testnet-core-manifest"
+          assert a["workflow_run"]["id"]==p["deployment_run_id"] and a["workflow_run"]["head_sha"]==p["deployment_commit"]
+          PY
       - name: Download verified core manifest
         uses: actions/download-artifact@v4
         with:
-          name: stellar-testnet-core-manifest
-          run-id: 49802669796
+          name: stellar-protocol30-testnet-core-manifest
+          run-id: 50720407858
           github-token: ${{ github.token }}
           path: deployment-results
-      - name: Install verified Stellar CLI and SDK
+      - name: Install verified Stellar CLI 30 and SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
-          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
-          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          set -euo pipefail
+          asset=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          digest=$(gh api repos/stellar/stellar-cli/releases/tags/v30.0.1 --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$asset"
+          echo "${digest#sha256:}  $RUNNER_TEMP/$asset" | sha256sum -c -
           mkdir -p "$HOME/.local/bin"
-          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           python -m pip install stellar-sdk==17.0.2
           python -m py_compile tools/release/stellar/smoke_testnet.py
@@ -43,11 +67,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p smoke-results
-          python -u tools/release/stellar/smoke_testnet.py --manifest deployment-results/manifest.json --report smoke-results/report.json --trade 2>&1 | tee smoke-results/smoke.log
+          python -u tools/release/stellar/smoke_testnet.py --manifest deployment-results/manifest.json --report smoke-results/report.json --trade --protocol30-request tools/release/stellar/requests/2026-12-21-protocol30-trade-smoke.json 2>&1 | tee smoke-results/smoke.log
       - name: Preserve public receipts and results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stellar-testnet-trade-smoke
+          name: stellar-protocol30-trade-smoke
           path: smoke-results/
           if-no-files-found: warn

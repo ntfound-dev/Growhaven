@@ -1,0 +1,11 @@
+{
+  "network": "stellar-testnet",
+  "world": "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7",
+  "deployment_run_id": 50720407858,
+  "deployment_commit": "525cca99a13fda59d1d693a16ff2800552eba9fc",
+  "artifact_id": 17404142423,
+  "artifact_digest": "sha256:af276f610ac8f4b8ccbb13efc6f25d53747f3f4113c1a5c09dd460ca3429e72f",
+  "build_run_id": 50719451008,
+  "build_commit": "dc3d2e83ddbbefa76a6c22068720ffa5f5085c49",
+  "purpose": "Signed four-profession gameplay and trade regression against fresh Protocol 30 core; disposable Testnet accounts only; no activation or mainnet."
+}

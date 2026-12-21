@@ -39,16 +39,32 @@ def main():
     p.add_argument("--manifest", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--trade", action="store_true", help="Include signed cross-account order, barter and NFT settlement")
+    p.add_argument("--protocol30-request", required=True, type=Path, help="Reviewed fresh Testnet deployment request")
     a = p.parse_args()
     read_limits()
     m = json.loads(a.manifest.read_text())
     if m.get("network") != PASSPHRASE or m.get("rpc") != RPC or not m.get("core_verified"):
         raise RuntimeError("Verified Testnet manifest required")
     world = m["contracts"]["world"]["id"]
-    if world != "CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D":
-        raise RuntimeError("Unexpected deployment; smoke test is pinned to the verified core")
+    request = json.loads(a.protocol30_request.read_text())
+    if (request.get("network") != "stellar-testnet" or world != request.get("world")
+            or world != "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7"
+            or m.get("sdk") != "30.0.0"
+            or m.get("activation_authorized") is not False
+            or m.get("artifact_run_id") != request.get("build_run_id")
+            or m.get("artifact_source_commit") != request.get("build_commit")):
+        raise RuntimeError("Unexpected Protocol 30 deployment; refusing to sign")
+    reviewed = json.loads((Path(__file__).resolve().parent / "requests/2026-12-21-protocol30-core.json").read_text())
+    for name, filename in {"world":"growhaven_stellar.wasm","rules":"growhaven_rules.wasm",
+                           "ranking":"growhaven_ranking.wasm","commerce":"growhaven_commerce.wasm",
+                           "settlement":"growhaven_settlement.wasm"}.items():
+        row = m["contracts"][name]
+        if row["sha256"] != reviewed["wasm"][filename][1] or row["status"] != "verified":
+            raise RuntimeError("Unreviewed core artifact: " + name)
     report = {"network": PASSPHRASE, "world": world, "players": {},
-              "transactions": [], "checks": [], "completed": False}
+              "transactions": [], "checks": [], "completed": False,
+              "sdk": "30.0.0", "deployment_run_id": request["deployment_run_id"],
+              "build_run_id": request["build_run_id"], "activation_authorized": False}
     a.report.parent.mkdir(parents=True, exist_ok=True)
     save(a.report, report)
 

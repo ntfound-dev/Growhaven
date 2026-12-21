@@ -1,10 +1,7 @@
 name: Stellar Testnet Gameplay Smoke
+# Historical release proof only; new development uses Protocol 30 trade smoke.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/release/stellar/requests/2026-12-17-smoke.json'
 permissions:
   contents: read
   actions: read
@@ -19,6 +16,8 @@ jobs:
       STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 0991ef9a9a40d7e657a41903a90187b1b08efaf2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

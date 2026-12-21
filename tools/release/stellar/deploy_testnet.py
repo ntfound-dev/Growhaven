@@ -112,8 +112,8 @@ def main():
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", a.source) or re.fullmatch(r"[SG][A-Z2-7]{55}", a.source):
         p.error("Use a local identity alias, never a secret or raw key")
     version = cli("--version")
-    if not re.search(r"\b26\.0\.0\b", version):
-        raise RuntimeError("Use reviewed Stellar CLI 26.0.0")
+    if not re.search(r"\b30\.0\.1\b", version):
+        raise RuntimeError("Use reviewed Stellar CLI 30.0.1")
     # Explicit URL and passphrase prevent accidental deployment to mainnet.
     network = read_limits()
     address = cli("keys", "address", a.source)

@@ -1,0 +1,36 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "source_commit": "dc3d2e83ddbbefa76a6c22068720ffa5f5085c49",
+  "run_id": 50719451008,
+  "artifact_name": "protocol30-sdk30-0",
+  "artifact_id": 17403697081,
+  "artifact_digest": "sha256:c6d81a8b33becb50ae2a23dcba829c18360776b7c8e493a99616bd029286b361",
+  "scope": "fresh disposable five-contract core; no frontend activation, TGROW or session deployment",
+  "wasm": {
+    "grow_stellar.wasm": [
+      37169,
+      "459e01ff6bda6c81ba6198543ec29a6e82ac3ee80379b9f34d25f21a03ca69cb"
+    ],
+    "growhaven_commerce.wasm": [
+      10523,
+      "f4d95229498257fb00fd4ed0adfba9a666b924697a4b164454368e3c4b5468ef"
+    ],
+    "growhaven_ranking.wasm": [
+      9178,
+      "ebf6996997e0766ff9369621c84a354d6217ac6c607aea80a8f85c82efe6ecdb"
+    ],
+    "growhaven_rules.wasm": [
+      31121,
+      "4a5919aff0357d039067697ae5f1ca0a573e2c2ef9bb61280f0384d3a4cec6f1"
+    ],
+    "growhaven_settlement.wasm": [
+      12413,
+      "76e3a6e7314e2978668a029cf3901f738903ad92014fab4498e9a4eed5a4b337"
+    ],
+    "growhaven_stellar.wasm": [
+      127137,
+      "f60c63d229769a473c97e86ff4ec5d8004c2dabf58141276b5ccc1f1804bbc36"
+    ]
+  }
+}

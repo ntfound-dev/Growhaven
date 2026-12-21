@@ -1,10 +1,10 @@
-name: Stellar Testnet Core Deployment
+name: Stellar Protocol 30 Testnet Core Deployment
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'tools/release/stellar/requests/2026-12-16-core.json'
+      - 'tools/release/stellar/requests/2026-12-21-protocol30-core.json'
 permissions:
   contents: read
   actions: read
@@ -14,25 +14,51 @@ concurrency:
 jobs:
   deploy-core:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
     steps:
       - uses: actions/checkout@v4
+      - name: Verify successful build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/50719451008 > "$RUNNER_TEMP/build-run.json"
+          gh api repos/${{ github.repository }}/actions/artifacts/17403697081 > "$RUNNER_TEMP/build-artifact.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-core.json").read_text())
+          root = Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "build-run.json").read_text())
+          art = json.loads((root / "build-artifact.json").read_text())
+          assert run["conclusion"] == "success" and run["head_sha"] == p["source_commit"]
+          assert run["id"] == p["run_id"] and run["head_branch"] == "main"
+          assert art["id"] == p["artifact_id"] and art["name"] == p["artifact_name"]
+          assert art["digest"] == p["artifact_digest"] and not art["expired"]
+          assert art["workflow_run"]["id"] == p["run_id"]
+          assert art["workflow_run"]["head_sha"] == p["source_commit"]
+          PY
       - name: Download previously verified WASM
         uses: actions/download-artifact@v4
         with:
-          name: stellar-contract-build
-          run-id: 49786301313
+          name: protocol30-sdk30-0
+          run-id: 50719451008
           github-token: ${{ github.token }}
           path: verified-build
-      - name: Install verified Stellar CLI 26
+      - name: Install verified Stellar CLI 30.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
-          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
-          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          set -euo pipefail
+          asset=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          digest=$(gh api repos/stellar/stellar-cli/releases/tags/v30.0.1 --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$asset"
+          echo "${digest#sha256:}  $RUNNER_TEMP/$asset" | sha256sum -c -
           mkdir -p "$HOME/.local/bin"
-          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Validate exact artifact hashes and network
         run: |
@@ -46,17 +72,15 @@ jobs:
           assert len(reports) == 1, "Missing or ambiguous CI report"
           report = json.loads(reports[0].read_text())
           assert report["deployment_size_gate_passed"] is True
-          expected = {"grow_stellar.wasm":36979, "growhaven_stellar.wasm":128981,
-                      "growhaven_ranking.wasm":9380, "growhaven_rules.wasm":32178,
-                      "growhaven_settlement.wasm":12603, "growhaven_commerce.wasm":10883}
+          expected = json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-core.json").read_text())["wasm"]
           rows = {r["name"]:r for r in report["artifacts"]}
           assert set(expected) == set(rows)
-          for name, size in expected.items():
+          for name, (size, digest) in expected.items():
               matches = list(root.rglob(name))
               assert len(matches) == 1, name
               data = matches[0].read_bytes()
               assert len(data) == size == rows[name]["bytes"], name
-              assert hashlib.sha256(data).hexdigest() == rows[name]["sha256"], name
+              assert hashlib.sha256(data).hexdigest() == rows[name]["sha256"] == digest, name
               shutil.copyfile(matches[0], Path("wasm") / name)
           shutil.copyfile(reports[0], "deployment-results/build-report.json")
           PY
@@ -77,8 +101,10 @@ jobs:
           m=json.loads(p.read_text())
           m["deployment_identity"]="ephemeral_testnet_core_only"
           m["contracts"]["grow"]["status"]="not_deployed_requires_separate_persistent_authorities"
-          m["artifact_run_id"]=49786301313
-          m["artifact_source_commit"]="21993273ef4bde495e46e8588d58aa6e9976dbdf"
+          m["artifact_run_id"]=50719451008
+          m["artifact_source_commit"]="dc3d2e83ddbbefa76a6c22068720ffa5f5085c49"
+          m["sdk"]="30.0.0"
+          m["activation_authorized"]=False
           p.write_text(json.dumps(m,indent=2)+"\n")
           PY
       - name: Deploy and verify core contracts
@@ -89,7 +115,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stellar-testnet-core-manifest
+          name: stellar-protocol30-testnet-core-manifest
           path: deployment-results/
           if-no-files-found: warn
       - name: Summary

@@ -108,3 +108,9 @@ h2,h3,h4,p{margin:0 0 12px}h3{margin-top:18px}h4{font-size:15px;margin-top:16px}
 #stellar-wardrobe [data-wardrobe-content] .v015-model:empty{display:none}
 #stellar-wardrobe [data-wardrobe-content] .v015-portrait{min-height:64px}
 #stellar-wardrobe [data-wardrobe-content] .v015-garment-art{height:auto;min-height:48px;padding:6px}
+
+#stellar-facilities .stellar-quest-board{display:grid;gap:9px;min-width:0}
+#stellar-facilities .stellar-quest-board h3{font:700 19px var(--paper-display);margin:3px 0}
+#stellar-facilities .stellar-quest-tabs{display:flex;flex-wrap:wrap;gap:5px}
+#stellar-facilities .stellar-quest-card{display:grid;gap:6px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:8px;padding:10px;min-width:0}
+#stellar-facilities .stellar-quest-board>label{display:grid;gap:4px}

@@ -113,3 +113,13 @@ assert.equal(jobCards({...maker,facility_slots:100}).length,0);
 const oven=groupsFor('Chef').find(g=>g.id==='oven');
 assert.deepEqual(productionSlots({facility_slots:3,jobs:{0:{item:'bread',ready:1},1:{item:'soup',ready:1}}},oven,oven.rows.find(r=>r.operation==='collect_job')).map(x=>x.value),[0]);
 console.log('PASS owned fields and animals, free production slots and station-specific collection');
+
+import {dailyEligibility,rankPeriod,dateDay} from '../../../app/chain/stellar-quest-view.mjs';
+const daily={day:21000n,item:'wheat',price:2,completed:2,traded:true,registered:false};
+assert.equal(dailyEligibility(daily,{inventory:{wheat:1}}).eligible,true);
+assert.equal(dailyEligibility({...daily,registered:true},{inventory:{wheat:1}}).eligible,false);
+assert.equal(dailyEligibility({...daily,traded:false},{inventory:{wheat:1}}).eligible,false);
+assert.equal(dailyEligibility(daily,{inventory:{}}).eligible,false);
+assert.equal(rankPeriod('Wealth',undefined),0n);assert.equal(rankPeriod('Farmer',21001),3000n);
+assert.equal(dateDay('1970-01-01'),1);assert.equal(dateDay('2026-02-30'),null);
+console.log('PASS daily quest eligibility, UTC day and ranking period');

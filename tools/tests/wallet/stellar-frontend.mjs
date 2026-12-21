@@ -11,7 +11,7 @@ export function createStellarBrowserWallet(){
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
  marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='daily_request')return {day:21000n,item:'wheat',price:2,completed:1,traded:false,registered:false};if(op==='leaderboard')return [{owner:actor,player_id:1,points:20n}];if(op==='rank_position')return {position:1,points:20n,participants:1};if(op==='referral')return {id:1,parent:0,invited:1,qualified_at:0n};if(op==='referral_history')return {total:1,next:0,children:[{id:2,qualified_at:0n}]};if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -158,6 +158,12 @@ try{
     await page.locator('#stellar-wardrobe summary').click();
     console.log('PASS confirmed cosmetic equip and unequip updates live avatar');
    }
+   await panel.locator('[data-facility=quests]').click();
+   await panel.getByRole('button',{name:'Refresh daily quest'}).click();
+   await panel.getByRole('button',{name:'Complete daily request'}).waitFor();
+   assert.equal(await panel.getByRole('button',{name:'Complete daily request'}).isDisabled(),true);
+   await panel.getByRole('button',{name:'Rankings',exact:true}).click();await panel.getByRole('button',{name:'Refresh rankings'}).click();await panel.getByText('Your rank: 1 / 1 · 20 points').waitFor();
+   await panel.getByRole('button',{name:'Referrals',exact:true}).click();await panel.getByRole('button',{name:'Refresh referrals'}).click();await panel.getByText('Your code: 1').waitFor();await panel.getByText('Player #2 · Registered').waitFor();
    await page.locator('[data-facility=warehouse]').click();
    assert.equal(await page.locator('#stellar-facilities.village-game-dialog .game-primary').count(),1);
    assert.ok(await page.locator('#stellar-facilities .chef-tile img').count()>0);

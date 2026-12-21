@@ -76,3 +76,20 @@ Physical Varial tests on mobile and desktop, physical Adena regression, physical
 ## Extended trade verification
 
 [Run 50003819383](https://github.com/ntfound-dev/Growhaven/actions/runs/50003819383) passed 26 signed Testnet transactions and 83 assertions, including cross-account order delivery, barter and NFT settlement. Total fee 6.6201061 Testnet XLM. See [receipts](testnet-verification.md#extended-trade-acceptance-verified). Rejections were simulated; no physical wallets or redeployment. The isolated [session policy lab](../../../labs/stellar-session-policy) now implements a narrow recovery-only OZ Policy candidate. CI remains unverified at this commit. Auto-sign is still disabled.
+
+## Protocol 30 migration checkpoint — December 21, 2026
+
+This is a separate compatibility candidate, not a change to the deployed contracts or the release workspace pins. [SDK 28 / published OpenZeppelin 0.8 baseline](https://github.com/ntfound-dev/Growhaven/actions/runs/50697608788) and [SDK 30 candidate](https://github.com/ntfound-dev/Growhaven/actions/runs/50699004079) both passed 54 core and 4 session native tests (one long-running benchmark ignored), and built all nine WASM artifacts with Stellar CLI 30.0.1. The SDK 30 candidate uses Host 30.0.1 and a local dependency-only port of [OpenZeppelin v0.8.0](https://github.com/OpenZeppelin/stellar-contracts/commit/ddc327eb92d63709436da3a8455f641c2d5476c5), not an independently audited or published SDK 30 release of that library. World is 127,137 bytes (3,935 bytes below the 128 KiB local screen).
+
+### Migration audit findings and release gates
+
+| Area | Finding / required action |
+| --- | --- |
+| GROW supply | OZ 0.8 moves total supply from instance to persistent storage and makes it opt-in. Candidate uses `Compose<(TotalSupply,)>`, supply-aware issuance and burn. Existing state cannot be assumed compatible; upstream provides an explicit `migrate_total_supply` path. TGROW is not deployed in the current public manifest. No in-place upgrade or balance migration is authorized. |
+| NFT ownership | OZ 0.8 changes mint to sequential allocation by default. Candidate retains Growhaven's own ID sequence via `mint_with_id` and checks existing ownership before minting. Native regression passed; verify old and new NFT owner/balance/approval storage, listing and productive-state invariants on a fresh Testnet deployment before any compatibility claim. |
+| Smart accounts | OZ 0.8 signs the canonical XDR of `AuthDigestPreimage { account, signature_payload, context_rule_ids }`; the former payload concatenation is not compatible. Delegated signers authorize that structured preimage, too. Native signed host test passed; physical wallet and owner delegation on the new candidate have not been proven. |
+| Smart account storage | Upstream 0.7.3 and 0.8.0 use the same named rule/signer/policy storage key variants in the inspected source; this alone does not establish byte-level storage or authorization compatibility. Existing browser grant readers pin the earlier WASM hashes. Keep their trust boundary; validate the new candidate separately. |
+| ABI | Source changes preserve the intended World command routes and GROW total_supply entry point. A complete generated contract-spec diff and event compatibility review are still required. |
+| Deployment | No updated core, session, or token deployment; no production Auto-sign, migration of existing player identity, or mainnet release. |
+
+[Cross-language CI #6](https://github.com/ntfound-dev/Growhaven/actions/runs/50704079354) adds a canonical Rust digest vector, isolated JavaScript signer and Python sponsor/codec adaptations, negative account/rule/legacy-digest checks, and existing offline sponsor regression tests. Results are pending at this checkpoint. It does not replace the currently deployed authorization format, change code hashes in the release manifest, or sign network transactions. A complete ABI/storage audit, delegated-owner authorization and grant-reader compatibility, signed Testnet receipt verification and independent security review remain release gates.

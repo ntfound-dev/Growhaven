@@ -7,6 +7,7 @@ import {marketArt} from '../market/market-art.mjs';
 import {fieldCards,animalCards,jobCards,productionSlots,cropChoices,animalFeedChoices,cafeTickets,cafeMenu} from './stellar-production-view.mjs';
 import {mountStellarQuestBoard} from '../ui/stellar-quest-board.mjs';
 import {ownedTools,ingredientView,repairOffer} from './stellar-equipment-view.mjs';
+import {commodities} from './stellar-market-preflight.mjs';
 // Forms are generated from the typed, reviewed catalog, not arbitrary contract method input.
 const make=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const pretty=v=>typeof v==='bigint'?v.toString():Array.isArray(v)?v.map(pretty).join(' · '):v&&typeof v==='object'?Object.entries(v).map(([k,val])=>k+': '+pretty(val)).join('\n'):String(v??'Not found');
@@ -37,6 +38,7 @@ export function mountStellarFacilities(root,{read,submit,account}){
    if(isCrop&&(f.label==='Care'||f.label==='Crop')){const choices=cropChoices(player,slot,item.fields.find(x=>x.label==='Crop').options);const options=f.label==='Care'?choices.actions:choices.items;f={...f,options,value:options[0]};}
    if(item.operation==='animal_action'&&f.label==='Feed'){const options=animalFeedChoices(player,Number(controls[0]?.input.value));f={...f,options,value:options[0]};}
    if(item.operation==='cafe_queue'&&f.label==='Meal'){const options=player?.cafe?.open?cafeMenu(player).filter(m=>m.stock>0).map(m=>m.item):[];f={...f,options,value:options[0]};}
+   if((item.operation==='create_order'&&f.label==='Item')||(item.operation==='create_barter'&&['Offer item','Requested item'].includes(f.label))){const options=f.label==='Offer item'?commodities.filter(k=>(player?.inventory?.[k]??0)>0):commodities;f={...f,options,value:options.includes(f.value)?f.value:options[0]};}
    const label=make('label',f.label);let input;
    if(item.operation==='start_breeding'){
     input=make('select');input.required=true;
@@ -56,6 +58,8 @@ export function mountStellarFacilities(root,{read,submit,account}){
     for(const choice of choices){const option=make('option',choice.label+' · '+choice.detail);option.value=String(choice.value);input.append(option);}
    }else if(f.label==='Tool NFT ID'&&['repair_equipment','repair_quote','buy_repair'].includes(item.operation)){
     input=make('select');input.required=true;const choices=ownedTools(player);if(!choices.length){const option=make('option','No owned equipment');option.value='';input.append(option);missingChoice=true;}for(const t of choices){const option=make('option',t.label);option.value=String(t.value);input.append(option);}
+   }else if(['buy_nft','cancel_nft'].includes(item.operation)&&['Listing nonce','Agreed Coin price'].includes(f.label)){
+    input=make('input');input.type='hidden';input.value='0';label.hidden=true;
    }else if(item.operation==='buy_repair'&&['Quoted price','Quote nonce','Quoted uses'].includes(f.label)){
     input=make('input');input.type='hidden';input.value='0';label.hidden=true;
    }else if(['cafe_serve','cafe_cancel'].includes(item.operation)&&f.label==='Queue ID'){
@@ -67,7 +71,7 @@ export function mountStellarFacilities(root,{read,submit,account}){
    if(preserve===true&&input.tagName==='SELECT'&&Array.from(input.options).some(o=>o.value===previous[controls.length]))input.value=previous[controls.length];
    if((isCrop&&f.label==='Field slot')||(item.operation==='animal_action'&&f.label==='Animal slot')||(item.operation==='cafe_queue'&&f.label==='Meal'))input.onchange=()=>showFields(true);
    label.append(input);fields.append(label);controls.push({input,type:f.type});
-   if(f.options&&f.type==='Symbol'&&['Recipe','Product','Equipment','Crop','Meal','Feed'].includes(f.label)){
+   if(f.options&&f.type==='Symbol'&&['Recipe','Product','Equipment','Crop','Meal','Feed','Item','Offer item','Requested item'].includes(f.label)){
     const picker=make('div');picker.className='stellar-item-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choose '+f.label.toLowerCase());
     const sync=()=>{for(const btn of picker.children)btn.setAttribute('aria-pressed',String(btn.dataset.item===input.value));};
     for(const value of f.options){const btn=make('button');btn.type='button';btn.className='game-chip';btn.dataset.item=value;btn.append(artFor(value),make('span',human(value)));btn.onclick=()=>{if(!busy){input.value=value;sync();if(item.operation==='cafe_queue'&&f.label==='Meal')showFields(true);}};picker.append(btn);}
@@ -90,7 +94,7 @@ export function mountStellarFacilities(root,{read,submit,account}){
   event.preventDefault();if(busy||missingChoice||!group||!form.reportValidity())return;
   const item=group.rows[Number(select.value)],args=controls.map(({input,type})=>type==='bool'?input.checked:type==='u32'?Number(input.value):type==='u64'?BigInt(input.value):input.value.trim());
   if(item.read){try{const value=await read(item.operation,actorReads.has(item.operation)?[account(),...args]:args);if(item.operation==='repair_quote'){const offer=repairOffer(value,args[0],args[1],player);result.textContent=offer?'Repair: '+offer.price+' Coin · '+offer.uses+' → '+offer.restored+' uses'+(offer.affordable?'':' · Insufficient Coin'):'No available repair offer.';}else if(['recipe_terms','equipment_recipe'].includes(item.operation)){const view=ingredientView(value,player);result.textContent=view?['Base time: '+view.seconds+'s',...view.items.map(x=>human(x.item)+': '+x.owned+' / '+x.quantity)].join('\n'):'Recipe unavailable.';}else result.textContent=pretty(value);}catch{result.textContent='Unable to read this information. Refresh and try again.';}return;}
-  await submit(item.label,item.operation,args);
+  await submit(item.label,item.operation,['buy_nft','cancel_nft'].includes(item.operation)?args.slice(0,1):args);
  };
- return {setPlayer(nextPlayer){if(player===nextPlayer)return;player=nextPlayer;quest.setContext(player,group?.id==='quests');const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed||group?.rows[Number(select.value)]?.operation==='start_breeding'||['cafe','field','equipment','warehouse'].includes(group?.id)||productionSlots(player,group??{},group?.rows[Number(select.value)])!==null)showFields(true);else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.className='game-chip';button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
+ return {setPlayer(nextPlayer){if(player===nextPlayer)return;player=nextPlayer;quest.setContext(player,group?.id==='quests');const next=projectStellarApiary(player?.apiary);const changed=JSON.stringify(next)!==JSON.stringify(apiary);apiary=next;if(group?.id==='apiary'&&changed||group?.rows[Number(select.value)]?.operation==='start_breeding'||['cafe','field','equipment','warehouse','orders','assets'].includes(group?.id)||productionSlots(player,group??{},group?.rows[Number(select.value)])!==null)showFields(true);else renderOverview();},setRole(next,nextArea='estate'){if(role===next&&area===nextArea)return;role=next;area=nextArea;tabs.replaceChildren();for(const g of groupsFor(role,area)){const button=make('button',g.label);button.type='button';button.dataset.facility=g.id;button.className='game-chip';button.onclick=()=>open(g.id);tabs.append(button);}open(groupsFor(role,area)[0].id);},open,setBusy};
 }

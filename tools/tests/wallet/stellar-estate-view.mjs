@@ -152,3 +152,21 @@ assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:1},{item:
 assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:2}]},repairPlayer).available,true);
 assert.equal(ingredientView({seconds:60n,inputs:[{item:'wood',quantity:0}]},repairPlayer),null);
 console.log('PASS owned repair equipment, fresh quote projection and ingredient totals');
+
+import {commodities,marketCreation,reviewTrade} from '../../../app/chain/stellar-market-preflight.mjs';
+const escrowPlayer={...participant,warehouse:24,order_reserved:2,barter_locked:1,open_orders:0,open_barters:0};
+assert.ok(!commodities.includes('fence')&&!commodities.includes('seed')&&commodities.includes('coffeeDrink'));
+assert.match(marketCreation('create_order',['wheat',2,6,600n,false],escrowPlayer),/lock 6 Coin/);
+assert.equal(marketCreation('create_order',['wheat',2,11,600n,false],escrowPlayer),null);
+assert.equal(marketCreation('create_order',['wheat',20,2,600n,false],escrowPlayer),null);
+assert.equal(marketCreation('create_order',['wheat',1,2,600n,true],escrowPlayer),null);
+assert.equal(marketCreation('create_barter',['wheat','wheat',1,1,600n],escrowPlayer),null);
+assert.match(marketCreation('create_barter',['wheat','eggs',2,1,600n],escrowPlayer),/in escrow/);
+const listed={id:7,seller,owner:seller,asset:{kind:'hoe',transferable:true},price:4,nonce:2,deadline:1000n};
+assert.deepEqual(reviewTrade('buy_nft',[7],listed,buyer,escrowPlayer,500).args,[7,2,4]);
+assert.equal(reviewTrade('buy_nft',[7,1,4],listed,buyer,escrowPlayer,500),null);
+assert.equal(reviewTrade('buy_nft',[7,2,3],listed,buyer,escrowPlayer,500),null);
+assert.equal(reviewTrade('buy_nft',[7],{...listed,owner:buyer},buyer,escrowPlayer,500),null);
+assert.equal(reviewTrade('accept_order',[4],{...order,status:['Cancelled']},seller,escrowPlayer,500),null);
+assert.match(reviewTrade('accept_order',[4],order,seller,escrowPlayer,500).label,/5 Coin reward/);
+console.log('PASS escrow capacity, commodity allowlist, exact NFT quote and trade revalidation');

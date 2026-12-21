@@ -5,6 +5,7 @@ import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
 import {installHudVisibility} from '../ui/hud-visibility.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 import {repairOffer,ingredientView} from '../chain/stellar-equipment-view.mjs';
+import {marketCreation,tradeKind,reviewTrade} from '../chain/stellar-market-preflight.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
@@ -171,6 +172,25 @@ async function submit(label,operation,args){
     const terms=ingredientView(await api.read(operation==='craft_equipment'?'equipment_recipe':'recipe_terms',[args[1]]),player);
     if(!terms||!terms.available){status('Recipe unavailable or ingredients missing. Check your warehouse.');return;}
     label+=' · '+args[1]+' · '+terms.items.map(x=>x.quantity+' '+x.item).join(', ');
+  }
+  if(['create_order','create_barter','list_nft'].includes(operation)){
+    const terms=marketCreation(operation,args,player);
+    if(!terms){status('Trade unavailable: check stock, Coin, capacity, quantity and duration.');return;}
+    label=terms;
+    if(operation==='list_nft'){
+      const asset=await api.read('asset',[args[0]]),owner=await api.read('owner_of',[args[0]]),listing=await api.read('nft_listing',[args[0]]);
+      if(!asset?.transferable||owner!==api.account()||Number(listing?.price??0)>0||BigInt(listing?.grow_price??0)>0n){status('Only your transferable, unlisted NFT can be listed.');return;}
+      label+=' · '+asset.kind;
+    }
+  }
+  const kind=tradeKind(operation);
+  if(kind){
+    const id=args[0];let record;
+    if(kind==='nft'){const asset=await api.read('asset',[id]),owner=await api.read('owner_of',[id]),listing=await api.read('nft_listing',[id]);if(listing)record={...listing,id,asset,owner};}
+    else record=await api.read(kind,[id]);
+    const offer=reviewTrade(operation,args,record,api.account(),player,Date.now()/1000);
+    if(!offer){status('Trade changed or is unavailable. Inspect the latest record before trying again.');return;}
+    args=offer.args;label=offer.label;
   }
   const submitted=await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
   submittedMotion={hash:submitted.hash,operation,args:[...args]};

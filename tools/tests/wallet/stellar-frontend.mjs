@@ -98,7 +98,8 @@ try{
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
    assert.ok(await page.locator('#stellar-trade .chef-tile').count()>0);
    assert.equal(await page.locator('[data-trade-result] .game-primary').textContent(),'Accept request');
-   await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Trade record ID').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();await page.getByLabel('Trade type').selectOption('order');
+   await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Trade record ID').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();
+   await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm').getByRole('button',{name:'Cancel',exact:true}).click();await page.getByLabel('Trade type').selectOption('order');
    await page.locator('#stellar-trade summary').click();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){

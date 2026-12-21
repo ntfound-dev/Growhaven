@@ -99,6 +99,35 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(Denied): self.engine.submit(self.account,entry)
         self.assertEqual(self.rpc.sends,1)
 
+    def test_remote_signing_after_reservation(self):
+        key, journal, grant = self.key, self.journal, self.grant
+        class Remote:
+            public_key = key.public_key
+            def __call__(self, tx):
+                assert journal.spent(grant.session_id()) == 100
+                assert journal.pending_submission(key.public_key)[0] == tx.hash_hex()
+                tx.sign(key)
+                return tx
+        engine=SponsorEngine(self.rpc,Keypair.from_public_key(key.public_key),
+                             self.journal,self.registry,envelope_signer=Remote())
+        result=engine.submit(self.account,self.entry())
+        self.assertEqual(result["status"],"PENDING")
+        self.assertEqual(self.rpc.sends,1)
+
+    def test_remote_signing_failure_retains_reservation(self):
+        key=self.key
+        class Remote:
+            public_key=key.public_key
+            def __call__(self, tx):
+                raise Denied("remote signing failed")
+        engine=SponsorEngine(self.rpc,Keypair.from_public_key(key.public_key),
+                             self.journal,self.registry,envelope_signer=Remote())
+        with self.assertRaises(Denied): engine.submit(self.account,self.entry())
+        self.assertEqual(self.journal.spent(self.grant.session_id()),100)
+        self.assertIsNotNone(self.journal.pending_submission(key.public_key))
+        self.assertEqual(self.rpc.sends,0)
+        with self.assertRaises(Denied): engine.submit(self.account,self.entry())
+
     def test_bad_key_and_simulation(self):
         with self.assertRaises(Denied): self.engine.submit(self.account,self.entry(Keypair.random()))
         self.rpc.mode = "reject"

@@ -11,6 +11,7 @@ from stellar_sdk.soroban_rpc import AuthMode
 from session_xdr import NETWORK, WORLD, credentials, verify_session, validate_envelope, sha, call_args
 from stellar_sdk import scval
 from sponsor_budget import Denied
+from oz_relayer import verify_signed_envelope
 
 RPC = "https://soroban-testnet.stellar.org"
 
@@ -42,13 +43,16 @@ def expired_without_inclusion(bounds, receipt):
 
 
 class SponsorEngine:
-    def __init__(self, server, key, journal, read_grant):
+    def __init__(self, server, key, journal, read_grant, *, envelope_signer=None):
         # Dependency injection is for reviewed server-side code and offline tests.
         self._server = server
         self._key = key
         self._journal = journal
         self._read_grant = read_grant
         self.sponsor = key.public_key
+        if envelope_signer is not None and (not callable(envelope_signer) or envelope_signer.public_key != self.sponsor):
+            raise Denied("relayer signer does not match sponsor")
+        self._envelope_signer = envelope_signer
 
     def _ledger(self):
         if self._server.get_network().passphrase != NETWORK:
@@ -140,7 +144,16 @@ class SponsorEngine:
             raise Denied("invalid transaction expiry")
         self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor,
                               request_id=request_id,bounds=(sim.latest_ledger,max_time))
-        final.sign(self._key)
+        if self._envelope_signer is None:
+            final.sign(self._key)
+        else:
+            # No local secret is needed in the remote-signing branch. Validate
+            # again at the engine boundary before sending the reserved body.
+            unsigned = final.to_xdr()
+            signed = self._envelope_signer(final)
+            from stellar_sdk import TransactionEnvelope
+            final = verify_signed_envelope(TransactionEnvelope.from_xdr(unsigned, NETWORK),
+                                           signed.to_xdr(), self.sponsor)
         response = self._server.send_transaction(final)
         if response.hash != body:
             raise Denied("submission response hash mismatch")

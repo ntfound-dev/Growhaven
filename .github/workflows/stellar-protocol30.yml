@@ -105,7 +105,7 @@ jobs:
           assert len(digest) == 32
           pathlib.Path("digest-vector.json").write_text(json.dumps({"digest":digest.hex()}))
           PY
-          python3 -m unittest -v test_sponsor_budget test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
+          python3 -m unittest -v test_sponsor_budget test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api test_oz_relayer
           python3 - <<'PY'
           import json
           from session_xdr import auth_digest, WORLD

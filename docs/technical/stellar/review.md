@@ -15,6 +15,13 @@ The existing Gno game predates Stellar Full Orbit and is baseline work. New Stel
 
 Use [getting started](getting-started.md), [release status](current-status.md) and [transaction evidence](testnet-verification.md). Connect a Testnet wallet, enroll a character, claim a starter and try a production action. Inspect market records and the Public Village. Every actual write requires manual approval. Do not assume browser fixture results prove physical-wallet compatibility.
 
+## Technical reading path
+
+- [Architecture](architecture.md) and [contract responsibilities](smart-contracts.md) explain where authority and game state live.
+- [Production](production.md), [economy](economy.md) and [catalog](catalog.md) explain the four professions and their interaction.
+- [Wallet integration](wallet.md), [frontend integration](frontend.md) and [API reference](api-reference.md) show how to reproduce client operations.
+- [Testnet verification](testnet-verification.md) lists all 26 actual transaction hashes; session and TGROW proofs are separate.
+
 ## Submission conditions
 
 The event information supplied by the project owner lists a December 29, 2026 20:00 UTC deadline (December 30 04:00 UTC+8), acceptance of Testnet or mainnet, and judging weights of working product 30, innovation 25, market fit 25 and code quality 20. The [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) were not independently verified in this documentation update. Confirm eligibility for existing projects and current rules with organizers.

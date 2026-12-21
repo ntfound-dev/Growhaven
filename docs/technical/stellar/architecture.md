@@ -37,6 +37,8 @@ The client shares 3D assets and scene builders but separates network, wallet, ac
 
 The adapter validates passphrase and contract manifest, encodes ScVal, simulates, displays fees, requests wallet approval, submits, waits for a receipt and refreshes state. An envelope signature is not universally equivalent to Soroban authorization. See [wallet integration](wallet.md) and [session authorization](session-authorization.md).
 
+See [frontend integration](frontend.md) for the concrete browser modules, build flags, lifecycle and facility routing.
+
 Presence peers are presentation only. They do not grant authority to enter or change another player's estate, inventory or economy. Chat proofs are independent of transaction approval.
 
 ## Evidence boundary

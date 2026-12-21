@@ -61,6 +61,8 @@ If you are new to Growhaven, first run the browser client and create a disposabl
 
 Use the [wallet integration example](wallet.md) to connect, read a player and prepare a user-approved write. Consult [API reference](api-reference.md) for argument types and [smart contracts](smart-contracts.md) for authorization and storage. Before developing a new action, follow the [developer guide](development.md), [state reference](storage.md) and [security invariants](security.md). Add contract and typed-encoding regression tests, and preserve the confirmed-receipt boundary.
 
+For changes to the 3D scene or facility forms, follow [frontend integration](frontend.md). For server-backed presence and preview chat, see [multiplayer configuration](multiplayer.md).
+
 ## Tests and release checks
 
 ```sh

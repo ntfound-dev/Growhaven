@@ -20,6 +20,7 @@ Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://grow
 | [Token distribution](token-distribution.md) | TGROW authorities, vesting, investor rounds and airdrop |
 | [Run locally](getting-started.md) | Build and launch the client; reviewer checklist |
 | [Wallet integration](wallet.md) | Manual signing, pending receipts and recovery |
+| [Frontend integration](frontend.md) | State projection, facility routing, build and UI regression |
 | [Multiplayer and chat](multiplayer.md) | Presence, privacy, moderation and preview gates |
 | [Marketplace and NFT metadata](marketplace.md) | Storage pagination, escrow and metadata boundaries |
 | [Testnet deployment](deploy-testnet.md) | Reproducible deployment and recovery |

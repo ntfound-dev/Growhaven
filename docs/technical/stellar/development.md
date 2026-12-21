@@ -98,7 +98,19 @@ Compare the compiled spec and artifact hash with the intended release. World cur
 
 ## Test the client
 
-Use [getting started](getting-started.md) for npm install/build and [wallet](wallet.md) for integration. Run the route/codec and browser fixtures in the relevant workflows. Browser fixtures simulate wallet/RPC behavior; an actual wallet requires separate acceptance. Do not enable a disabled route merely to make a test succeed.
+Use [getting started](getting-started.md) for npm install/build, [frontend integration](frontend.md) for UI routing and [wallet](wallet.md) for transport. The following targeted transport tests use the installed pinned Stellar package instead of downloading an independent version. From the repository root, after npm ci --prefix packages/wallet/stellar:
+
+```sh
+export STELLAR_SDK_DIR="$PWD/packages/wallet/stellar"
+node tools/tests/wallet/stellar-transport.test.mjs
+node tools/tests/wallet/stellar-session-signer.test.mjs
+node tools/tests/wallet/stellar-session-grant-reader.test.mjs
+node tools/tests/wallet/stellar-session-owner.test.mjs
+node tools/tests/wallet/stellar-session-panel.test.mjs
+node tools/tests/wallet/stellar-session-recovery.test.mjs
+```
+
+For Kit parity, the [transport workflow](../../../.github/workflows/stellar-wallet-transport.yml) installs SDK 17.5.0 and Kit 0.11.1 into an isolated temporary directory and sets STELLAR_TEST_KIT=1. These commands follow the existing workflow; they were not newly run as part of this documentation update. Run the route/codec and browser fixtures in the relevant workflows. Browser fixtures simulate wallet/RPC behavior; an actual wallet requires separate acceptance. Do not enable a disabled route merely to make a test succeed.
 
 Before any signed Testnet run, pin the contract IDs and verify code hashes, confirm the network and fee ceiling, use disposable test identities, and preserve transaction hashes. For source-only changes, prefer native and fixture tests. No need to fund or redeploy a verified core for documentation or read-only checks.
 

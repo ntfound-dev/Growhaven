@@ -73,6 +73,7 @@ export function mountStellarFacilities(root,{read,submit,account}){
    else{input=make('input');if(f.type==='bool'){input.type='checkbox';input.checked=f.value;}else if(f.type==='u32'||f.type==='u64'){input.type='number';input.min='0';input.max=f.type==='u32'?'4294967295':'9007199254740991';input.step='1';input.value=String(f.value);input.required=true;}else{input.value=f.value;input.required=true;input.autocomplete='off';input.maxLength=f.type==='Address'?56:32;if(f.type==='Symbol')input.pattern='[A-Za-z0-9_]{1,32}';if(f.type==='Address')input.pattern='[GC][A-Z2-7]{55}';}}
    if(preserve===true&&input.tagName==='SELECT'&&Array.from(input.options).some(o=>o.value===previous[controls.length]))input.value=previous[controls.length];
    if((isCrop&&f.label==='Field slot')||(item.operation==='animal_action'&&f.label==='Animal slot')||(item.operation==='cafe_queue'&&f.label==='Meal'))input.onchange=()=>showFields(true);
+   if(input.type!=='hidden')input.setAttribute('aria-label',f.label);
    label.append(input);fields.append(label);controls.push({input,type:f.type});
    if(f.options&&f.type==='Symbol'&&['Recipe','Product','Equipment','Crop','Meal','Feed','Item','Offer item','Requested item'].includes(f.label)&&!['npc_buy','npc_sell','npc_quote'].includes(item.operation)){
     const picker=make('div');picker.className='stellar-item-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choose '+f.label.toLowerCase());

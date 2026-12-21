@@ -29,7 +29,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          p = json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-core.json").read_text())
+          p = json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-tgrow-proof.json").read_text())
           root = Path(os.environ["RUNNER_TEMP"])
           run = json.loads((root / "build-run.json").read_text())
           art = json.loads((root / "build-artifact.json").read_text())
@@ -37,8 +37,8 @@ jobs:
           assert run["id"] == p["build_run"] and run["head_branch"] == "main"
           assert art["id"] == p["artifact_id"] and art["name"] == "protocol30-sdk30-0"
           assert art["digest"] == p["artifact_digest"] and not art["expired"]
-          assert art["workflow_run"]["id"] == p["run_id"]
-          assert art["workflow_run"]["head_sha"] == p["source_commit"]
+          assert art["workflow_run"]["id"] == p["build_run"]
+          assert art["workflow_run"]["head_sha"] == p["build_commit"]
           PY
       - name: Download previously verified WASM
         uses: actions/download-artifact@v4

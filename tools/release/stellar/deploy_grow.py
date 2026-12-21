@@ -19,7 +19,7 @@ def verify_token(source, row):
             actual["registrar"] != expected["registrar"] or
             int(actual["launch"]) != expected["launch"]):
         raise RuntimeError("TGROW constructor mismatch")
-    if int(view(source, row["id"], "balance", "--id", row["id"])) != 100_000_000 * 10**6:
+    if int(view(source, row["id"], "balance", "--account", row["id"])) != 100_000_000 * 10**6:
         raise RuntimeError("Initial reserve differs from expected amount")
     if int(view(source, row["id"], "total_supply")) != 100_000_000 * 10**6:
         raise RuntimeError("TGROW supply mismatch")

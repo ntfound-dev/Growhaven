@@ -1,0 +1,48 @@
+name: Stellar Protocol 30 TGROW Read-only Verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/requests/2026-12-21-protocol30-tgrow-readback.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-existing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original deployment artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/17412795779 > "$RUNNER_TEMP/previous.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-tgrow-readback.json").read_text())
+          a=json.loads((Path(os.environ["RUNNER_TEMP"])/"previous.json").read_text())
+          assert a["id"]==p["artifact_id"] and a["digest"]==p["artifact_digest"] and not a["expired"]
+          assert a["workflow_run"]["id"]==p["run_id"] and a["workflow_run"]["head_sha"]==p["source_commit"]
+          assert a["name"]=="stellar-protocol30-tgrow-constructor-proof"
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: stellar-protocol30-tgrow-constructor-proof
+          run-id: 50740437868
+          github-token: ${{ github.token }}
+          path: previous-proof
+      - name: Install pinned SDK and verify existing token (no signing)
+        run: |
+          python3 -m pip install stellar-sdk==17.0.2
+          python3 -u tools/release/stellar/verify_grow_proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stellar-protocol30-tgrow-readback
+          path: tgrow-readback/manifest.json
+          if-no-files-found: warn

@@ -1,0 +1,9 @@
+{
+  "run_id": 50740437868,
+  "source_commit": "2a1d003144bc89d3ede5a4aa6b26224b17380f68",
+  "artifact_id": 17412795779,
+  "artifact_digest": "sha256:5735521a6cf7b55ad4ef5285fcde995df2408aae87045c6177502f35818525a8",
+  "contract": "CDVITAKXKKIAYYXULOO6RBQY327VUQFWGDXRUKDMGMPUBD6LNQ7S5PUD",
+  "wasm_sha256": "459e01ff6bda6c81ba6198543ec29a6e82ac3ee80379b9f34d25f21a03ca69cb",
+  "scope": "Read-only verification of the already submitted disposable TGROW constructor. No keys, funding, upload, deployment, grants, conversion or activation."
+}

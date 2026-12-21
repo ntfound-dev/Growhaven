@@ -8,6 +8,7 @@ on:
       - 'tools/tests/wallet/stellar-transport.test.mjs'
       - 'tools/tests/wallet/stellar-session-*.test.mjs'
       - 'tools/tests/wallet/stellar-market-live.mjs'
+      - 'labs/stellar-session-policy/kit_digest.mjs'
       - '.github/workflows/stellar-wallet-transport.yml'
   workflow_dispatch:
 permissions:
@@ -28,6 +29,10 @@ jobs:
           STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-transport.test.mjs
       - name: Isolated browser session signer checks
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-signer.test.mjs
+      - name: Smart Account Kit digest compatibility (isolated)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0 smart-account-kit@0.11.1
+          STELLAR_TEST_KIT=1 STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-signer.test.mjs
       - name: Verified grant reader checks
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-grant-reader.test.mjs
       - name: Isolated owner session lifecycle checks

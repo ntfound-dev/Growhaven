@@ -31,9 +31,9 @@ function inspectEntry(sdk,entry,account,action){
   if(call.args.length!==args.length||args.some((a,i)=>!same(a,call.args[i])))fail('Wrong recovery arguments');
 }
 
-export function createRecoverySession({sdk,owner,account,verifier,minutes,readVerifiedState}={}){
+export function createRecoverySession({sdk,owner,account,verifier,minutes,readVerifiedState,computeAuthDigest}={}){
   if(!sdk?.authorizeEntry||!sdk.StrKey.isValidEd25519PublicKey(owner)||!sdk.StrKey.isValidContract(account)||
-    !sdk.StrKey.isValidContract(verifier)||account===verifier||![20,30,60].includes(minutes)||typeof readVerifiedState!=='function')
+    !sdk.StrKey.isValidContract(verifier)||account===verifier||![20,30,60].includes(minutes)||typeof readVerifiedState!=='function'||(computeAuthDigest!==undefined&&typeof computeAuthDigest!=='function'))
     fail('Invalid session configuration');
   // Session secret lives only in the closure. Never return or persist it.
   let key=sdk.Keypair.random(),phase='awaiting-grant',rule=null,expires=null,busy=false,revision=0;
@@ -74,17 +74,23 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
       const token=revision,state=await current(token);
       if(state.rule!==rule||state.expires!==expires)fail('Grant changed');
       // Only a trusted, reviewed OZ 0.8 grant reader may enable the new format.
-      // The current release reader pins legacy WASM hashes and cannot supply it.
+      // The reviewed grant reader supplies this marker only after matching pinned WASM.
       if(state.authFormat!=='oz-0.8')fail('Protocol 30 grant not verified');
       inspectEntry(sdk,entry,account,action);
       const v=sdk.xdr.ScVal,x=sdk.xdr,ids=v.scvVec([v.scvU32(rule)]);
       const signed=await sdk.authorizeEntry(entry,async(_preimage,payload)=>{
         if(!key||revision!==token)fail('Session stopped');
-        const digest=sdk.hash(v.scvMap([
+        const localDigest=sdk.hash(v.scvMap([
           new x.ScMapEntry({key:v.scvSymbol("account"),val:sdk.Address.fromString(account).toScVal()}),
           new x.ScMapEntry({key:v.scvSymbol("context_rule_ids"),val:ids}),
           new x.ScMapEntry({key:v.scvSymbol("signature_payload"),val:v.scvBytes(payload)})
         ]).toXdr());
+        // A separately installed Smart Account Kit may compute the same
+        // account-bound digest. Never release a signature if the two disagree.
+        const digest=computeAuthDigest===undefined?localDigest:
+          computeAuthDigest(network.networkPassphrase,entry.toXdr('base64'),state.ledger+20,[rule],'preimage-v1');
+        if(!(digest instanceof Uint8Array)||digest.length!==32||!digest.every((b,i)=>b===localDigest[i]))
+          fail('Smart Account Kit authorization digest mismatch');
         const signer=v.scvVec([v.scvSymbol('External'),sdk.Address.fromString(verifier).toScVal(),v.scvBytes(key.rawPublicKey())]);
         const signature=v.scvMap([new x.ScMapEntry({key:signer,val:v.scvBytes(key.sign(digest))})]);
         return {signatureScVal:v.scvMap([

@@ -115,3 +115,17 @@ This is a separate compatibility candidate, not a change to the deployed contrac
 The active compatibility pipeline now targets Stellar CLI 30.0.1, Soroban SDK 30.0.0, Host 30.0.1, and the pinned local OpenZeppelin 0.8 dependency port. Automatic SDK 28 candidate selection and SDK 26 comparison builds have been removed. The two SDK 26 release build workflows are manual-only for existing deployment support. New CI exports the nine candidate WASMs and their XDR specs, checks command routes, native regression, cross-language authorization, sponsor tests and reports Testnet resource limits. A long-running scale benchmark remains ignored by default.
 
 The candidate still applies migration patches to a disposable source copy. The currently deployed Testnet addresses, release workspace and deployed account's trust boundary are not removed or replaced. Source promotion and a fresh, verified Testnet deployment remain separate tasks; no automatic activation, migration of existing state or mainnet deployment is authorized. Existing signed release proofs remain historical evidence, not current SDK 30 deployment evidence.
+
+## Protocol 30 session authorization proof (December 21)
+
+[Session World Testnet Proof #4](https://github.com/ntfound-dev/Growhaven/actions/runs/50723652179) completed on the new World. All three session artifacts were deployed with exact reviewed hashes, and the disposable owner enrolled a character, claimed Farmer and planted wheat using OZ 0.8 delegated authorization. The JavaScript signer and internal sponsor API confirmed a recovery transaction; wrong-key, replay and revoked-grant simulations were rejected. The session was revoked before the proof ended. This is a lab account, not a reusable public wallet.
+
+| Lab contract | Testnet address |
+|---|---|
+| Account | CCR4SFU6AAFALBRVCGUQETXQZOX2ZJNATVJL7MIKKNE6JEAOCT7QXF7P |
+| Policy | CBVK7KRPMKG3XJ6LZIA3X5QYI5L22ZVHYJIVHZCGOE5JZMPZV57SCGPB |
+| Verifier | CDNR7CO6TTY7MAFPBVDLYXMHNEB4OPNZLP27ICBTDLZEMUAF7ZBBOMI7 |
+
+The next source increment integrates the pinned Smart Account Kit 0.11.1 low-level `computeEntryAuthDigest` helper in the isolated JS lab and checks its output against the existing OZ 0.8 XDR calculation before releasing any signature. Tests cover Rest, Sleep, Drink and fail-closed digest disagreement. The kit is not an independent audit and its general account lifecycle is not compatible with the restricted Growhaven wrapper without additional work. This change requires new CI verification; the previous live proof did not use the kit. OpenZeppelin Relayer is not deployed; the internal sponsor remains the verified baseline. Live public provisioning, production Auto-sign and physical Varial owner authorization remain disabled or unverified.
+
+Upstream: [Smart Account Kit](https://github.com/stellar/smart-account-kit), [OpenZeppelin Stellar Relayer](https://docs.openzeppelin.com/relayer/stellar). The lab only uses the kit's digest helper; it never uses the shared deterministic deployer or exposes general rule management.

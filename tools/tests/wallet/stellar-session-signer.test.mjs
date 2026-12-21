@@ -15,10 +15,12 @@ function entry(action='Rest',target=network.contracts.world,actor=account){
     rootInvocation:new x.SorobanAuthorizedInvocation({function:x.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),subInvocations:[]})
   });
 }
-function setup(){
+const kitDigest=process.env.STELLAR_TEST_KIT==='1'?(await import('../../../labs/stellar-session-policy/kit_digest.mjs')).loadKitDigest:undefined;
+const verifiedKitDigest=kitDigest?await kitDigest(process.env.STELLAR_SDK_DIR):undefined;
+function setup(computeAuthDigest=verifiedKitDigest){
   let state={networkPassphrase:network.networkPassphrase,world:network.contracts.world,owner,account,verifier,
     active:true,authFormat:'oz-0.8',rule:1,ledger:100,ledgerTime:1000,expires:2200,remaining:2};
-  const session=createRecoverySession({sdk,owner,account,verifier,minutes:20,readVerifiedState:async()=>state});
+  const session=createRecoverySession({sdk,owner,account,verifier,minutes:20,readVerifiedState:async()=>state,computeAuthDigest});
   state.publicKey=session.request().publicKey;
   return {session,state};
 }
@@ -65,3 +67,20 @@ for(const change of [{authFormat:undefined},{authFormat:'oz-0.7.3'},{active:fals
 }
 assert.throws(()=>createRecoverySession({sdk,owner,account,verifier,minutes:10,readVerifiedState:async()=>null}),/configuration/);
 console.log('Stellar session signer offline checks passed');
+
+// A bad SDK response must stop the session without producing a signature.
+{
+  const {session}=setup(()=>new Uint8Array(32));
+  await session.activate();
+  await assert.rejects(session.signRecovery(entry(),'Rest'),/digest mismatch/);
+  assert.equal(session.status().phase,'stopped');
+}
+if(verifiedKitDigest){
+  for(const action of ['Rest','Sleep','Drink']){
+    const {session}=setup();await session.activate();
+    const signed=await session.signRecovery(entry(action),action);
+    assert.equal(signed.credentials.value.signature.type,'scvMap');
+    session.stop();
+  }
+  console.log('PASS Smart Account Kit 0.11.1 preimage-v1 parity for all three recovery operations');
+}

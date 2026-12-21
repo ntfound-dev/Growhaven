@@ -101,7 +101,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pinned browser SDK
-        run: npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0
+        run: npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0 smart-account-kit@0.11.1
       - name: Deploy disposable lab and prove browser signer with World
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof --browser-proof
       - name: Publish public lab report

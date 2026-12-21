@@ -27,6 +27,8 @@ flowchart TD
 | Settlement | Staking, custody and payment; Disabled in this deployment |
 | TGROW | SEP-41 disposable proof, fixed 100 million reserve and two constructor authorities; not bound to Settlement |
 
+For the complete storage, authority and lifecycle explanation, read [smart contracts](smart-contracts.md). See [economy](economy.md) for worked examples and [API reference](api-reference.md) for exact calls.
+
 World exposes `execute(actor, opcode, args: Vec<Val>)`. The 78 logical mutation routes use a stable numeric ABI: do not renumber or replace typed ScVal with generic JSON. Read routing selects the proper module. See [routes](../../../packages/wallet/stellar/routes.mjs), [ABI](../../../contracts/stellar/ABI.md) and [source architecture](../../../contracts/stellar/ARCHITECTURE.md).
 
 ## Isolation and authority

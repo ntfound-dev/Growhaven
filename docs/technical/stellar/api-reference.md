@@ -65,14 +65,14 @@ Every row below takes the actor address separately as the first argument of exec
 | `reset_wardrobe` | 2313 | — | `Done` |
 | `complete_daily` | 5633 | `u64`, `Symbol` | `Done` |
 | `claim_daily` | 5889 | `u64` | `Number` |
-| `stake_grow` | 6145 | `i128` | `Stake` |
+| `stake_grow` (disabled) | 6145 | `i128` | `Stake` |
 | `finish_fence` | 1553 | `u32` | `Number` |
 | `install_fence` | 774 | `u32`, `u32` | `Done` |
 | `remove_fence` | 775 | `u32`, `u32` | `Done` |
 | `place_lamp` | 6401 | `u32`, `Symbol`, `u32` | `Done` |
 | `remove_lamp` | 1554 | `u32` | `Done` |
-| `qualify_referral` | 2314 | — | `Done` |
-| `claim_referral_cosmetic` | 4613 | `Symbol` | `Number` |
+| `qualify_referral` (disabled) | 2314 | — | `Done` |
+| `claim_referral_cosmetic` (disabled) | 4613 | `Symbol` | `Number` |
 | `set_repair_price` | 1555 | `u32` | `Done` |
 | `buy_repair` | 6657 | `Address`, `u32`, `u32`, `u32`, `u32` | `Number` |
 | `install_workshop` | 6913 | `Symbol`, `bool` | `Done` |
@@ -80,12 +80,12 @@ Every row below takes the actor address separately as the first argument of exec
 | `cafe_dine` | 4354 | `Address`, `Symbol`, `u32` | `Done` |
 | `eat_meal` | 4614 | `Symbol` | `Done` |
 | `gather_kitchen_water` | 2315 | — | `Done` |
-| `convert_coin` | 7169 | `u32`, `i128`, `u64` | `Amount` |
-| `claim_stake_daily` | 5890 | `u64` | `Number` |
-| `list_grow_nft` | 7170 | `u32`, `i128`, `u64` | `Number` |
-| `buy_grow_nft` | 7425 | `u32`, `u32`, `i128` | `Done` |
-| `buy_cosmetic_pack` | 7681 | `Symbol`, `u32`, `i128` | `Done` |
-| `buy_productive_pack` | 7682 | `Symbol`, `u32`, `i128` | `Done` |
+| `convert_coin` (disabled) | 7169 | `u32`, `i128`, `u64` | `Amount` |
+| `claim_stake_daily` (disabled) | 5890 | `u64` | `Number` |
+| `list_grow_nft` (disabled) | 7170 | `u32`, `i128`, `u64` | `Number` |
+| `buy_grow_nft` (disabled) | 7425 | `u32`, `u32`, `i128` | `Done` |
+| `buy_cosmetic_pack` (disabled) | 7681 | `Symbol`, `u32`, `i128` | `Done` |
+| `buy_productive_pack` (disabled) | 7682 | `Symbol`, `u32`, `i128` | `Done` |
 
 Reference generated from the pinned [command route map](../../../packages/wallet/stellar/commands.mjs). Check [codec](../../../packages/wallet/stellar/codec.mjs) for enum variants and argument encoding. The contract dispatcher validates exact argument count and type; no public generic setter.
 

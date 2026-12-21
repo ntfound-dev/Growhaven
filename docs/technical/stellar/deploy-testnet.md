@@ -49,14 +49,16 @@ source "$HOME/gh-stellar-venv/bin/activate"
 python -m pip install stellar-sdk==17.0.2
 ```
 
-Select and preserve a future launch timestamp, for example seven days ahead:
+The TGROW helper requires an existing manifest: it does not generate salts or a deployment plan from an empty file. For a disposable reproduction use the pinned [TGROW proof workflow](../../../.github/workflows/stellar-tgrow-testnet.yml) and [planner](../../../tools/release/stellar/plan_grow_proof.py), which create a separate manifest for two disposable identities. Do not use the previous core manifest or disposable token ID for a persistent deployment. A new operator-controlled token requires a separately reviewed manifest containing network, rpc, source controller, and contracts.grow with predicted contract id, salt, exact SHA-256 and status planned. Derive the ID from the controller and salt using the pinned CLI. Preserve the manifest and identity; never replace an uncertain plan. The constructor config is recorded by the non-submit helper before authorization.
+
+For an explicitly reviewed new token plan, select and preserve a future launch timestamp, for example seven days ahead:
 
 ```sh
 LAUNCH=$(python -c 'import time; print(int(time.time())+7*86400)')
 python tools/release/stellar/deploy_grow.py \
   --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
   --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \
-  --manifest "$HOME/growhaven-testnet/manifest.json"
+  --manifest "$HOME/growhaven-token/manifest.json"
 ```
 
 Review the plan and repeat the identical command with --submit. Confirm TESTNET TGROW locally. Upload WASM, simulate create_contract_v2, sign registrar authorization and controller envelope, then verify the receipt, code hash, distribution_config and reserve. Do not activate settlement or conversion before audit. The helper uses non-root recording followed by signed ENFORCE simulation. [Constructor proof and readback](https://github.com/ntfound-dev/Growhaven/actions/runs/50740710766) succeeded with disposable authorities; that instance is NOT a usable public currency. Do not redeploy it merely to repeat the proof. For a persistent token, prepare a separate token-only manifest with a new salt, controller source, pinned hash and distinct registrar, not the old core deployer's manifest.

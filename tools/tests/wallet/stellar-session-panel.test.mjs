@@ -36,3 +36,16 @@ function fixture(sponsorReady){
  assert.equal(f.start.hidden,false);assert.equal(f.start.disabled,true);f.panel.dispose();
 }
 console.log('Shared Stellar auto-sign panel bridge checks passed');
+
+{
+ const f=fixture(true);await f.panel.refresh();f.consent.checked=true;f.panel.tick();
+ f.setState({rule:7,phase:'requires-revoke'});await f.start.onclick();
+ assert.equal(f.calls.some(x=>x[0]==='start'),false);
+ assert.equal(f.end.hidden,false);f.panel.invalidate('Wallet changed');assert.equal(f.start.disabled,true);assert.equal(f.consent.checked,false);
+ assert.equal(f.dialog.dataset.sessionActive,'false');f.panel.dispose();
+}
+{
+ const f=fixture(true);f.setState({rule:9,phase:'active',expires:Math.floor(Date.now()/1000)-1,remaining:1});await f.panel.refresh();
+ assert.equal(f.dialog.dataset.sessionActive,'false');assert.match(f.message.textContent,/expired/);assert.equal(f.end.hidden,false);assert.ok(f.calls.some(x=>x[0]==='stop'));f.panel.dispose();
+}
+console.log('Stale grant, expiry and invalidated identity panel regressions passed');

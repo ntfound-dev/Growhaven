@@ -85,7 +85,8 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
     // reload or local key loss. No on-chain grant is assumed absent on error.
     inspect:()=>exclusive(async()=>{
       const token=revision;
-      const state=await reader.inspectAccount(identity);
+      let state;
+      try{state=await reader.inspectAccount(identity);}catch(error){stop();throw error;}
       if(token!==revision)fail('Session request stopped');
       if(state.rule===null){stop();return Object.freeze({rule:null,phase:'stopped'});}
       if(session?.status().phase==='active'){

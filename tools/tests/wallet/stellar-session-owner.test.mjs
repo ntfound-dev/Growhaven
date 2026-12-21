@@ -147,3 +147,10 @@ const {ownerJournalKey}=await import('../../../packages/wallet/stellar/owner-jou
  assert.equal(memory.size,1);
 }
 console.log('Unified owner journal and bounded expiry checks passed');
+
+{
+ const {life,confirm,deps}=fixture();await life.start(20,2,approve);confirm();await life.receipt();
+ deps.wallet.getAddress=async()=>({address:sdk.Keypair.random().publicKey()});
+ await assert.rejects(life.inspect());assert.equal(life.status().phase,'stopped');
+}
+console.log('Wallet identity failure stops the local session signer');

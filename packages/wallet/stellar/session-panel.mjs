@@ -13,9 +13,16 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
  let state=null,busy=false,disposed=false,durationSeconds=0,notice='';
  const options={confirm,maxFeeStroops};
  const pending=()=>lifecycle.pending();
+ function invalidate(reason='Session needs verification. Check your wallet and on-chain grant.'){
+   lifecycle.stop();state=null;consent.checked=false;notice=reason;render();
+ }
  function render(){
    if(disposed)return;
-   const p=pending(),active=state?.phase==='active'&&state.expires*1000>clock()&&!p;
+   const p=pending();
+   if(state?.phase==='active'&&state.expires*1000<=clock()){
+     lifecycle.stop();state={rule:state.rule,phase:'requires-revoke'};notice='Session expired. End the on-chain grant before starting another session.';
+   }
+   const active=state?.phase==='active'&&!p;
    const unresolved=!!p||!state;
    const grant=state?.rule!=null;
    view.update({active,address:grant?'grant':null,expiresAt:active?state.expires:undefined,
@@ -35,14 +42,16 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
    if(disposed||busy)return;
    busy=true;notice='';render();
    try{await fn();}
-   catch{state=null;notice='Could not verify the session. Check your wallet and connection.';}
+   catch{invalidate('Could not verify the session. Check your wallet and connection.');}
    finally{busy=false;render();}
  }
  const onConsent=()=>render();
  consent.addEventListener('change',onConsent);
  start.onclick=()=>run(async()=>{
    if(!sponsorReady||!state||state.rule!==null||pending()||!consent.checked)return;
-   const minutes=view.minutes();durationSeconds=minutes*60;
+   const minutes=view.minutes();
+   await refreshState();if(!state||state.rule!==null||pending()||!consent.checked)return;
+   durationSeconds=minutes*60;
    state=null;await lifecycle.start(minutes,maxOperations,options);
    consent.checked=false;notice='Check the pending grant transaction.';
  });
@@ -65,6 +74,7 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
    refresh:()=>run(refreshState),
    // Caller may tick presentation without querying the chain every second.
    tick:render,
+   invalidate,
    dispose(){disposed=true;lifecycle.stop();consent.removeEventListener('change',onConsent);
     start.onclick=end.onclick=check.onclick=null;}
  });

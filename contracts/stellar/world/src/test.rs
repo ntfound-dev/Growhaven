@@ -1221,3 +1221,72 @@ fn populated_player_xdr_screen_for_all_professions(){
         assert!(bytes<61_440,"populated Player exceeds conservative data-entry screen");
     }
 }
+
+
+// Isolated candidate only: funding is released from the player_rewards grant,
+// not minted, borrowed from stakers, or taken from the investor allocation.
+#[test]
+fn player_reward_funded_settlement_rejects_stale_quote_with_live_reserve(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let sponsor=Address::generate(&e);let farmer=Address::generate(&e);let rancher=Address::generate(&e);
+    let token=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&token);
+    let pool=Symbol::new(&e,"player_rewards");
+    let grant=6_000_000_000i128; // 6,000 TGROW; 100 released after one 30-day month.
+    for owner in [&sponsor,&farmer]{grow.register_grant(&pool,owner,&grant);}
+    e.ledger().set_timestamp(2000+30*86400);
+    for owner in [&sponsor,&farmer]{assert_eq!(grow.claim_grant(&pool,owner),100_000_000);}
+    assert_eq!(grow.pool_state(&pool).unwrap().released,200_000_000);
+    let id=register_world(&e,StakeConfig::TestSettlement(token.clone()),ReviewConfig::Disabled);
+    let c=WorldClient::new(&e,&id);let vault=c.contract_addr(&4);let settle=settlement(&c);
+    for (owner,name,role) in [(&farmer,"RewardFarmer",Role::Farmer),(&rancher,"RewardRancher",Role::Rancher)]{
+        command_done(run_command(&c,owner,&WorldCmd::CreateCharacter(String::from_str(&e,name),Gender::Female)));
+        command_done(run_command(&c,owner,&WorldCmd::StartProfession(role)));
+    }
+    assert!(settle.conversion_enabled());assert_eq!(c.stat(&4),0);
+    assert!(c.conversion_quote(&farmer,&1).is_none());
+    // Exact allowances: one larger allowance must not silently be consumed.
+    let funding=1500i128;
+    grow.approve(&sponsor,&vault,&(funding+1),&1000);
+    assert!(settle.try_fund(&sponsor,&funding).is_err());
+    assert_eq!(settle.state().available,0);assert_eq!(grow.balance(&vault),0);
+    grow.approve(&sponsor,&vault,&funding,&1000);settle.fund(&sponsor,&funding);
+    assert_eq!(grow.allowance(&sponsor,&vault),0);
+    let principal=10_000_000i128;
+    grow.approve(&farmer,&vault,&principal,&1000);
+    let pos=command_stake(run_command(&c,&farmer,&WorldCmd::StakeGrow(principal)));
+    let initial=settle.custody().unwrap();
+    assert_eq!((initial.principal,initial.conversion,initial.balance),(principal,funding,principal+funding));
+    let q=c.conversion_quote(&farmer,&5).unwrap();
+    assert_eq!(q.amount,500);
+    assert_eq!(command_amount(run_command(&c,&farmer,&WorldCmd::U32I128U64(OpU32I128U64::ConvertCoin,5,q.amount,q.nonce))),500);
+    let next=c.conversion_quote(&farmer,&5).unwrap();
+    assert_eq!(next.nonce,q.nonce+1);assert_eq!(next.available,1000);
+    // The identical amount remains affordable; only the obsolete nonce rejects it.
+    assert!(try_command(&c,&farmer,&WorldCmd::U32I128U64(OpU32I128U64::ConvertCoin,5,q.amount,q.nonce)).is_err());
+    assert!(try_command(&c,&farmer,&WorldCmd::U32I128U64(OpU32I128U64::ConvertCoin,5,next.amount+1,next.nonce)).is_err());
+    assert_eq!(c.player(&farmer).unwrap().coin,15);
+    assert_eq!(settle.state().available,1000);assert_eq!(settle.state().paid,500);
+    // Independent beneficiary nonce, same shared conversion reserve.
+    let other=c.conversion_quote(&rancher,&10).unwrap();assert_eq!(other.nonce,0);
+    assert_eq!(command_amount(run_command(&c,&rancher,&WorldCmd::U32I128U64(OpU32I128U64::ConvertCoin,10,other.amount,other.nonce))),1000);
+    assert!(c.conversion_quote(&farmer,&1).is_none());
+    let end=settle.custody().unwrap();
+    assert_eq!((end.principal,end.conversion,end.balance),(principal,0,principal));
+    let state=settle.state();assert_eq!((state.funded,state.available,state.paid,state.coin_spent),(funding,0,funding,15));
+    assert_eq!(c.player(&rancher).unwrap().coin,10);
+    assert_eq!(c.stat(&3),25);
+    assert_eq!(grow.balance(&rancher),1000);
+    assert!(settle.try_unstake(&farmer,&principal,&pos.unlock).is_err());
+    e.ledger().set_timestamp(pos.unlock);
+    e.set_auths(&[]);
+    assert!(settle.try_unstake(&farmer,&principal,&pos.unlock).is_err());
+    e.mock_all_auths();settle.unstake(&farmer,&principal,&pos.unlock);
+    assert!(settle.position(&farmer).is_none());
+    assert_eq!(grow.balance(&vault),0);
+    assert_eq!(grow.balance(&farmer),100_000_500);
+    assert_eq!(grow.balance(&sponsor),99_998_500);
+    assert_eq!(grow.balance(&token)+grow.balance(&sponsor)+grow.balance(&farmer)+grow.balance(&rancher),grow.total_supply());
+    assert_eq!(grow.total_supply(),100_000_000_000_000);
+}

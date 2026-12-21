@@ -1,0 +1,9 @@
+{
+  "network": "stellar-testnet",
+  "source": "f182ceab740926a3bc01ad87990166bec8cbb67a",
+  "relayer": "openzeppelin/openzeppelin-relayer:v1.10.0",
+  "scope": "One disposable private runner proof of Smart Account Kit and real Relayer sponsored recovery; no mainnet, public service, production key or core redeployment",
+  "core_run": 50720407858,
+  "session_build_run": 50722754721,
+  "previous_offline_ci": 50729595604
+}

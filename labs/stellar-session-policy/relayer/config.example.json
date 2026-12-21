@@ -27,23 +27,6 @@
       }
     }
   ],
-  "networks": [
-    {
-      "type": "stellar",
-      "network": "testnet",
-      "rpc_urls": [
-        {
-          "url": "https://soroban-testnet.stellar.org",
-          "weight": 100
-        }
-      ],
-      "explorer_urls": [
-        "https://stellar.expert/explorer/testnet"
-      ],
-      "average_blocktime_ms": 5000,
-      "is_testnet": true,
-      "passphrase": "Test SDF Network ; September 2015"
-    }
-  ],
+  "networks": "./config/networks",
   "plugins": []
 }

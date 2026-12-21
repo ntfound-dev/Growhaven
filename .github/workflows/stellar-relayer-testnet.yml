@@ -1,0 +1,133 @@
+name: Stellar Protocol 30 OpenZeppelin Relayer Proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/requests/2026-12-21-protocol30-relayer-proof.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stellar-relayer-testnet
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download verified core manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: stellar-protocol30-testnet-core-manifest
+          run-id: 50720407858
+          github-token: ${{ github.token }}
+          path: core-manifest
+      - name: Check immutable artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/50722754721 > "$RUNNER_TEMP/session-run.json"
+          gh api repos/${{ github.repository }}/actions/artifacts/17405451833 > "$RUNNER_TEMP/session-artifact.json"
+          gh api repos/${{ github.repository }}/actions/runs/50720407858 > "$RUNNER_TEMP/core-run.json"
+          gh api repos/${{ github.repository }}/actions/artifacts/17404142423 > "$RUNNER_TEMP/core-artifact.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=json.loads(Path("labs/stellar-session-policy/requests/2026-12-21-protocol30-world-proof.json").read_text())
+          t=Path(os.environ["RUNNER_TEMP"])
+          r=json.loads((t/"session-run.json").read_text())
+          a=json.loads((t/"session-artifact.json").read_text())
+          assert r["id"]==p["build_run"] and r["head_sha"]==p["build_commit"] and r["conclusion"]=="success"
+          assert a["id"]==p["session_artifact_id"] and a["digest"]==p["session_artifact_digest"] and not a["expired"]
+          assert a["workflow_run"]["id"]==p["build_run"] and a["workflow_run"]["head_sha"]==p["build_commit"]
+          r=json.loads((t/"core-run.json").read_text())
+          a=json.loads((t/"core-artifact.json").read_text())
+          assert r["id"]==p["core_run"] and r["conclusion"]=="success"
+          assert a["id"]==p["core_artifact_id"] and a["digest"]==p["core_artifact_digest"] and not a["expired"]
+          assert a["workflow_run"]["id"]==p["core_run"]
+          m=json.loads(Path("core-manifest/manifest.json").read_text())
+          assert m["core_verified"] is True and m["sdk"]=="30.0.0" and m["contracts"]["world"]["id"]==p["world"]
+          PY
+      - name: Download exact session WASM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: protocol30-sdk30-1
+          run-id: 50722754721
+          github-token: ${{ github.token }}
+          path: session-build
+      - name: Verify and stage exact session artifacts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,shutil
+          from pathlib import Path
+          p=json.loads(Path("labs/stellar-session-policy/requests/2026-12-21-protocol30-world-proof.json").read_text())
+          d=Path("labs/stellar-session-policy/target/wasm32v1-none/release")
+          d.mkdir(parents=True,exist_ok=True)
+          for name,size in (("account",29964),("policy",12881),("verifier",1156)):
+              file="growhaven_session_"+name+"_lab.wasm"
+              rows=list(Path("session-build").rglob(file))
+              assert len(rows)==1, file
+              data=rows[0].read_bytes()
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==p["wasm_sha256"][name], file
+              shutil.copyfile(rows[0],d/file)
+          PY
+      - name: Install verified Stellar CLI 30.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          digest=$(gh api repos/stellar/stellar-cli/releases/tags/v30.0.1 --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$asset"
+          echo "${digest#sha256:}  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Testnet SDK
+        run: python3 -m pip install stellar-sdk==17.0.2
+      - name: Offline XDR and API gate
+        working-directory: labs/stellar-session-policy
+        run: python3 -m unittest -v test_sponsor_budget test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api test_oz_relayer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned browser SDK
+        run: npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0 smart-account-kit@0.11.1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Start private official Relayer and Redis with fresh Testnet signer
+        run: python3 -u tools/release/stellar/relayer/bootstrap.py
+      - name: Prove Smart Account Kit and real Relayer sponsored recovery
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof --browser-proof --relayer-proof
+      - name: Verify complete Relayer proof
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("session-lab-results/report.json").read_text())
+          assert r["completed"] is True and r["oz_relayer_verified"] is True
+          assert r["sponsor_backend"]=="oz-relayer-sign-only" and r["javascript_signer_verified"] is True
+          assert r["world_session_verified"] is True and r["sponsor_api_verified"] is True
+          print("PASS actual Relayer-signed recovery and revocation")
+          PY
+      - name: Stop private services and remove temporary credentials
+        if: always()
+        run: |
+          docker rm -f gh-relayer gh-relayer-redis 2>/dev/null || true
+          docker network rm gh-relayer-net 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/gh-oz-relayer-private"
+      - name: Publish public lab report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-protocol30-oz-relayer-proof
+          path: session-lab-results/report.json
+          if-no-files-found: warn

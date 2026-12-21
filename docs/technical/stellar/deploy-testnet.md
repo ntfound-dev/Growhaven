@@ -89,3 +89,16 @@ The public browser client is deployed separately. See [getting started](getting-
 ## Settlement activation boundary
 
 The deployed Settlement constructor received `StakeConfig::Disabled`. There is no public reconfiguration method, and World binds its Settlement address at construction. Changing the frontend flag cannot activate custody. A token-enabled candidate therefore requires a separate deployment and an explicit migration or fresh-world decision before changing the production route. Keep the existing five-contract world and its player data intact. The browser's read-only settlement panel verifies conversion/checkout flags, custody, the player's position, reserve accounting and treasury; unknown or unexpected data leaves token operations locked. The disposable TGROW proof is never a funding source. A persistent token needs retained separate controller and registrar, a reviewed entitlement and funding plan, and actual transferable released balances. An exact SEP-41 approval must precede any candidate stake or reserve funding. Test withdrawal after unlock, stale conversion nonce, reserve exhaustion and atomic rollback before considering activation. No admin mint or monthly quota is introduced.
+
+### Read-only candidate verification
+
+The separate `verify_settlement_candidate.py` helper accepts a verified operator-controlled token manifest and a separate five-module candidate manifest. The latter must explicitly record `settlement: TestSettlement`, `review: Disabled`, `token` (the actual token ID), `activation_authorized: false`, the Testnet network/RPC, and verified module rows matching the reviewed core WASM hashes. The existing core deployer remains Disabled-only; no candidate deployment is implied. The verifier rejects overlap with the public core, checks live code hashes, token authorities and metadata, reciprocal bindings, conversion flags, and independent SEP-41 balance versus custody liabilities. An empty reserve is reported as unfunded, not ready for conversion. It uses simulation only and never signs, funds or changes configuration. Run only after a separately reviewed candidate deployment exists:
+
+```sh
+python3 tools/release/stellar/verify_settlement_candidate.py \\
+  --source gh-testnet \\
+  --token-manifest "$HOME/growhaven-token/manifest.json" \\
+  --candidate-manifest "$HOME/growhaven-candidate/manifest.json"
+```
+
+A passing verification is not permission to activate or migrate. RPC reads are sequential and can change between calls; investigate or repeat a mismatched snapshot, never treat it as an atomic audit. Verify released reward funding provenance, signed gameplay and withdrawal/replay tests, archival and the explicit player migration decision separately. The offline fixture does not establish live deployment evidence.

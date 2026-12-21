@@ -1,11 +1,7 @@
-name: Stellar Session Policy Lab
+name: Stellar legacy session lab (manual only)
+# Historical release verification only; active development uses stellar-protocol30.yml.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'labs/stellar-session-policy/**'
-      - '.github/workflows/stellar-session-policy-lab.yml'
 permissions:
   contents: read
 jobs:

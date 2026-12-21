@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/stellar-protocol30.yml'
+      - 'contracts/stellar/tools/compare_contract_specs.py'
   workflow_dispatch:
     inputs:
       sdk:
@@ -239,6 +240,38 @@ jobs:
           assert len(files) == expected, "Incomplete or unexpected artifact set"
           assert all(x["bytes"] <= 131072 for x in report), "Candidate exceeds conservative 128 KiB screen"
           PY
+      - name: Build unmodified release-source baseline
+        working-directory: ${{ matrix.workspace }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stellar26"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/stellar26.tar.gz" https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  $RUNNER_TEMP/stellar26.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/stellar26.tar.gz" -C "$RUNNER_TEMP/stellar26"
+          cargo generate-lockfile
+          cargo tree --workspace > "$RUNNER_TEMP/baseline-tree.txt"
+          if grep -F 'ed25519-dalek v3.0.0' "$RUNNER_TEMP/baseline-tree.txt"; then
+            cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0
+          fi
+          old="$RUNNER_TEMP/stellar26/stellar"
+          "$old" --version
+          if [[ "$CANDIDATE" == "contracts/stellar" ]]; then
+            "$old" contract build --locked --optimize
+          else
+            for package in growhaven-session-policy-lab growhaven-session-account-lab growhaven-session-verifier-lab; do
+              "$old" contract build --locked --optimize --package "$package"
+            done
+          fi
+      - name: Compare generated contract ABI (read-only)
+        working-directory: ${{ runner.temp }}/protocol30/${{ matrix.workspace }}
+        run: |
+          set -euo pipefail
+          count=3
+          if [[ "$CANDIDATE" == "contracts/stellar" ]]; then count=6; fi
+          python3 "$GITHUB_WORKSPACE/contracts/stellar/tools/compare_contract_specs.py" \
+            --baseline "$GITHUB_WORKSPACE/$CANDIDATE/target/wasm32v1-none/release" \
+            --candidate target/wasm32v1-none/release --count "$count" \
+            --report abi-comparison.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -249,4 +282,5 @@ jobs:
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/native-tests.log
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/candidate-sizes.json
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/digest-vector.json
+            ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/abi-comparison.json
           if-no-files-found: ignore

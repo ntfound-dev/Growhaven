@@ -7,5 +7,6 @@
   "artifact_digest": "sha256:af276f610ac8f4b8ccbb13efc6f25d53747f3f4113c1a5c09dd460ca3429e72f",
   "build_run_id": 50719451008,
   "build_commit": "dc3d2e83ddbbefa76a6c22068720ffa5f5085c49",
-  "purpose": "Signed four-profession gameplay and trade regression against fresh Protocol 30 core; disposable Testnet accounts only; no activation or mainnet."
+  "purpose": "Signed four-profession gameplay and trade regression against fresh Protocol 30 core; disposable Testnet accounts only; no activation or mainnet.",
+  "retry_reason": "Previous run 50720717577 stopped before gameplay submission: RPC -32004 preflight queue full. Bounded read-only retry; same reviewed deployment."
 }

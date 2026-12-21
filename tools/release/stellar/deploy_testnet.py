@@ -12,6 +12,7 @@ import secrets
 import struct
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "contracts/stellar/tools"))
@@ -29,10 +30,11 @@ CORE = tuple(name for name in FILES if name != "grow")
 NET = ["--rpc-url", RPC, "--network-passphrase", PASSPHRASE]
 
 
-def cli(*args, capture=True):
+def cli(*args, capture=True, capture_stderr=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith("STELLAR_")}
     result = subprocess.run(["stellar", *map(str, args)], env=env, check=True,
-                            stdout=subprocess.PIPE if capture else None, text=True)
+                            stdout=subprocess.PIPE if capture else None,
+                            stderr=subprocess.PIPE if capture_stderr else None, text=True)
     return result.stdout.strip() if capture else None
 
 
@@ -81,8 +83,21 @@ def save(path, data):
 
 
 def view(source, contract, method, *args):
-    return json.loads(cli("contract", "invoke", "--id", contract, "--source-account",
-                          source, *NET, "--send=no", "--", method, *args))
+    # Only read-only --send=no RPC invocations may be retried. Never retry
+    # an upload, deployment, signed transaction, or a contract rejection here.
+    for attempt, delay in enumerate((3, 6, 12, 24, 0), 1):
+        try:
+            return json.loads(cli("contract", "invoke", "--id", contract, "--source-account",
+                                  source, *NET, "--send=no", "--", method, *args,
+                                  capture_stderr=True))
+        except subprocess.CalledProcessError as exc:
+            message = exc.stderr or ""
+            if "preflight queue full" not in message.lower() or not delay:
+                if message:
+                    print(message, file=sys.stderr, end="")
+                raise
+            print(f"RPC preflight busy ({method}, attempt {attempt}/5); retrying read in {delay}s", flush=True)
+            time.sleep(delay)
 
 
 def verify_core(source, manifest):

@@ -10,5 +10,5 @@
     "sha256": "459e01ff6bda6c81ba6198543ec29a6e82ac3ee80379b9f34d25f21a03ca69cb"
   },
   "scope": "Disposable two-authority TGROW constructor and supply proof only; no persistent controller, public distribution, settlement binding or frontend activation.",
-  "retry_reason": "Proof 50739059866 stopped at provenance validation before download or transaction; corrected request path and all provenance field names."
+  "retry_reason": "Run 50739254084 uploaded WASM successfully but constructor failed during root-only recording before create transaction submission. SDK 17.0.2 RECORD_ALL_NOROOT followed by explicit ENFORCE and bounded registrar authorization. Previous disposable authorities not retained; no retry of previous constructor."
 }

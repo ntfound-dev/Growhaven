@@ -85,29 +85,61 @@ def main():
     # Explicit SDK constructor authorization for both distinct authorities.
     from stellar_sdk import Keypair, SorobanServer, TransactionBuilder, scval
     from stellar_sdk.contract import AssembledTransaction
+    from stellar_sdk.soroban_rpc import AuthMode
     controller_key = Keypair.from_secret(cli("keys", "secret", a.source))
     registrar_key = Keypair.from_secret(cli("keys", "secret", a.registrar))
     if controller_key.public_key != controller or registrar_key.public_key != registrar:
         raise RuntimeError("Local signer does not match plan")
-    row["status"] = "submitting"
+    row["status"] = "uploading"
     save(a.manifest, m)
     h = cli("contract", "upload", "--wasm", a.wasm.resolve(), "--source-account", a.source, *NET)
     if h != row["sha256"]:
         raise RuntimeError("Uploaded hash mismatch")
+    row["status"] = "wasm_uploaded"
+    save(a.manifest, m)
     with SorobanServer(RPC) as server:
+        if server.get_network().passphrase != PASSPHRASE:
+            raise RuntimeError("Unexpected RPC network")
         account = server.load_account(controller)
+        server.load_account(registrar)
         builder = TransactionBuilder(account, PASSPHRASE, base_fee=100).append_create_contract_op(
             h, controller,
             constructor_args=[scval.to_address(controller), scval.to_address(registrar),
                               scval.to_uint64(a.launch)],
             salt=bytes.fromhex(row["salt"])).set_timeout(300)
-        tx = AssembledTransaction(builder, server, transaction_signer=controller_key)
-        tx.simulate(restore=False)
+        # Registrar requires authorization inside the constructor, not at the
+        # create-contract root. SDK 17.0.2 defaults to root-only recording.
+        tx = AssembledTransaction(builder, server, transaction_signer=controller_key,
+                                  auth_mode=AuthMode.RECORD_ALL_NOROOT)
+        try:
+            tx.simulate(restore=False)
+        except Exception:
+            row["status"] = "recording_failed"
+            row["simulation_error"] = str(getattr(tx.simulation, "error", None))[:512]
+            save(a.manifest, m)
+            raise
         if tx.simulation.error or tx.simulation.restore_preamble:
             raise RuntimeError("TGROW constructor simulation rejected")
+        required = set(map(str, tx.needs_non_invoker_signing_by()))
+        if required != {registrar}:
+            raise RuntimeError("Unexpected constructor authorization principals: " + str(required))
+        tx.authorize(registrar_key, valid_for_ledger_count=30)
+        if list(tx.needs_non_invoker_signing_by()):
+            raise RuntimeError("Incomplete constructor authorization")
+        # Non-root recording is only for discovery. The final transaction
+        # must pass enforced auth with no implicit restore or fee increase.
+        tx.auth_mode = AuthMode.ENFORCE
+        tx.prepare(restore=False)
+        if tx.simulation.error or tx.simulation.restore_preamble:
+            raise RuntimeError("Enforced constructor simulation rejected")
         if not 0 < tx.built_transaction.transaction.fee <= 100_000_000:
             raise RuntimeError("Disposable Testnet fee ceiling exceeded")
-        tx.sign_auth_entries(registrar_key)
+        row["status"] = "submitting"
+        row["transaction_hash"] = tx.built_transaction.hash_hex()
+        row["prepared_fee_stroops"] = tx.built_transaction.transaction.fee
+        row["authorization_verified"] = True
+        save(a.manifest, m)
+        print("PASS recorded registrar authorization and enforced constructor simulation", flush=True)
         result = tx.sign_and_submit(force=True)
         receipt = tx.get_transaction_response
         if receipt.status.value != "SUCCESS":

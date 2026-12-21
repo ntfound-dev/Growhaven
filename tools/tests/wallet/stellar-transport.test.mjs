@@ -106,3 +106,6 @@ await assert.rejects(readMarketPage(sdk,{getLedgerEntries:async()=>({latestLedge
 wallet.getNetworkDetails=async()=>({networkPassphrase:'wrong'});
 await assert.rejects(transport.read('coin_issued'),/Testnet/);
 console.log('Stellar codec: '+encoded+' enabled and '+disabled+' disabled routes; transport guards passed');
+
+for(const [op,method] of [['conversion_state','state'],['stake_custody','custody'],['pack_treasury','treasury']])assert.equal(encodeRead(sdk,op).method,method);
+assert.equal(encodeRead(sdk,'stake_position',[sdk.Keypair.random().publicKey()]).method,'position');

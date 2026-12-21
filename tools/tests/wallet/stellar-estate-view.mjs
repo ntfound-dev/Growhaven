@@ -170,3 +170,11 @@ assert.equal(reviewTrade('buy_nft',[7],{...listed,owner:buyer},buyer,escrowPlaye
 assert.equal(reviewTrade('accept_order',[4],{...order,status:['Cancelled']},seller,escrowPlayer,500),null);
 assert.match(reviewTrade('accept_order',[4],order,seller,escrowPlayer,500).label,/5 Coin reward/);
 console.log('PASS escrow capacity, commodity allowlist, exact NFT quote and trade revalidation');
+
+import {settlementView} from '../../../app/chain/stellar-settlement-view.mjs';
+const disabledSettlement={enabled:false,checkout:false,custody:null,position:null,treasury:null,state:{available:0n,funded:0n,paid:0n,coin_spent:0n}};
+assert.equal(settlementView(disabledSettlement).status,'disabled');
+assert.equal(settlementView({...disabledSettlement,enabled:true}).status,'unexpected');
+assert.equal(settlementView({...disabledSettlement,custody:{token:'unexpected'}}).status,'unexpected');
+assert.equal(settlementView({...disabledSettlement,state:{...disabledSettlement.state,paid:1n}}).status,'unverified');
+console.log('PASS settlement disabled, unexpected and unverifiable status');

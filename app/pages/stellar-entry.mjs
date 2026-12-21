@@ -6,6 +6,7 @@ import {installHudVisibility} from '../ui/hud-visibility.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 import {repairOffer,ingredientView} from '../chain/stellar-equipment-view.mjs';
 import {marketCreation,tradeKind,reviewTrade} from '../chain/stellar-market-preflight.mjs';
+import {mountStellarSettlement} from '../ui/stellar-settlement.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
@@ -17,6 +18,7 @@ const actions=Object.freeze({
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null;
+const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,page:marketPage,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
@@ -85,6 +87,7 @@ function render(){
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
   const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!!pending||!$('stellar-estate').dataset.near;
+  settlement.setContext(account&&loaded&&role&&!pending?account:null);settlement.setBusy(busy||!available||!!pending);
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
 }
 function errorMessage(error){

@@ -15,7 +15,7 @@ const READ_TYPES=Object.freeze({
   npc_quote:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
   order:['u32'],barter:['u32'],coin_issued:[],coin_spent:[],coin_outstanding:[],
   paid_checkout_enabled:[],commerce_contract:[],rules_contract:[],ranking_contract:[],
-  settlement_contract:[],conversion_enabled:[],
+  settlement_contract:[],conversion_enabled:[],conversion_state:[],stake_custody:[],stake_position:['Address'],pack_treasury:[],
   weather:[],field_environment:['Address','u32'],ranch_capacity:['Address','Symbol'],
   equipment_recipe:['Symbol'],repair_quote:['Address','u32'],cafe_seats:['Address'],lamp:['Address'],
   wardrobe:['Address'],daily_request:['Address'],daily_entry:['Address','u64'],

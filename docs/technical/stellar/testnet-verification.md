@@ -55,3 +55,7 @@ A separate signed Testnet trade workflow reuses the verified core and disposable
 | NFT buy | 6294040 | 351015 | [Tx](https://stellar.expert/explorer/testnet/tx/0e1cd2ffb3a437c3b4615c7789e0f29af66f5695229750b6eac535767cfb4f79) |
 
 Assertions confirmed atomic escrow and inventory settlement, barter exchange, canonical NFT ownership and durability transfer, rejection of unassigned/duplicate delivery, self/duplicate barter, wrong NFT price and duplicate purchase, and unchanged state after each rejected simulation. Physical browser wallets were not used.
+
+## Protocol 30 fresh core — signed trade verification
+
+[Deployment 50720407858](https://github.com/ntfound-dev/Growhaven/actions/runs/50720407858) verified five on-chain code hashes and reciprocal bindings. [Smoke 50721128463](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463) completed 26 confirmed transactions and 83 assertions across Farmer, Rancher, Chef, Craftsman, escrow, order delivery, barter and NFT transfer, including rejected simulations with unchanged state. New World: `CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7`. Ledgers 6359991–6360032; total charged 10.6462841 Testnet XLM. No physical wallet, TGROW, session authorization or old-state migration is implied. The earlier failed smoke stopped at RPC queue congestion before gameplay submission; bounded read-only retry resolved the blocker. See the current release table in [current-status.md](current-status.md).

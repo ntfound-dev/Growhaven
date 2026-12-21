@@ -12,7 +12,7 @@ from stellar_sdk.operation import InvokeHostFunction
 from sponsor_budget import Denied
 
 NETWORK = "Test SDF Network ; September 2015"
-WORLD = "CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D"
+WORLD = "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7"
 V2 = xdr.SorobanCredentialsType.SOROBAN_CREDENTIALS_ADDRESS_V2
 RECOVERY = ("Rest", "Sleep", "Drink")
 

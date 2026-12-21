@@ -1,5 +1,21 @@
 # Stellar Testnet release status
 
+## Current release — Protocol 30 (December 21, 2026)
+
+All nine development contracts now use SDK 30.0.0 with the pinned local OpenZeppelin 0.8 port (not independently audited). [CI #10](https://github.com/ntfound-dev/Growhaven/actions/runs/50719451008) passed native and cross-language authorization regression, all nine builds and live network size preflight. Five fresh gameplay contracts were [deployed and verified](https://github.com/ntfound-dev/Growhaven/actions/runs/50720407858). [Signed trade smoke](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463) passed 26 transactions and 83 assertions, ledgers 6359991–6360032, total charged 106,462,841 stroops (10.6462841 Testnet XLM). This is a separate world, not an in-place upgrade or a migration of old players.
+
+| Module | Current Testnet contract | WASM (bytes) |
+|---|---|---:|
+| world | [CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7](https://stellar.expert/explorer/testnet/contract/CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7) | 127137 |
+| rules | [CCJ7Z7EPGP5CPURXM3RJENRPVTNBJH5CCD3RX5LGXLMMZIKBYJU2WGTR](https://stellar.expert/explorer/testnet/contract/CCJ7Z7EPGP5CPURXM3RJENRPVTNBJH5CCD3RX5LGXLMMZIKBYJU2WGTR) | 31121 |
+| ranking | [CB3TUDQCEECKBTQ2BHJ5E2ONETIWVWX3YIE5MWMPE3XSKCC7OH2ICTJT](https://stellar.expert/explorer/testnet/contract/CB3TUDQCEECKBTQ2BHJ5E2ONETIWVWX3YIE5MWMPE3XSKCC7OH2ICTJT) | 9178 |
+| settlement | [CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6](https://stellar.expert/explorer/testnet/contract/CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6) | 12413 |
+| commerce | [CB2SA4FQI6I3WKOHYFR5SHYSEZFB6YQ3NZ2NL5TCIRQ4I7ZMZ6VNDEJ5](https://stellar.expert/explorer/testnet/contract/CB2SA4FQI6I3WKOHYFR5SHYSEZFB6YQ3NZ2NL5TCIRQ4I7ZMZ6VNDEJ5) | 10523 |
+
+The Stellar frontend configuration now targets these contracts; browser CI and production alias verification are pending for this change. Existing Onyx progress remains unaffected. Prior Stellar characters, Coin, NFTs and pending journals are not copied or erased; this is a fresh Testnet world. TGROW is not deployed, settlement and review remain disabled. Session Account and Policy source now bind the new World, requiring a fresh build and independent deployment proof. Legacy grant-reader hashes are not promoted; live session provisioning and sponsor remain blocked. Manual wallet approval remains required. No mainnet or bridge.
+
+## Historical SDK 26 release (December 17)
+
 Updated December 17, 2026 (UTC+8). This document distinguishes deployed contract evidence, signed Testnet transactions, simulated browser acceptance, and public hosting. A production web deployment is not a Stellar mainnet deployment.
 
 ## Release evidence

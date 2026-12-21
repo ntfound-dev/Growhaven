@@ -6,7 +6,7 @@ use soroban_sdk::{auth::Context, contract, contracterror, contractimpl, contract
     panic_with_error, symbol_short, Address, Env, String, Symbol, TryFromVal, Val, Vec};
 use stellar_accounts::{policies::Policy, smart_account::{ContextRule, ContextRuleType, Signer}};
 
-const WORLD: &str = "CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D";
+const WORLD: &str = "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7";
 const RECOVER: u32 = 3073;
 
 #[contracterror]

@@ -1,20 +1,7 @@
-name: Stellar
+name: Stellar legacy release build (manual only)
+# Historical release verification only; active development uses stellar-protocol30.yml.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'contracts/stellar/**'
-      - 'tools/tests/benchmarks/stellar/**'
-      - 'packages/wallet/stellar/**'
-      - '!packages/wallet/stellar/**/*.md'
-      - '.github/workflows/stellar.yml'
-  pull_request:
-    paths:
-      - 'contracts/stellar/**'
-      - 'tools/tests/benchmarks/stellar/**'
-      - 'packages/wallet/stellar/**'
-      - '!packages/wallet/stellar/**/*.md'
-      - '.github/workflows/stellar.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

@@ -6,5 +6,7 @@
   "core_run": 50720407858,
   "session_build_run": 50722754721,
   "previous_offline_ci": 50729595604,
-  "retry_reason": "Proof 50733451192 stopped before container startup and funding: oz-keystore 0.1.4 requires PathBuf. Fix conversion and retry only Relayer proof."
+  "retry_reason": "Proof 50733764832 verified keystore, official containers and private metadata; hardcoded Friendbot HTTP request returned 403 before session deployment. Use official CLI network-discovered funding; no automatic fallback.",
+  "relayer_image_digest": "sha256:ac4e0865fc1a85da736268a42263067712aaf26593186bc5e6ee531779e01c76",
+  "redis_image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
 }

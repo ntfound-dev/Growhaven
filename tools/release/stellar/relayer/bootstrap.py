@@ -9,7 +9,6 @@ import sys
 import time
 import uuid
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
-from urllib.parse import urlencode
 from stellar_sdk import StrKey, SorobanServer
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -57,16 +56,15 @@ def main():
         "RPC_ALLOWED_HOSTS=soroban-testnet.stellar.org,horizon-testnet.stellar.org",
         "ACTIX_WORKERS=1","TOKIO_WORKER_THREADS=1"])+"\n")
     # No mutable latest tag, no alternative version fallback, no exposed Redis.
-    image="openzeppelin/openzeppelin-relayer:v1.10.0"
-    run("docker","pull",image)
-    run("docker","pull","redis:7.4-bookworm")
-    immutable=subprocess.check_output(["docker","image","inspect",image,"--format","{{index .RepoDigests 0}}"],text=True).strip()
-    if not immutable.startswith("openzeppelin/openzeppelin-relayer@sha256:"):
-        raise RuntimeError("Unresolved official Relayer image digest")
+    # Exact official image digests observed in proof #2 (50733764832).
+    immutable="openzeppelin/openzeppelin-relayer@sha256:ac4e0865fc1a85da736268a42263067712aaf26593186bc5e6ee531779e01c76"
+    redis="redis@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
+    run("docker","pull",immutable)
+    run("docker","pull",redis)
     print("Relayer image:",immutable,flush=True)
     run("docker","network","create","gh-relayer-net")
     run("docker","run","-d","--name","gh-relayer-redis","--network","gh-relayer-net",
-        "--security-opt","no-new-privileges","redis:7.4-bookworm")
+        "--security-opt","no-new-privileges",redis)
     run("docker","run","-d","--name","gh-relayer","--network","gh-relayer-net",
         "--security-opt","no-new-privileges","--env-file",str(env_file),
         "-p",f"127.0.0.1:{PORT}:8080","-v",str(config)+":/app/config:ro",immutable)
@@ -88,17 +86,17 @@ def main():
         time.sleep(2)
     if sponsor is None:
         raise RuntimeError("Private Relayer Testnet metadata not ready")
-    # One Friendbot funding call for the newly generated disposable sponsor.
-    # Never fund a user address and never retry an uncertain funding write.
-    with opener.open("https://friendbot.stellar.org/?"+urlencode({"addr":sponsor}),timeout=60) as response:
-        if response.status!=200:
-            raise RuntimeError("Friendbot rejected disposable sponsor")
-        response.read(524288)
-    adapter=RelayerEnvelopeSigner(port=PORT,relayer_id=IDENTITY,api_key=token,sponsor=sponsor)
+    # Use the reviewed CLI funding command: discovers the Testnet Friendbot
+    # through RPC rather than hardcoding the faucet URL. No application retry
+    # or fallback if funding is rejected or uncertain.
     with SorobanServer(RPC) as rpc:
         if rpc.get_network().passphrase!=NETWORK:
             raise RuntimeError("Unexpected Testnet RPC")
+        cli_env={k:v for k,v in os.environ.items() if not k.startswith("STELLAR_")}
+        run("stellar","keys","fund",sponsor,"--rpc-url",RPC,
+            "--network-passphrase",NETWORK,env=cli_env,timeout=120)
         rpc.load_account(sponsor)
+    adapter=RelayerEnvelopeSigner(port=PORT,relayer_id=IDENTITY,api_key=token,sponsor=sponsor)
     for _ in range(45):
         try:
             adapter.assert_ready()

@@ -1,0 +1,17 @@
+{
+  "network": "stellar-testnet",
+  "world": "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7",
+  "build_run": 50722754721,
+  "build_commit": "44c1fd331687c8916c60599d1b4c462c37fdc261",
+  "session_artifact_id": 17405451833,
+  "session_artifact_digest": "sha256:036e439460f2b4a0b62c6e411f1844d4e9bd08d30111b07dd90dfd8e9f523372",
+  "core_run": 50720407858,
+  "core_artifact_id": 17404142423,
+  "core_artifact_digest": "sha256:af276f610ac8f4b8ccbb13efc6f25d53747f3f4113c1a5c09dd460ca3429e72f",
+  "wasm_sha256": {
+    "account": "c5170bb286111a097632ba56e3749e5f054db83b60dd1b9d0e1c8cd33911767f",
+    "policy": "221b1863876c705387854938eeb1677bd68e4cc78386299859372e30ff940706",
+    "verifier": "42f3806ae5acaf6816d487cfccc3269ae5bd70b84483e68f42a3c8d237029af8"
+  },
+  "purpose": "Disposable recovery-only smart account proof; no production activation or public sponsor."
+}

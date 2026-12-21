@@ -20,19 +20,22 @@ CAP = 10 * 10**7  # Test fixture in stroops; not a production recommendation.
 
 
 def delegated_owner(entry, account, owner_key, until):
-    """OZ 0.7.3 legacy-concat digest; owner auth is a separate root entry.
+    """OZ 0.8: delegated owner authorizes the structured preimage, not its hash.
     See pinned packages/accounts/src/smart_account/test/auth_entries.rs (MIT).
-    Do not substitute the incompatible OZ 0.8 digest format.
     """
     if entry.credentials.type != V2 or entry.credentials.address_v2.address != Address(account).to_xdr_sc_address():
         raise RuntimeError("Unexpected owner authorization credential")
     if entry.credentials.address_v2.signature != scval.to_void() or entry.root_invocation.sub_invocations:
         raise RuntimeError("Unsupported owner invocation tree")
     rules = scval.to_vec([scval.to_uint32(0)])
-    digests = []
+    preimages = []
 
     def smart_payload(preimage):
-        digests.append(hashlib.sha256(authorization_payload_hash(preimage) + rules.to_xdr_bytes()).digest())
+        preimages.append(scval.to_map({
+            scval.to_symbol("account"): scval.to_address(account),
+            scval.to_symbol("context_rule_ids"): rules,
+            scval.to_symbol("signature_payload"): scval.to_bytes(authorization_payload_hash(preimage)),
+        }))
         signer = scval.to_vec([scval.to_symbol("Delegated"), scval.to_address(owner_key.public_key)])
         signer_map = xdr.SCVal(xdr.SCValType.SCV_MAP,
                                map=xdr.SCMap([xdr.SCMapEntry(signer, scval.to_bytes(b""))]))
@@ -40,13 +43,13 @@ def delegated_owner(entry, account, owner_key, until):
                             scval.to_symbol("signers"): signer_map})
 
     signed = authorize_entry(entry, smart_payload, until, NETWORK)
-    if len(digests) != 1:
+    if len(preimages) != 1:
         raise RuntimeError("Unexpected smart account signing callback")
     invocation = xdr.SorobanAuthorizedInvocation(
         xdr.SorobanAuthorizedFunction(
             xdr.SorobanAuthorizedFunctionType.SOROBAN_AUTHORIZED_FUNCTION_TYPE_CONTRACT_FN,
             contract_fn=xdr.InvokeContractArgs(Address(account).to_xdr_sc_address(),
-                xdr.SCSymbol(b"__check_auth"), [scval.to_bytes(digests[0])])),
+                xdr.SCSymbol(b"__check_auth"), [preimages[0]])),
         [])
     delegated = authorize_invocation(owner_key, owner_key.public_key, until, invocation, NETWORK)
     return [signed, delegated]

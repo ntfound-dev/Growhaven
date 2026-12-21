@@ -15,9 +15,9 @@ from stellar_sdk import Keypair, SorobanServer, TransactionBuilder, scval, xdr
 from stellar_sdk.contract import AssembledTransaction
 
 WASM = {
-    "policy": ("growhaven_session_policy_lab.wasm", 11822, "84db68fbd33bd503d27049103a7b421bb5d09c98f8c164886f807ab466293637"),
-    "verifier": ("growhaven_session_verifier_lab.wasm", 1220, "7fc7b968b80a82ade29294a224f0a91e06bf2e4eca738b3b225df85d053bb614"),
-    "account": ("growhaven_session_account_lab.wasm", 27520, "18dcc64c9a4e5b0f3af234a583c5bf5b287c61cc854400d7d03cd744b2e41d9b"),
+    "policy": ("growhaven_session_policy_lab.wasm", 12881, "221b1863876c705387854938eeb1677bd68e4cc78386299859372e30ff940706"),
+    "verifier": ("growhaven_session_verifier_lab.wasm", 1156, "42f3806ae5acaf6816d487cfccc3269ae5bd70b84483e68f42a3c8d237029af8"),
+    "account": ("growhaven_session_account_lab.wasm", 29964, "c5170bb286111a097632ba56e3749e5f054db83b60dd1b9d0e1c8cd33911767f"),
 }
 ALIAS = "gh-session-lab-owner"
 FEE_CEILING = 10 * 10**7  # Disposable Testnet XLM, not production policy.
@@ -28,12 +28,13 @@ def main():
     parser.add_argument("--world-proof", action="store_true")
     parser.add_argument("--browser-proof", action="store_true")
     options = parser.parse_args()
-    parser.error('Protocol 30 deployment disabled pending fresh reviewed artifact manifest and owner authorization proof')
+    if not (options.world_proof and options.browser_proof):
+        parser.error('This reviewed Protocol 30 request requires the complete isolated World/browser proof')
     if options.browser_proof and not options.world_proof:
         parser.error("--browser-proof requires --world-proof")
     if RPC != "https://soroban-testnet.stellar.org":
         raise RuntimeError("Only the public Stellar Testnet RPC is permitted")
-    if not __import__("re").search(r"\b26\.0\.0\b", cli("--version")):
+    if not __import__("re").search(r"\b30\.0\.1\b", cli("--version")):
         raise RuntimeError("Reviewed CLI required")
     limits = read_limits()
     wasm_dir = Path(__file__).resolve().parent / "target/wasm32v1-none/release"

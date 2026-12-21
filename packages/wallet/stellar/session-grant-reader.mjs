@@ -3,9 +3,9 @@ import {STELLAR_TESTNET as network} from './networks.mjs';
 // Read-only adapter for the exact reviewed lab artifacts, not an RPC proof
 // verifier or production trust boundary. The pinned RPC is trusted for reads.
 export const SESSION_CODE_HASHES=Object.freeze({
-  account:'18dcc64c9a4e5b0f3af234a583c5bf5b287c61cc854400d7d03cd744b2e41d9b',
-  policy:'84db68fbd33bd503d27049103a7b421bb5d09c98f8c164886f807ab466293637',
-  verifier:'7fc7b968b80a82ade29294a224f0a91e06bf2e4eca738b3b225df85d053bb614'
+  account:'c5170bb286111a097632ba56e3749e5f054db83b60dd1b9d0e1c8cd33911767f',
+  policy:'221b1863876c705387854938eeb1677bd68e4cc78386299859372e30ff940706',
+  verifier:'42f3806ae5acaf6816d487cfccc3269ae5bd70b84483e68f42a3c8d237029af8'
 });
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>a?.toXdr('base64')===b?.toXdr('base64');
@@ -98,7 +98,7 @@ export function createVerifiedGrantReader({sdk,wallet,policy,server}={}){
     if(expires<=ledgerTime||!bounded(remaining,1,60))fail('Grant expired or exhausted');
     await walletCheck(owner);
     return Object.freeze({networkPassphrase:network.networkPassphrase,world:network.contracts.world,
-      owner,account,verifier,publicKey,active:true,rule,ledger:latest.sequence,ledgerTime,expires,remaining});
+      owner,account,verifier,publicKey,active:true,authFormat:"oz-0.8",rule,ledger:latest.sequence,ledgerTime,expires,remaining});
   };
   // Also validate a reviewed account before grant/revoke, when there may be
   // no active session. An absent Active key is distinct from an absent account.

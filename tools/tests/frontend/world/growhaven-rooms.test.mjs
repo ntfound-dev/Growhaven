@@ -8,3 +8,5 @@ test("fully open door permits walking through in both directions",()=>{const all
 test("side walls and furniture block clipping while free axis slides",()=>{const all=[...walls,rect(1.8,0,1,1)];assert.equal(blocked(1.8,0,all),true);const p=moveWithCollision(2,1,2,1,all);assert.ok(p.x<2.7);assert.ok(p.z>1.8)});
 test("door must finish opening and cannot close on player in swept area",()=>{assert.equal(doorPassable(doorStep(0,true,.2)),false);assert.equal(doorPassable(doorStep(.5,true,.2)),true);assert.equal(doorPassable(doorStep(1,false,.1)),false);assert.equal(doorCanClose(h,0,2.8),false);assert.equal(doorCanClose(h,0,1.8),false);assert.equal(doorCanClose(h,0,4),true);assert.equal(doorCanClose(h,0,-1),true)});
 test("camera cutaway activates only for obstructed low segment",()=>{assert.equal(cameraHit(h,0,4,0,-6,6),true);assert.equal(cameraHit(h,5,5,9,9,6),false)});
+
+test("shared collision supports different estate extents without changing farm bounds",()=>{assert.equal(moveWithCollision(0,24,0,10,[]).z,25);assert.equal(moveWithCollision(0,24,0,10,[],.44,{x:19,z:31}).z,31);assert.equal(moveWithCollision(18,0,10,0,[],.44,{x:19,z:31}).x,19);});

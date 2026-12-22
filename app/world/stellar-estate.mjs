@@ -6,8 +6,9 @@ import {createSceneMeshes,createGableRoof} from './scene-meshes.mjs';
 import {attachCosmeticRig} from '../player/cosmetic-rig-v015.mjs';
 import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
-import {stick} from '../ui/controls.mjs';
-import {farmCameraOrbit} from '../ui/camera-gestures.mjs';
+import {mountAnalog,worldInput} from '../ui/controls.mjs';
+import {farmCameraOrbit,clampCameraPitch} from '../ui/camera-gestures.mjs';
+import {followWorldCameraPosition,aimWorldCamera} from './farm-camera.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
 import {projectStellarEstate,cropStage,estateStations,stellarVillageStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
 import {buildStellarCottage} from './stellar-cottage.mjs';
@@ -22,7 +23,7 @@ import {landscapeProfile} from './landscape-profile.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
 import {buildStellarWorkMotion} from '../player/stellar-work-motion.mjs';
-import {rect,blocked} from './rooms.mjs';
+import {rect,moveWithCollision,PLAYER_RADIUS} from './rooms.mjs';
 import {buildStellarInterior,buildStellarBarn,buildStellarApiary} from './stellar-facility-models.mjs';
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
@@ -123,21 +124,33 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const stage=root.querySelector('.stellar-scene-stage');
  renderer.domElement.tabIndex=0;stage.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('#knob')??joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
- let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
- const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;const travel=Math.max(0,(r.width-knob.offsetWidth)/2);knob.style.transform='translate('+x*travel+'px,'+y*travel+'px)';joystick.classList.add('held');};
- const reset=()=>{pointer=null;x=y=0;knob.style.transform='';joystick.classList.remove('held');};
- joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
+ let frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0,yaw=0,pitch=0,zoom=1;const keys=new Set();
+ const inputEnabled=()=>!root.hidden&&!root.closest('[hidden]')&&!document.hidden&&root.dataset.menuOpen!=='true'&&!document.querySelector('dialog[open]');
+ const analog=mountAnalog(joystick,knob,{enabled:inputEnabled});
+ const canvas=renderer.domElement,desired=new T.Vector3(),focus=new T.Vector3(avatar.position.x,1,avatar.position.z-1);
+ const initialOrbit=farmCameraOrbit({portrait:camera.aspect<.8});
+ camera.position.set(avatar.position.x,initialOrbit.height,avatar.position.z+initialOrbit.distance);
+ let drag=null,dragX=0,dragY=0;
+ const stopDrag=()=>{const id=drag;drag=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);};
+ const cameraDown=e=>{if(drag!==null||e.button!==0||!inputEnabled())return;drag=e.pointerId;dragX=e.clientX;dragY=e.clientY;canvas.setPointerCapture(drag);};
+ const cameraMove=e=>{if(e.pointerId!==drag)return;if(!inputEnabled()){stopDrag();return;}yaw-=(e.clientX-dragX)*.007;pitch=clampCameraPitch(pitch+(e.clientY-dragY)*.005);dragX=e.clientX;dragY=e.clientY;};
+ const cameraEnd=e=>{if(e.pointerId===drag)stopDrag();};
+ const cameraWheel=e=>{if(!inputEnabled())return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.001,.60,1.5);};
+ canvas.addEventListener('pointerdown',cameraDown);canvas.addEventListener('pointermove',cameraMove);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,cameraEnd);
+ canvas.addEventListener('wheel',cameraWheel,{passive:false});
  const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||root.dataset.menuOpen==='true'||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
- const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
+ const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();analog.reset();stopDrag();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);resizeCamera(w,h);}
  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
- function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();if(presence.active())presence.stop();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
-  let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
-  const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
+ function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;blur();workMotion.hide();if(presence.active())presence.stop();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
+  if(!inputEnabled())blur();
+  const a=analog.value(),input=worldInput(a.x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),a.y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),yaw);
+  const oldX=avatar.position.x,oldZ=avatar.position.z;
   for(const model of interiors.values())model.updateDoor(oldX,oldZ,dt);
   const colliders=[...obstacles,...[...interiors.values()].flatMap(model=>model.doorCollision())];
-  if(!blocked(nx,oldZ,colliders,.44))avatar.position.x=nx;if(!blocked(avatar.position.x,nz,colliders,.44))avatar.position.z=nz;
+  const next=moveWithCollision(oldX,oldZ,input.x*5*dt,input.z*5*dt,colliders,PLAYER_RADIUS,{x:19,z:31});avatar.position.x=next.x;avatar.position.z=next.z;
   const speed=Math.hypot(avatar.position.x-oldX,avatar.position.z-oldZ)/Math.max(.001,dt);
   elapsed=updateFarmWalk({...rig,facing:avatar,speed,next:avatar.position,oldX,oldZ,elapsed,dt});rig.expression(now/1000);
   const indoor=[...interiors.entries()].find(([,model])=>model.inside(avatar.position.x,avatar.position.z));
@@ -152,9 +165,9 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
   root.dataset.workProp=workMotion.update(active,workTime,near,speed,view);
   for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);apiary?.update(now/1000,active,workTime/1.8);
   if(presence.active()){void presence.tick(avatar.position,now);peers.tick(now,dt);}
-  const orbit=farmCameraOrbit({portrait:camera.aspect<.8,indoors:!!indoor});camera.position.set(avatar.position.x,orbit.height,avatar.position.z+orbit.distance);camera.lookAt(avatar.position.x,1,avatar.position.z-1);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
+  const orbit=farmCameraOrbit({portrait:camera.aspect<.8,indoors:!!indoor,zoom,pitch}),viewX=avatar.position.x,viewZ=avatar.position.z;desired.set(viewX+Math.sin(yaw)*orbit.distance,orbit.height,viewZ+Math.cos(yaw)*orbit.distance);followWorldCameraPosition(camera,desired,dt);aimWorldCamera(camera,focus,{viewX,viewZ,angle:yaw,dist:orbit.distance,pitch,indoors:!!indoor,dt});const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
- return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;presence.stop();reports.destroy();join.onclick=null;verify.onclick=null;send.onclick=null;mute.onchange=null;document.removeEventListener('visibilitychange',hidePresence);peers.clear();hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
+ return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;blur();analog.dispose();canvas.removeEventListener('pointerdown',cameraDown);canvas.removeEventListener('pointermove',cameraMove);for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.removeEventListener(event,cameraEnd);canvas.removeEventListener('wheel',cameraWheel);presence.stop();reports.destroy();join.onclick=null;verify.onclick=null;send.onclick=null;mute.onchange=null;document.removeEventListener('visibilitychange',hidePresence);peers.clear();hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

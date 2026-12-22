@@ -25,8 +25,17 @@ export function updateFarmCamera({camera,player,body,seatScene,sleepScene=null,c
   h.lamp.visible=inside;
  }
 
- camera.position.lerp(desired,1-Math.exp(-dt*7));
+ followWorldCameraPosition(camera,desired,dt);
  // Hide only crowns that obstruct the avatar from the current camera. Trunks and collision remain.
  for(const t of forest){const cut=woodTrees.findIndex(w=>w.g===t.g);const grown=cut<0||treeGrowth(state.nature.treeCut[cut],Date.now())>.12;t.crown.visible=grown;if(grown)fadeSceneObject(t.crown,canopyOccludes(player.position,camera.position,t.g.position.x,t.g.position.z,t.canopyHeight??3.1,t.canopyRadius??1.85)?.23:1,dt)}
- focus.x=approach(focus.x,viewX-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,viewZ-Math.cos(angle)*1.0,10,dt);focus.y=approach(focus.y,1+skyLookLift(dist,pitch,!!currentRoom),10,dt);camera.lookAt(focus);
+ aimWorldCamera(camera,focus,{viewX,viewZ,angle,dist,pitch,indoors:!!currentRoom,dt});
+}
+
+// Shared camera smoothing. The environment-specific cutaways stay in their adapters.
+export function followWorldCameraPosition(camera,desired,dt){camera.position.lerp(desired,1-Math.exp(-dt*7));}
+export function aimWorldCamera(camera,focus,{viewX,viewZ,angle,dist,pitch=0,indoors=false,dt}){
+ focus.x=approach(focus.x,viewX-Math.sin(angle),10,dt);
+ focus.z=approach(focus.z,viewZ-Math.cos(angle),10,dt);
+ focus.y=approach(focus.y,1+skyLookLift(dist,pitch,indoors),10,dt);
+ camera.lookAt(focus);
 }

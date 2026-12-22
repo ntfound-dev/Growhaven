@@ -53,7 +53,7 @@ import {growth,basketVisible} from "../professions/farmer/farm.mjs";
 import {landFieldAccess,nearestLandSlot,farmlandVisible,farmlandPlotCount,singleStarterPlot} from "../professions/farmer/land-market.mjs?v=land27";
 import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,V012_FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "../professions/farmer/build.mjs";
 import {farmerFenceState,farmerFenceDecision} from "../chain/farmer-fences.mjs";
-import {stick,approach,angleDelta,worldInput,createRenderBudget} from "../ui/controls.mjs";
+import {mountAnalog,approach,angleDelta,worldInput,createRenderBudget} from "../ui/controls.mjs";
 import {mountGraphics} from "../ui/graphics.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {readLiveRanch,renderLiveRanch} from "../professions/rancher/live-ranch.mjs";
@@ -554,30 +554,21 @@ function particleFrame(dt){
 
 const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
-let yaw=0,angle=0,pitch=0,viewPitch=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0,lastDragY=0;
+let yaw=0,angle=0,pitch=0,viewPitch=0,zoom=1,dragId=null,lastDrag=0,lastDragY=0;
 const pad=$("pad"),knob=$("knob"),canvas=renderer.domElement;
 // The game surface must accept programmatic focus after a HUD pointer action.
 canvas.tabIndex=-1;
 function key(e){return aliases[e.key.toLowerCase()]||e.key.toLowerCase()}
-function resetStick(){const id=stickId;stickId=null;analog={x:0,y:0};knob.style.transform="translate(0px,0px)";pad.classList.remove("held");if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
-function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33;
- const dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2;
- analog=stick(dx,dy,radius);
- const d=Math.hypot(dx,dy),scale=d>radius?radius/d:1;
- knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";
-}
 const gameDialogs = [...document.querySelectorAll("dialog")];
 const dialogOpen = () => gameDialogs.some(dialog => dialog.open);
-pad.addEventListener("pointerdown",e=>{if(stickId!==null||e.button!==0||dialogOpen()||(!fullMode&&chainWorld?.state().busy))return;e.preventDefault();stickId=e.pointerId;pad.setPointerCapture(e.pointerId);pad.classList.add("held");moveStick(e)});
-pad.addEventListener("pointermove",e=>{if(e.pointerId===stickId)moveStick(e)});
-for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===stickId)resetStick()});
+const analog=mountAnalog(pad,knob,{enabled:()=>!dialogOpen()&&(fullMode||!chainWorld?.state().busy)});
 canvas.addEventListener("pointerdown",e=>{if(dragId!==null)return;dragId=e.pointerId;lastDrag=e.clientX;lastDragY=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener("pointermove",e=>{if(dragId===e.pointerId){yaw-=(e.clientX-lastDrag)*.007;pitch=clampCameraPitch(pitch+(e.clientY-lastDragY)*.005);lastDrag=e.clientX;lastDragY=e.clientY}});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,e=>{if(dragId===e.pointerId)dragId=null});
 canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.001,.60,1.5)},{passive:false});
 addEventListener("keydown",e=>{const k=key(e);if(dialogOpen())return;if((!fullMode&&chainWorld?.state().busy)||["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(e.target?.tagName))return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
 addEventListener("keyup",e=>keys.delete(key(e)));
-function clearInput(){keys.clear();resetStick();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
+function clearInput(){keys.clear();analog.reset();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
 $("gameplay-session-dialog").addEventListener("close",()=>{
  clearInput();
  const trigger=$("gameplay-session-open");
@@ -961,8 +952,8 @@ function frame(){
  requestAnimationFrame(frame);const rawDelta=clock.getDelta();if(document.hidden){resetWorkFrame=true;renderBudget.reset();return;}const dt=resetWorkFrame?0:chainWork?.submitted?chainVisualDelta(rawDelta):Math.min(rawDelta,.05);resetWorkFrame=false;renderBudget.frame(performance.now());
  angle=approach(angle,yaw,8,dt);viewPitch=approach(viewPitch,pitch,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
- const walletBusy=!fullMode&&!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}
- const input=renderer.domElement.dataset.sceneReady!=="true"||chainWork||homeBusy()||dialogOpen()||walletBusy?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
+ const walletBusy=!fullMode&&!!chainWorld?.state().busy;if(walletBusy){if(keys.size||analog.active()||dragId!==null)clearInput();vx=vz=0;}
+ const input=renderer.domElement.dataset.sceneReady!=="true"||chainWork||homeBusy()||dialogOpen()||walletBusy?{x:0,z:0}:worldInput(kx+analog.value().x,ky+analog.value().y,angle);
  const maxSpeed=(currentRoom?3.0:4.8);
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
  for(const h of houses){h.progress=doorStep(h.progress,h.open,dt);h.hinge.rotation.y=h.progress*Math.PI/2;}

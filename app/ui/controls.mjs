@@ -62,3 +62,27 @@ export function createRenderBudget(renderer,{mobile=false,dpr=1}={}){
  apply(ratio);canvas.dataset.graphicsQuality=mode;
  return {frame,reset,rendered,setQuality,bindQuality,bindStats};
 }
+
+// Shared pointer lifecycle for both game routes. Only input, never chain state.
+export function mountAnalog(pad,knob,{enabled=()=>true}={}){
+ let id=null,value={x:0,y:0};
+ function reset(){
+  const old=id;id=null;value={x:0,y:0};
+  knob.style.transform="translate(0px,0px)";pad.classList.remove("held");
+  if(old!==null&&pad.hasPointerCapture(old))pad.releasePointerCapture(old);
+ }
+ function move(e){
+  const b=pad.getBoundingClientRect(),radius=b.width*.33;
+  const dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2;
+  value=stick(dx,dy,radius);
+  const d=Math.hypot(dx,dy),scale=d>radius?radius/d:1;
+  knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";
+ }
+ function down(e){if(id!==null||e.button!==0||!enabled())return;e.preventDefault();id=e.pointerId;pad.setPointerCapture(id);pad.classList.add("held");move(e);}
+ function drag(e){if(e.pointerId!==id)return;if(!enabled()){reset();return;}move(e);}
+ function end(e){if(e.pointerId===id)reset();}
+ pad.addEventListener("pointerdown",down);pad.addEventListener("pointermove",drag);
+ const events=["pointerup","pointercancel","lostpointercapture"];
+ for(const event of events)pad.addEventListener(event,end);
+ return {value(){if(id!==null&&!enabled())reset();return value;},active:()=>id!==null,reset,dispose(){reset();pad.removeEventListener("pointerdown",down);pad.removeEventListener("pointermove",drag);for(const event of events)pad.removeEventListener(event,end);}};
+}

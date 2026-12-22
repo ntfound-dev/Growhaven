@@ -23,12 +23,12 @@ function canStep(x,z,nx,nz,rects,r){
  }
  return true;
 }
-export function moveWithCollision(x,z,dx,dz,rects,r=.30){
+export function moveWithCollision(x,z,dx,dz,rects,r=.30,bounds={x:WORLD_LIMIT,z:WORLD_LIMIT}){
  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));let hitX=false,hitZ=false;
  for(let i=0;i<steps;i++){
-  const xx=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,x+dx/steps));
+  const xx=Math.max(-bounds.x,Math.min(bounds.x,x+dx/steps));
   if(!canStep(x,z,xx,z,rects,r))hitX=true;else x=xx;
-  const zz=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,z+dz/steps));
+  const zz=Math.max(-bounds.z,Math.min(bounds.z,z+dz/steps));
   if(!canStep(x,z,x,zz,rects,r))hitZ=true;else z=zz;
  }
  return {x,z,hitX,hitZ};

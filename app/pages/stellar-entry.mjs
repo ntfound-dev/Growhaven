@@ -80,7 +80,7 @@ async function enterArea(area){
   const {mountStellarEstate}=await import('../world/stellar-estate.mjs');
   $('stellar-estate').hidden=false;
   estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,verifyChat:async presence=>{if(busy||!loaded||api.pending())throw Error('Resolve wallet request first');const account=api.account();busy=true;try{await presence.verifyChat(account,challenge=>api.signChat(challenge));}finally{busy=false;render();}},onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
-   if(id==='return-estate'){void run(()=>enterArea('estate'));return;}
+   if(id==='return-estate'||id==='visit-village'){void run(()=>enterArea(id==='return-estate'?'estate':'village'));return;}
    if(facilities.open(id,fixture)){if(shared){if(estateArea==='village'&&id==='orders'){showPlayerMenu('trade');$('stellar-trade').open=true;}else showPlayerMenu('facilities',true);}else{expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}
   }});estateRole=role;estateAccount=api.account();estateArea=area;render();
  }catch(error){console.warn('Stellar scene initialization failed',error);closeEstate();render();status('Your world could not open. Try again from the game menu.');}

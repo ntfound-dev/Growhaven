@@ -10,7 +10,7 @@ import {mountAnalog,worldInput} from '../ui/controls.mjs';
 import {farmCameraOrbit,clampCameraPitch} from '../ui/camera-gestures.mjs';
 import {followWorldCameraPosition,aimWorldCamera} from './farm-camera.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
-import {projectStellarEstate,cropStage,estateStations,stellarVillageStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
+import {projectStellarEstate,cropStage,estateStations,canonicalStellarEstate,stellarVillageStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
 import {buildStellarCottage} from './stellar-cottage.mjs';
 import {createFarmFoodModels} from './farm-food-models.mjs';
 import {buildMarketHall} from './market-hall.mjs';
@@ -20,6 +20,7 @@ import {treeKind,buildTreeTrunk,buildCanopy} from './vegetation.mjs';
 import {makeAtmosphere} from './sky-panorama.mjs';
 import {createWorldVisuals,createWorldGround,createWorldRoads} from './world-visuals.mjs';
 import {landscapeProfile} from './landscape-profile.mjs';
+import {mountEstatePaths} from './estate-paths.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
 import {buildStellarWorkMotion} from '../player/stellar-work-motion.mjs';
@@ -40,16 +41,17 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const village=area==='village';root.dataset.area=area;
  const ground=createWorldGround(T,scene,renderer);
  ground.material.color.setHex(landscapeProfile(village?'village':role.toLowerCase()).grass);
+ const canonical=village?null:canonicalStellarEstate(groupsFor(role));
  const stations=village?stellarVillageStations(groupsFor(role,'village')):estateStations(groupsFor(role)),obstacles=[],cropNodes=[],boards=[],interiors=new Map();let barn=null,apiary=null;
  // Same continuous, textured road renderer as Gno. Existing layout and collision
  // remain unchanged while the per-profession layout migration is tested.
- createWorldRoads(T,scene,renderer,[{x:0,z:0,w:4,d:68},...stations.filter(s=>Math.abs(s.x)>0).map(s=>({x:s.x/2,z:s.approachZ,w:Math.abs(s.x)+.1,d:2}))]);
+ if(canonical)mountEstatePaths(T,scene,renderer,canonical.roads);else createWorldRoads(T,scene,renderer,[{x:0,z:0,w:4,d:68},...stations.filter(s=>Math.abs(s.x)>0).map(s=>({x:s.x/2,z:s.approachZ,w:Math.abs(s.x)+.1,d:2}))]);
  const food=createFarmFoodModels({T,box,ball,mesh});
  const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
   let building=group(s.x,s.z);
   // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
-  if(s.id==='return-estate'){
+  if(s.id==='return-estate'||s.id==='visit-village'){
    // Explicit portal interaction; no wallet action or automatic scene transition.
    for(const side of [-1,1]){box(building,side*1.75,1.55,0,.42,3.1,.65,0x917253);box(building,side*1.75,3.18,0,.6,.22,.8,0xc5a675);}
    box(building,0,3.25,0,4,.28,.7,0xc5a675);box(building,0,.06,0,4,.12,1,0x78968b);
@@ -83,7 +85,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
  for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
  const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:village?'village':role.toLowerCase(),sun,hemisphere});
- const hud=mountStellarEstateHud(root,stations,obstacles);
+ const hud=mountStellarEstateHud(root,stations,obstacles,canonical?.roads);
  let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0,work=null;
  function confirmAction(operation,args=[]){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;work=stellarWorkMotion(operation,args);root.dataset.workMotion=work?.kind??'';if(work?.care)barn?.cue(work.care);}
  function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);barn?.setView(view);apiary?.setView(view);for(const model of interiors.values())model.setView?.(view);if(!view)return;root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);root.dataset.models=[...interiors.keys(),...(barn?['barn']:[]),...(apiary?['apiary']:[])].join(',');root.dataset.warehouseUsed=String(view.warehouse.used);root.dataset.warehouseReserved=String(view.warehouse.reserved);root.dataset.hives=String(view.apiary.hives.length);root.dataset.colonies=String(view.apiary.colonies.length);}
@@ -96,7 +98,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
    for(const m of Object.values(crops)){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   }
  }
- const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
+ const avatar=new T.Group();scene.add(avatar);avatar.position.set(canonical?.spawn.x??0,0,canonical?.spawn.z??-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
  // The cosmetic renderer disposes its own adornments. Use private geometry
  // for those boxes, not the shared primitive cache used by buildings.
  const outfit=attachCosmeticRig(T,{body:rig.body,parts:rig.cosmeticParts,box:(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),mesh});

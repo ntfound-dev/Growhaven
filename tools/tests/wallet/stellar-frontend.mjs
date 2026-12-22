@@ -275,11 +275,11 @@ try{
    assert.match(await page.locator('.apiary-overview').textContent(),/6 stored \+ 3 reserved \/ 24 capacity/);
    if(viewport.width===1280&&['Chef','Craftsman'].includes(role)){
     await closeMenu();await page.locator('#stellar-estate canvas').click();
-    const target=role==='Chef'?'cafe':'workshop',front=role==='Chef'?-18.4:-19.4;
+    const target=role==='Chef'?'cafe':'workshop',front=role==='Chef'?-2.4:-5.4;
     const move=async(key,predicate,arg)=>{await page.keyboard.down(key);try{await page.waitForFunction(predicate,arg,{timeout:45000});}finally{await page.keyboard.up(key);}};
     // Walk across the front approach and through the actual door; no injected position.
-    await move('s',z=>Number(document.getElementById('stellar-estate').dataset.positionZ)>z,front+(role==='Chef'?1.4:3.7));
-    await move('d',()=>Number(document.getElementById('stellar-estate').dataset.positionX)>9.75);
+    await move('w',z=>Number(document.getElementById('stellar-estate').dataset.positionZ)<z,front+1.6);
+    await move(role==='Chef'?'a':'d',role=>{const x=Number(document.getElementById('stellar-estate').dataset.positionX);return role==='Chef'?x<-7.85:x>6.85;},role);
     await move('w',room=>document.getElementById('stellar-estate').dataset.room===room,target);
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-room'),target);
     await move('s',()=>document.getElementById('stellar-estate').dataset.room==='');

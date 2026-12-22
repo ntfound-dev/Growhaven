@@ -1,3 +1,5 @@
+import {estateDefinition,ESTATE_SCALE} from '../world/profession-estates.mjs';
+import {cityRoom} from '../village/village-layout.mjs';
 import {projectStellarApiary} from './stellar-apiary-view.mjs';
 // Pure presentation. No persisted game state and no optimistic asset ownership.
 export function projectStellarEstate(player){
@@ -11,7 +13,20 @@ export function projectStellarEstate(player){
  return {role,gender,warehouse,username:player.username,property:integer(player.property_nft),coin:integer(player.coin),energy:integer(player.energy),food:integer(player.satiety),water:integer(player.hydration),mood:integer(player.happiness),crop:crop&&typeof crop.item==='string'?{item:crop.item,started:Number(crop.started),ready:Number(crop.ready),watered:crop.watered===true}:null,animals,apiary:projectStellarApiary(player.apiary),henWater:integer(player.workshop?.hen_water),cowWater:integer(player.workshop?.cow_water),jobs:Object.entries(player.jobs??{}).map(([slot,j])=>({slot:Number(slot),item:j.item,ready:Number(j.ready)})),stock:Object.fromEntries(Object.entries(player.inventory??{}).filter(([k,v])=>Number.isSafeInteger(v)&&v>0))};
 }
 export function cropStage(crop,now){return !crop?0:Math.max(.12,Math.min(1,(now-crop.started)/Math.max(1,crop.ready-crop.started)));}
+// Canonical profession estate positions and road network. Extra Stellar storage
+// and equipment remain in the reserve area until their outdoor models are migrated.
+export function canonicalStellarEstate(groups){
+ const role=groups.some(g=>g.id==='cafe')?'chef':groups.some(g=>g.id==='workshop')?'craftsman':null;
+ const def=role&&estateDefinition(role);if(!def)return null;
+ const home=def.stations.find(s=>s.home),main=def.stations.find(s=>s.id===def.facility),portal=def.stations.find(s=>s.portal);
+ const room=cityRoom(main,ESTATE_SCALE),lot=(id,x,z,w,d)=>({...groups.find(g=>g.id===id),id,x,z,w,d,approachX:x,approachZ:z+d/2+1});
+ const stations=[lot('home',home.x*ESTATE_SCALE,home.z*ESTATE_SCALE,6.2,5.6),lot(role==='chef'?'cafe':'workshop',room.x,room.z,room.w,room.d),lot('warehouse',def.reserve.x,def.reserve.z,6.2,5.6),lot('equipment',-13,15,5.6,4.8),
+ {id:'visit-village',label:'Village Gate',x:portal.x*ESTATE_SCALE,z:portal.z*ESTATE_SCALE,w:4,d:1,approachX:0,approachZ:portal.z*ESTATE_SCALE-1.5}];
+ const roads=[...def.roads,{ax:0,az:19,bx:13,bz:19,w:2.6},{ax:0,az:19,bx:-13,bz:19,w:2.6}];
+ return {stations,roads,spawn:def.spawn};
+}
 export function estateStations(groups){
+ const canonical=canonicalStellarEstate(groups);if(canonical)return canonical.stations;
  // A broad avenue and two rows of landmark lots. All approaches lie outside footprints.
  const kitchen=groups.some(g=>g.id==='cafe'),workshop=groups.some(g=>g.id==='workshop');
  const lots=groups.filter(g=>!kitchen||!['prep','stove','oven','drinks','pantry'].includes(g.id));

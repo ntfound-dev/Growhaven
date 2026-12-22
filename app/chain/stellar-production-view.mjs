@@ -1,3 +1,6 @@
+import {chefWorkstation} from '../professions/chef/chef-workstations.mjs';
+import {workshopStationId} from '../professions/craftsman/workshop-scene.mjs';
+import {craftsmanRecipes} from './production-v012-catalog.mjs';
 // Presentation from confirmed Player; ledger simulation remains authoritative.
 const human=s=>String(s).replace(/([a-z])([A-Z])/g,'$1 $2');
 const slotKey=s=>/^\d+$/.test(s)&&Number.isSafeInteger(Number(s))&&Number(s)<=4294967295;
@@ -27,8 +30,9 @@ export function productionSlots(player,group,row,now=Date.now()/1000){
  if(row.operation==='field_action'||row.operation==='field_environment')return fieldCards(player,now);
  if(row.operation==='animal_action')return animalCards(player);
  if(!['start_job','craft_equipment','collect_job','finish_equipment','finish_fence'].includes(row.operation))return null;
- const recipes=group.rows.find(r=>r.operation==='start_job')?.fields.find(f=>f.label==='Recipe'||f.label==='Product')?.options??[];
- const equipment=group.rows.find(r=>r.operation==='craft_equipment')?.fields.find(f=>f.label==='Equipment')?.options??[];
+ const catalog=group.catalogRows??group.rows;
+ const recipes=catalog.find(r=>r.operation==='start_job')?.fields.find(f=>f.label==='Recipe'||f.label==='Product')?.options??[];
+ const equipment=catalog.find(r=>r.operation==='craft_equipment')?.fields.find(f=>f.label==='Equipment')?.options??[];
  return jobCards(player,now).filter(j=>{
   if(['start_job','craft_equipment'].includes(row.operation))return !j.active;
   if(row.operation==='finish_fence')return j.item==='fence';
@@ -79,4 +83,24 @@ export function quickProductionActions(role,player){
   return out;
  }
  return [];
+}
+
+// Use canonical workstation identities and recipe placement, but intersect with
+// the actual Stellar command catalog. Never add a command or recipe from Gno.
+export function scopeStellarFacility(group,fixture){
+ if(!group||!fixture)return group;
+ if(group.id==='workshop'){
+  const station=workshopStationId(fixture);
+  if(!station)return group;
+  const titles={tools:'Tool workbench',parts:'Assembly bench',saw:'Saw table',forge:'Forge and anvil',furniture:'Furniture bench',materials:'Material rack',storage:'Finished goods',pickup:'Pickup counter','yard-saw':'Outdoor woodworking','yard-fence':'Fence assembly'};
+  const matches=item=>station==='pickup'||(station==='yard-saw'?item==='plank':station==='yard-fence'?item==='fence':craftsmanRecipes[item]?.station===station);
+  const catalogRows=group.rows.map(row=>({...row,fields:row.fields.map(field=>['Product','Equipment'].includes(field.label)&&field.options?{...field,options:field.options.filter(matches),value:field.options.filter(matches)[0]}:field)})).filter(row=>row.fields.every(field=>!field.options||field.options.length));
+  const allowed=station==='materials'||station==='storage'?[]:station==='pickup'?['collect_job','finish_equipment','finish_fence']:['start_job','collect_job','recipe_terms','craft_equipment','finish_equipment','equipment_recipe',...(['saw','yard-fence'].includes(station)?['finish_fence']:[]),...(station==='tools'?['set_repair_price']:[])];
+  const rows=catalogRows.filter(row=>allowed.includes(row.operation)&&(row.operation!=='finish_equipment'||catalogRows.some(r=>r.operation==='craft_equipment'))&&(row.operation!=='collect_job'||catalogRows.some(r=>r.operation==='start_job')));
+  return {...group,label:titles[station],rows,catalogRows,station};
+ }
+ const station=chefWorkstation(fixture);
+ if(!station||!['prep','stove','oven','drinks','pantry','cafe'].includes(group.id))return group;
+ const rows=station.kind==='water'?group.rows.filter(r=>r.operation==='gather_kitchen_water'):station.kind==='storage'?[]:station.kind==='recipe'?group.rows.filter(r=>r.operation!=='gather_kitchen_water'):group.rows;
+ return {...group,label:station.title,rows,catalogRows:group.rows,station:station.id};
 }

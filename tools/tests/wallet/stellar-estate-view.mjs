@@ -202,3 +202,31 @@ assert.deepEqual(quickProductionActions('Chef',{facility_slots:2,jobs:{0:{item:'
 assert.deepEqual(quickProductionActions('Craftsman',{facility_slots:1,jobs:{0:{item:'parts',ready:100}}}),[['Collect parts','collect_job',[0]]]);
 assert.deepEqual(quickProductionActions('Chef',{facility_slots:1,jobs:{0:{item:'soup',ready:100}}}),[]);
 console.log('PASS state-bound quick actions and occupied job slots');
+
+import {scopeStellarFacility} from '../../../app/chain/stellar-production-view.mjs';
+const workshop=groupsFor('Craftsman').find(g=>g.id==='workshop');
+const oven=groupsFor('Chef').find(g=>g.id==='oven');
+const drinks=groupsFor('Chef').find(g=>g.id==='drinks');
+const scopedSaw=scopeStellarFacility(workshop,'saw');
+assert.equal(scopedSaw.label,'Saw table');
+assert.deepEqual(scopedSaw.rows.find(r=>r.operation==='start_job').fields[1].options,['fence','plank']);
+assert.deepEqual(scopeStellarFacility(workshop,'materials').rows,[]);
+const pickup=scopeStellarFacility(workshop,'pickup');
+assert.deepEqual(pickup.rows.map(r=>r.operation),['collect_job','finish_equipment','finish_fence']);
+assert.equal(productionSlots({facility_slots:1,jobs:{0:{item:'parts',ready:100}}},pickup,{operation:'collect_job'})[0].value,0);
+assert.equal(scopeStellarFacility(oven,'oven').label,'Oven');
+assert.deepEqual(scopeStellarFacility(drinks,'sink').rows.map(r=>r.operation),['gather_kitchen_water']);
+assert.ok(!scopeStellarFacility(drinks,'coffee').rows.some(r=>r.operation==='gather_kitchen_water'));
+console.log('PASS canonical appliance and workshop panels are scoped to the interacted fixture');
+
+import {canonicalStellarEstate} from '../../../app/chain/stellar-estate-view.mjs';
+import {estateDefinition,ESTATE_SCALE} from '../../../app/world/profession-estates.mjs';
+for(const role of ['Chef','Craftsman']){
+ const layout=canonicalStellarEstate(groupsFor(role)),def=estateDefinition(role.toLowerCase()),work=layout.stations.find(s=>s.id===(role==='Chef'?'cafe':'workshop')),station=def.stations.find(s=>s.id===def.facility);
+ assert.deepEqual([work.x,work.z],[station.x*ESTATE_SCALE,station.z*ESTATE_SCALE]);
+ assert.deepEqual(layout.spawn,def.spawn);
+ assert.ok(layout.stations.some(s=>s.id==='visit-village'));
+ assert.ok(!layout.stations.some(s=>['market','orders','assets','quests'].includes(s.id)));
+ for(const lot of layout.stations)assert.ok(estateRoute(layout.stations,layout.spawn,lot.id).length>1,lot.id);
+}
+console.log('PASS canonical Chef and Craftsman main layout, village gate and routes');

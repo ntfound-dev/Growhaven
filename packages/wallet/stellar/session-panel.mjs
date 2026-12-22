@@ -10,11 +10,11 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
     typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n||!Number.isInteger(maxOperations)||maxOperations<1||maxOperations>60)
    throw Error('Auto-sign panel dependencies missing');
  const view=mountAutoSignPresentation(dialog,consent,{durations:[20,30,60],defaultMinutes:20});
- let state=null,busy=false,disposed=false,durationSeconds=0,notice='';
+ let state=null,busy=false,disposed=false,durationSeconds=0,notice='',revision=0;
  const options={confirm,maxFeeStroops};
  const pending=()=>lifecycle.pending();
  function invalidate(reason='Session needs verification. Check your wallet and on-chain grant.'){
-   lifecycle.stop();state=null;consent.checked=false;notice=reason;render();
+   revision++;lifecycle.stop();state=null;consent.checked=false;notice=reason;render();
  }
  function render(){
    if(disposed)return;
@@ -37,34 +37,37 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
      !sponsorReady?'Auto-sign is not available yet. Use manual wallet approval.':
      'Only Rest, Sleep and Drink are eligible for auto-sign.');
  }
- async function refreshState(){state=await lifecycle.inspect();}
+ async function refreshState(){const token=revision,next=await lifecycle.inspect();if(disposed||token!==revision)return false;state=next;return true;}
  async function run(fn){
    if(disposed||busy)return;
-   busy=true;notice='';render();
-   try{await fn();}
-   catch{invalidate('Could not verify the session. Check your wallet and connection.');}
+   const token=revision;busy=true;notice='';render();
+   try{await fn(token);}
+   catch{if(!disposed&&token===revision)invalidate('Could not verify the session. Check your wallet and connection.');}
    finally{busy=false;render();}
  }
  const onConsent=()=>render();
  consent.addEventListener('change',onConsent);
- start.onclick=()=>run(async()=>{
+ start.onclick=()=>run(async token=>{
    if(!sponsorReady||!state||state.rule!==null||pending()||!consent.checked)return;
    const minutes=view.minutes();
-   await refreshState();if(!state||state.rule!==null||pending()||!consent.checked)return;
+   if(!await refreshState()||token!==revision||!state||state.rule!==null||pending()||!consent.checked||view.minutes()!==minutes)return;
    durationSeconds=minutes*60;
    state=null;await lifecycle.start(minutes,maxOperations,options);
+   if(disposed||token!==revision)return;
    consent.checked=false;notice='Check the pending grant transaction.';
  });
- end.onclick=()=>run(async()=>{
+ end.onclick=()=>run(async token=>{
    if(!state||state.rule===null||pending())return;
    state=null;
    const result=await lifecycle.end(options);
+   if(disposed||token!==revision)return;
    if(result.status==='NO_ACTIVE_GRANT')await refreshState();
    else notice='Signing stopped. Check the on-chain revocation.';
  });
- check.onclick=()=>run(async()=>{
+ check.onclick=()=>run(async token=>{
    if(pending()){
      const result=await lifecycle.receipt();
+     if(disposed||token!==revision)return;
      if(result.status==='pending'){notice='Transaction is still pending.';return;}
    }
    await refreshState();
@@ -75,7 +78,7 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
    // Caller may tick presentation without querying the chain every second.
    tick:render,
    invalidate,
-   dispose(){disposed=true;lifecycle.stop();consent.removeEventListener('change',onConsent);
+   dispose(){disposed=true;revision++;lifecycle.stop();consent.removeEventListener('change',onConsent);
     start.onclick=end.onclick=check.onclick=null;}
  });
 }

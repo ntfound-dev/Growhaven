@@ -150,6 +150,7 @@ try{
      console.log('PASS opt-in anonymous Stellar peer rendering and removal');
     }
     assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
+    assert.equal(await page.locator('[data-estate-hud] img[data-hud-art=coins]').count(),1);
     const hudLayout=await page.evaluate(()=>{
       const stage=document.querySelector('.stellar-scene-stage').getBoundingClientRect();
       const tools=document.querySelector('#stellar-hud-tools').getBoundingClientRect();

@@ -1,3 +1,4 @@
+import {renderResourceMetrics} from '../world/profession-resources.mjs';
 import {estateRoute,stellarHud} from '../chain/stellar-estate-view.mjs';
 const svgNS='http://www.w3.org/2000/svg';
 function svg(tag,attrs){const el=document.createElementNS(svgNS,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));return el;}
@@ -25,5 +26,5 @@ export function mountStellarEstateHud(root,stations,obstacles=[]){
   const message=room?'Inside '+room+'. Walk through the door to resume outdoor navigation.':!station?'Choose a destination. Walk using the analog or keyboard.':near===target?'You have arrived at '+station.label+'. Select Interact.':route.length?'Follow the highlighted path to '+station.label+'.':'No clear path. Move onto the road.';
   if(message!==lastInfo){lastInfo=message;info.textContent=message;}
  }
- return {update,setView(view){heading.textContent=view?view.username+' · '+view.role:'';metrics.replaceChildren();for(const [label,value] of stellarHud(view)){const item=node('span');item.append(node('small',label),node('b',String(value)));metrics.append(item);}},dispose(){select.onchange=null;panel.replaceChildren();map.replaceChildren();}};
+ return {update,setView(view){heading.textContent=view?view.username+' · '+view.role:'';const rows=stellarHud(view).map(([label,value])=>({label,value:String(value),art:({Coin:'coins',Seeds:'seed',Harvest:'wheat',Eggs:'eggs',Milk:'milk',Meals:'bread',Materials:'wood'})[label]}));const signature=rows.map(row=>row.label).join('|');if(metrics.dataset.signature!==signature){metrics.dataset.signature=signature;metrics.replaceChildren();for(const row of rows){const item=node('span');if(row.art){const img=node('img');img.className='hud-resource-art';img.alt='';img.setAttribute('aria-hidden','true');item.append(img);}item.append(node('small'),node('b'));metrics.append(item);}}renderResourceMetrics(metrics.children,rows);},dispose(){select.onchange=null;panel.replaceChildren();map.replaceChildren();}};
 }

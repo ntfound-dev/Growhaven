@@ -10,6 +10,7 @@ import {renderCafePanel} from "../professions/chef/cafe-panel.mjs";
 import {renderWorkshopPanel} from "../professions/craftsman/workshop-panel.mjs";
 import {isWalletLocked,workshopWalletMessage,questWalletMessage,sessionFeedback} from "../ui/wallet-feedback.mjs";
 export {isWalletLocked,workshopWalletMessage,questWalletMessage};
+import {bindStellarSession} from "../chain/stellar-session-ui.mjs";
 import {createVillageSession} from "../chain/village-session.mjs";
 export {createVillageSession};
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
@@ -30,6 +31,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,cafeTab="food",chefSlot=0,chefChoice=null,chefStation=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;
  const cafePanelState={get cafeTab(){return cafeTab;},set cafeTab(v){cafeTab=v;},get chefSlot(){return chefSlot;},set chefSlot(v){chefSlot=v;}};
  const workshopPanelState={get workshopTab(){return workshopTab;},set workshopTab(v){workshopTab=v;},get workshopSlot(){return workshopSlot;},set workshopSlot(v){workshopSlot=v;},get workshopStation(){return workshopStation;}};
+ const stellar=doc.body.dataset.network==="stellar";
  let walletMessage="Connect Adena to act here.",sessionMessage="";
  const msg=value=>{
   const raw=String(value?.message??value??"");
@@ -45,7 +47,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
- function submit(command){return task(async()=>{const {data:previousData,scope}=session.state();setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);tutorialReceipts.remember(command,scope,r,previousData);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command,previousData);marketPanel.confirmed(command);}tutorialReceipts.settle(receipt,session.state().scope);if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
+ function submit(command){return task(async()=>{const {data:previousData,scope}=session.state();setPhase("approve",stellar?"Approve in your wallet…":"Approve in Adena…");try{const r=await session.submit(command);tutorialReceipts.remember(command,scope,r,previousData);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command,previousData);marketPanel.confirmed(command);}tutorialReceipts.settle(receipt,session.state().scope);if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
  const itemName=item=>item==="seed"?"Wheat seeds":item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase()).replace(/ seed$/i," seeds");
  const stock=(inv,item)=>Number(inv[({seed:"seeds",cornSeed:"cornSeeds",vegetableSeed:"vegetableSeeds"})[item]??item]??0);
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
@@ -60,8 +62,10 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   });},2500);
  }
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
- const sessionPresentation=full?mountAutoSignPresentation(el("village-session-dialog"),el("village-session-consent")):null;
+ if(stellar)bindStellarSession(doc,session,false);
+ const sessionPresentation=full&&!stellar?mountAutoSignPresentation(el("village-session-dialog"),el("village-session-consent")):null;
  function renderSession(s,locked,workingNow){
+  if(stellar){el("v012-session").hidden=!s.scope;return;}
   const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message");
   const {live,grant}=sessionPresentation.update(g,locked||!g.available);
   el("v012-session").hidden=!s.scope;
@@ -94,7 +98,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-receipt").hidden=active||p?.state!=="hash";el("village-receipt").disabled=working||s.busy;
   el("village-review").hidden=active||p?.state!=="request";el("village-reviewed").disabled=active||!el("village-review-check").checked;if(el("village-review").hidden)el("village-review-check").checked=false;
   el("village-account").textContent=s.scope?s.scope.account:"Not connected";el("village-account").hidden=true;el("village-account").title=s.scope?.account??"";
-  el("village-wallet-label").textContent=tradeActive?(phase==="approve"?"Approve in Adena":"Finishing trade"):p?"Trade needs checking":active?"Connecting…":s.scope?"Connected":"Connect wallet";
+  el("village-wallet-label").textContent=tradeActive?(phase==="approve"?stellar?"Approve in your wallet":"Approve in Adena":"Finishing trade"):p?"Trade needs checking":active?"Connecting…":s.scope?"Connected":"Connect wallet";
   el("village-wallet-card").classList.toggle("wallet-compact",!!s.scope&&!!d);
   el("village-wallet-card").classList.toggle("wallet-working",active);
   const normalWalletMessage=["Ready to trade.","World profile refreshed.","Bag updated.","Trade complete.","Trade complete. Bag updated.","Gameplay session authorized.","Session revoked."].includes(walletMessage);
@@ -114,7 +118,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-wallet-card").classList.toggle("workshop-wallet-locked",walletLocked);
   el("village-wallet-card").classList.toggle("quest-wallet-locked",questLocked);
   el("village-wallet-status").textContent=quest?questMessage.text:workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;
-  el("village-connect").textContent=walletLocked?"Reconnect Adena":"Connect Adena";
+  if(stellar)el("village-wallet-status").textContent=s.scope?"Open your home to manage your wallet.":"Connect your wallet to continue.";
+  el("village-connect").textContent=stellar?"Connect wallet":walletLocked?"Reconnect Adena":"Connect Adena";
   if(walletLocked)el("village-wallet-label").textContent="Your wallet is locked";
   if(questLocked)el("village-wallet-label").textContent=questMessage.title;
   const growRequests=el("grow-requests");if(growRequests)growRequests.disabled=questLocked||quest&&active;
@@ -146,7 +151,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(full&&selected.id==="workshop"){renderWorkshopPanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,atWorkshopStation,state:workshopPanelState});return;}
   if(selected.id==="assets")renderLivestockShopPanel({doc,full,selectedAnimal,section,line,button,d,inv,s,submit,locked,task,session,msg});
  }
- if(full){
+ if(full&&!stellar){
   const sessionDialog=el("village-session-dialog");
   // Refresh presentation only; no RPC, signing or trade redraw.
   doc.defaultView?.setInterval(()=>{
@@ -158,7 +163,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("v012-session-enable").onclick=()=>{if(el("v012-session-enable").disabled||!el("village-session-consent").checked)return;const minutes=sessionPresentation.minutes();void task(async()=>{sessionMessage="Approve session in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(true,true,minutes);sessionMessage="Gameplay session authorized.";msg(sessionMessage);},true);};
   el("v012-session-end").onclick=()=>{if(el("v012-session-end").disabled)return;if(confirm("Revoke this gameplay session in Adena?"))void task(async()=>{sessionMessage="Revoking in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;sessionMessage="Session revoked.";msg(sessionMessage);},true);};
  }
- const connect=(reportSession=false)=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");},reportSession);el("village-connect").onclick=()=>void connect();
+ const connect=(reportSession=false)=>task(async()=>{setPhase("connect",stellar?"Checking wallet…":"Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");},reportSession);el("village-connect").onclick=()=>void connect();
  el("village-refresh").onclick=()=>void task(async()=>{await session.refresh();msg("World profile refreshed.");});
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();tutorialReceipts.settle(r,session.state().scope);msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});
  el("village-header-review").onclick=openRecovery;el("village-wallet-hud").onclick=openRecovery;el("village-recovery-trigger").onclick=openRecovery;el("village-recovery-close").onclick=()=>el("village-recovery-dialog").close();el("village-review-check").onchange=()=>{el("village-reviewed").disabled=working||session.state().busy||!el("village-review-check").checked;};

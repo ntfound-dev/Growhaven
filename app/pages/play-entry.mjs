@@ -86,6 +86,18 @@ async function enterWorld(connect=false){
  await enterGame();
 }
 async function start(){
+ if(new URLSearchParams(location.search).get("network")==="stellar"){
+  const {stellarVillageAdapter,stellarRetry}=await import("../chain/stellar-village.mjs");
+  const {stellarHome}=await import("../chain/stellar-gameplay.mjs");
+  try{
+   const session=await openWorldEntry(createWorldSceneSession(stellarVillageAdapter().wallet));
+   const destination=stellarHome(session.state().profile);
+   if(!destination||!atProfessionDestination(location.href,destination)){location.replace(destination??stellarRetry);return;}
+   document.body.dataset.network="stellar";
+   await enterGame();
+  }catch{location.replace(stellarRetry);}
+  return;
+ }
  if(v015&&!candidateSceneReady()){
   showEntry("error","This world is not open yet","Please return to the main menu or try again later.",{reload:true});return;
  }

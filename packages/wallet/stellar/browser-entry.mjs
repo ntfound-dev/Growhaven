@@ -20,3 +20,9 @@ export function createStellarBrowserWallet({provider={isConnected,requestAccess,
   return createStellarTransport({sdk,wallet,server,storage,locks,requireSharedLock:true});
 }
 export {STELLAR_TESTNET};
+
+// The public board only reads contract storage. No wallet access is requested.
+import {readMarketPage} from './market-page.mjs';
+export function readPublicOrders(){
+ return readMarketPage(sdk,new sdk.rpc.Server(STELLAR_TESTNET.rpcUrl),'order');
+}

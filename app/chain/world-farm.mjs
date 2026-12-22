@@ -1,3 +1,4 @@
+import {bindStellarSession} from "./stellar-session-ui.mjs";
 import {tutorialReceiptTracker} from "../ui/tutorial-receipt.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {isFullSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
@@ -103,7 +104,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   if(sessionButton){
    const gameplay=s.gameplay;
    sessionButton.hidden=!isFullSceneRealm(s.scope?.realm);
-   sessionButton.disabled=!gameplay?.available||s.busy||!!s.pending||!s.snapshot?.claimed;
+   sessionButton.disabled=(!session.stellarSession&&!gameplay?.available)||s.busy||!!s.pending||!s.snapshot?.claimed;
    const label=!gameplay?.available?"Unavailable":gameplay.unresolved?"Review":
     gameplay.active?"On":gameplay.address&&gameplay.expiresAt*1000<=Date.now()?"Expired":"Gameplay session";
    sessionButton.textContent="Auto-sign · "+label;
@@ -112,7 +113,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
    sessionButton.title="Auto-sign · "+label;
    const reason=el("gameplay-session-reason");
    if(reason){
-    reason.textContent=!gameplay?.available?"Gameplay sessions are unavailable here. Use Adena for each action.":
+    reason.textContent=session.stellarSession?"":!gameplay?.available?"Gameplay sessions are unavailable here. Use Adena for each action.":
      s.pending?"Review the pending transaction first.":s.busy?"Wait for the current wallet request.":
      !s.snapshot?.claimed?"Claim and sync your farm first.":"";
     reason.hidden=sessionButton.hidden||!reason.textContent;
@@ -135,7 +136,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  }
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(!isFullSceneRealm(state().scope?.realm)){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!") : "Action could not be completed.");return receipt;}
  const act=(action,plot)=>task(async()=>{
-  const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
+  const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":session.stellarSession?"Awaiting wallet…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":session.stellarSession?"Confirm in your wallet.":"Confirm in Adena to continue.");
   const scope=state().scope;const result=await session.submit(action,plot);
   tutorialReceipts.remember({action:action[0].toUpperCase()+action.slice(1)},scope,result);
   const receipt=await checkSubmitted(result);tutorialReceipts.settle(receipt,state().scope);
@@ -143,7 +144,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  const actCommand=(command,{onSubmitted,onConfirmed}={})=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
   if(isStarterSceneRealm(state().scope?.realm))assertFarmlandPlantCommand(state().profile,command);
-  const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
+  const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":session.stellarSession?"Awaiting wallet…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":session.stellarSession?"Confirm in your wallet.":"Confirm in Adena to continue.");
   const scope=state().scope;const result=await session.submitCommand(command);
   tutorialReceipts.remember(command,scope,result);
   // A returned hash is submission evidence, not final confirmation. Presentation only.
@@ -167,7 +168,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  const reviewUnknown=confirmed=>task(async()=>{if(typeof session.reviewUnknown!=="function")throw Error("Use World recovery tools");await session.reviewUnknown(confirmed);onMessage("Wallet reviewed · farm refreshed.");});
  const refreshPendingView=()=>task(async()=>{await session.refreshPendingView();onMessage("Farm view refreshed. Review wallet history before another transaction.");});
  const sessionButton=el("gameplay-session-open"),dialog=el("gameplay-session-dialog");
- if(sessionButton&&dialog){
+ if(sessionButton&&dialog&&session.stellarSession)bindStellarSession(doc,session,true);
+ else if(sessionButton&&dialog){
   const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
   const errorBox=el("gameplay-session-error"),hint=el("gameplay-session-hint"),presentation=mountAutoSignPresentation(dialog,consent);let adminError="",adminWorking=false,adminKind="";
   function updateSessionDialog(){

@@ -57,7 +57,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
   data={...next,...extra};displayData=data;if(next.character?.owner===current.account){appearance=next.character;cache.save(current,"character",next.character);}else if(next.character===null){appearance=null;lastKnownProfile=null;cache.clear(current,"character");cache.clear(current,"profile");}const {account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,business,needs}=next;const profile={account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,needs,business:business?{stock:business.stock,used:business.used,capacity:business.capacity}:null};if(cache.save(current,"profile",profile))lastKnownProfile=profile;return data;
  }
- return {state,
+ return {state,...(api.stellarSession?{stellarSession:api.stellarSession}:{}),
   gameplayAdmin:(enable,confirmed,minutes)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true,minutes):api.endGameplay(scope,true));}),
   connect:()=>task(()=>open("connect")),
   resume:()=>task(()=>open("resume")),
@@ -76,7 +76,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
    if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.conversion)throw Error("Conversion unavailable");
    conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
    if(!fresh||JSON.stringify(fresh.args)!==JSON.stringify(command.args))throw Error("Conversion quote changed or unavailable. Refresh quote.");
-  }if(command.action==="ExpandLand"){
+  }if(command.action==="ExpandLand"&&scope.realm!=="stellar"){
    if(!fullScene(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
    land=landOffer(await barterReader.landProfile(scope.account));
    if(!land?.enabled||land.cost!==command.expectedCost||land.owned!==command.expectedOwned)throw Error("Land offer changed. Review the current price and capacity.");

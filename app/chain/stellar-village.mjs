@@ -1,0 +1,132 @@
+import {reviewStellarAction} from "./stellar-review.mjs";
+import {gameplayProfile,stellarCommand,confirmStellar,maxFeeStroops} from "./stellar-gameplay.mjs";
+import {createChatBlocks} from "../village/chat-blocks.mjs";
+import {selectedChatMessage} from "../village/chat-selection.mjs";
+import {createStellarPresence} from "./stellar-presence.mjs";
+
+export const stellarVillage="./village.html?realm=v013&network=stellar";
+export const stellarAccount="./?network=stellar#account-setup";
+export const stellarRetry="./?network=stellar&entry=retry#account-setup";
+const hint="growhaven:stellar:connected";
+export function rememberStellarAccount(account){
+ try{if(account)sessionStorage.setItem(hint,account);else sessionStorage.removeItem(hint);}catch{/* optional resume */}
+}
+export async function resumeStellarAccount(wallet){
+ const expected=sessionStorage.getItem(hint);
+ if(!expected)throw Error("Connect your wallet");
+ return wallet.resume(expected);
+}
+
+export function villageProfile(account,player){
+ if(!player||typeof player.username!=="string"||!Array.isArray(player.role)||!Array.isArray(player.starter))throw Error("Create your character first");
+ const role=player.role[0]==="Selected"?player.role[1]?.[0]:null;
+ const claimed=player.starter[0]==="Claimed"&&["Farmer","Rancher","Chef","Craftsman"].includes(role);
+ return {account,character:{owner:account,username:player.username,gender:player.gender?.[0]==="Female"?"female":"male"},
+  propertyId:player.property_nft,...gameplayProfile(player,role,claimed),
+  starter:claimed?{state:"CLAIMED",role}:null};
+}
+
+// Use the existing village session. Never send an Onyx command to Soroban.
+export function stellarVillageAdapter(load=async()=>{
+ const {createStellarBrowserWallet}=await import("../assets/stellar-wallet.mjs");
+ return createStellarBrowserWallet();
+},confirm=confirmStellar){
+ let wallet,current,player;
+ async function read({account},before){
+  current=null;
+  if(wallet.account()!==account||wallet.pending())throw Error("Check your wallet");
+  const response=await wallet.read("player",[account],{withLedger:true});
+  const height=response?.ledger;
+  player=height?response.value:response;
+  if(wallet.account()!==account)throw Error("Wallet account changed");
+  current=villageProfile(account,player);
+  if(height)current.height=height;
+  if(typeof wallet.marketPage==="function"&&globalThis.location?.pathname.endsWith("/village.html")&&!new URLSearchParams(location.search).has("estate")){
+   try{
+    const orders=await wallet.marketPage("order",before);
+    current.orders=orders.records.map(o=>({...o,seller:o.seller?.[1]??null,status:o.status[0].toUpperCase(),deadline:Number(o.deadline)}));
+    current.nextOrder=orders.next;
+   }catch{current.orderError="Requests unavailable";}
+   try{
+    const page=await wallet.marketPage("barter");
+    current.barters={rows:page.records.map(b=>({...b,giveQty:b.give_qty,wantQty:b.want_qty,status:b.status[0].toUpperCase(),deadline:Number(b.deadline)}))};
+   }catch{current.barterError="Barters unavailable";}
+  }
+  if(current.estateServices){
+   try{
+    const seats=await wallet.read("cafe_seats",[account]);
+    if(Number.isInteger(seats)&&seats>=0&&seats<=12)current.estateServices.queue.capacity=seats;
+   }catch{/* Queue stays locked without verified capacity. */}
+  }
+  if(wallet.account()!==account||wallet.pending()){current=null;throw Error("Check your wallet");}
+  return current;
+ }
+ const recovery=()=>{
+  const pending=wallet?.pending();
+  return pending?{...pending,state:"hash"}:null;
+ };
+ async function resume(){
+  if(!sessionStorage.getItem(hint))throw Error("Connect your wallet");
+  wallet??=await load();
+  const account=await resumeStellarAccount(wallet);
+  if(wallet.pending())throw Error("Check your pending transaction first");
+  return {account,realm:"stellar",chainId:"stellar-testnet"};
+ }
+ const unavailable=async()=>{throw Error("Open your wallet from the main menu to continue.");};
+ return {
+  presence:options=>stellarVillagePresence(options,()=>wallet),
+  reader:{async village(){
+   const {readPublicOrders}=await import("../assets/stellar-wallet.mjs");
+   const page=await readPublicOrders();
+   return {height:page.ledger,orderCount:page.records.length,orders:page.records.map(record=>({
+    ...record,deadline:Number(record.deadline),status:record.status[0]
+   }))};
+  }},
+  wallet:{resume,connect:async()=>{location.assign(stellarAccount);return unavailable();},
+   recovery,read,profile:read,stellarSession:()=>wallet?.stellarSession?.()??null,
+   async submit({account},command){
+    if(!current||current.account!==account||wallet.account()!==account||recovery())throw Error("Refresh your wallet first");
+    const [operation,args,label]=await stellarCommand(wallet,current,player,command);
+    const reviewed=await reviewStellarAction(wallet,player,label??command.action+" "+args.join(" "),operation,args);
+    const result=await wallet.submit(operation,reviewed.args,{maxFeeStroops,confirm:fee=>confirm(reviewed.label,fee)});
+    return {...result,state:"hash"};
+   },
+   async receipt({account},hash){
+    if(wallet.account()!==account||recovery()?.hash!==hash)throw Error("Check the pending request");
+    const result=await wallet.receipt();
+    return {...result,height:result.ledger,status:result.status==="SUCCESS"?"confirmed":result.status==="pending"?"pending":"failed"};
+   }}
+ };
+}
+
+function stellarVillagePresence({onVisitors,onStatus},getWallet){
+ const blocks=createChatBlocks("stellar");
+ let latest=[],verified=false;
+ const publish=()=>onVisitors(latest.map(v=>blocks.blocked(v)?{...v,chat:undefined,chatBlocked:true}:v));
+ const room=createStellarPresence({
+  role:"Village",onStatus,
+  onChatState:state=>{verified=state.verified;},
+  onVisitors:list=>{latest=list.map(v=>({...v,x:v.x*31/19}));publish();}
+ });
+ return {...room,
+  tick:(x,z,now)=>room.tick({x:x*19/11,z:z*31/11},now),
+  chatPeers:()=>latest.filter(v=>v.chat&&!blocks.blocked(v)),
+  blockChat(id,key){
+   const peer=selectedChatMessage(latest,key);
+   if(!peer||peer.id!==id||!blocks.block(peer))return false;
+   publish();return true;
+  },
+  clearChatBlocks(){blocks.clear();publish();},
+  reportChat(key,reason){
+   const peer=selectedChatMessage(latest,key);
+   if(!peer)throw Error("Message expired");
+   return room.report(peer.id,peer.chat[0],reason);
+  },
+  needsVerification:()=>!verified,
+  async verify(){
+   const wallet=getWallet();
+   if(!wallet?.account()||wallet.pending())throw Error("Connect your wallet first");
+   await room.verifyChat(wallet.account(),fields=>wallet.signChat(fields));
+  }
+ };
+}

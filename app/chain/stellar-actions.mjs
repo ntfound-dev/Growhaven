@@ -97,8 +97,7 @@ export const groups=[
  ]),
  group('warehouse','Warehouse',null,[row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),row('repair_equipment','Repair owned equipment',id('Tool NFT ID'))])
 ];
-export const publicFacilityIds=Object.freeze(['market','orders','assets','quests']);
-export const groupsFor=(role,area='estate')=>groups.filter(g=>(!g.roles||g.roles.includes(role))&&(area!=='village'||publicFacilityIds.includes(g.id))).map(g=>{
+export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).map(g=>{
  if(g.id==='home'&&!['Chef','Craftsman'].includes(role))return {...g,rows:g.rows.filter(r=>r.operation!=='expand_facility')};
  if(g.id==='equipment')return {...g,rows:g.rows.filter(r=>r.operation!=='install_workshop'||['Chef','Rancher'].includes(role)).map(r=>r.operation==='install_workshop'?{...r,fields:[choose('Fixture',role==='Chef'?'cafeTable':'henTrough cowTrough'),r.fields[1]]}:r)};
  return g;

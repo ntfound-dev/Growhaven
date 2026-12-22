@@ -43,6 +43,10 @@ const server={getNetwork:async()=>({passphrase:STELLAR_TESTNET.networkPassphrase
 // Inject the same non-blocking lock manager into independent tab transports.
 const held=new Set(),locks={async request(key,options,fn){assert.equal(options.ifAvailable,true);if(held.has(key))return fn(null);held.add(key);try{return await fn({name:key});}finally{held.delete(key);}}};
 const transport=createStellarTransport({sdk,wallet,storage,server,locks});
+await assert.rejects(transport.resume(sdk.Keypair.random().publicKey()),/account changed/);
+assert.equal(transport.account(),null);
+assert.equal(await transport.resume(actor),actor);
+transport.disconnect();
 assert.equal(await transport.connect(),actor);
 const other=createStellarTransport({sdk,wallet,storage,server,locks});await other.connect();
 let entered,release;const enteredPromise=new Promise(r=>entered=r),approve=new Promise(r=>release=r);

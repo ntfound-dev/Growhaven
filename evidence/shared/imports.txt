@@ -1,0 +1,2 @@
+Frontend import graph: 300 modules; no cycles.
+Checked 388 JavaScript modules and frontend references.

@@ -1,0 +1,7 @@
+PASS Farmer PlantLandCrop -> crop_action SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Rancher WaterLivestock -> animal_action SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Chef StartRecipe -> start_job SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Craftsman StartCraft -> start_job SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Chef SetCafeOpen -> cafe_open SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Craftsman UpgradeFacility -> expand_facility SDK encoding, approval, pending, confirmation, refresh (simulated)
+PASS Farmer Recover -> recover SDK encoding, approval, pending, confirmation, refresh (simulated)

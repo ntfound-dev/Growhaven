@@ -1,0 +1,5 @@
+LIVE order {"highestId":2,"ledger":6382506,"records":0,"missing":0,"next":null}
+LIVE nft {"highestId":36,"ledger":6382506,"records":0,"missing":12,"next":25}
+LIVE nft older page {"ledger":6382506,"records":0,"missing":12}
+LIVE barter {"highestId":1,"ledger":6382506,"records":0,"missing":0,"next":null}
+PASS read-only Testnet market storage verification (missing entries not inferred)

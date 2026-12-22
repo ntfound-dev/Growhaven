@@ -1,0 +1,10 @@
+PASS explicit testnet activation, RPC error isolation and confirmed registration readiness
+PASS 1280 Farmer onboarding, starter and shared scene
+PASS 1280 Rancher onboarding, starter and shared scene
+PASS 1280 Chef onboarding, starter and shared scene
+PASS 1280 Craftsman onboarding, starter and shared scene
+PASS delayed character confirmation and stale profile recover without reload
+PASS 390 Farmer onboarding, starter and shared scene
+PASS 390 Rancher onboarding, starter and shared scene
+PASS 390 Chef onboarding, starter and shared scene
+PASS 390 Craftsman onboarding, starter and shared scene

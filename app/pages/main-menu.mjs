@@ -1,3 +1,4 @@
+import {stellarVillage} from "../chain/stellar-village.mjs";
 import {mountMenuLanguage} from "../ui/menu-language.mjs";
 import {releaseVersion,releaseVillage} from "../chain/release-route.mjs";
 const $=id=>document.getElementById(id),menu=$("main-menu"),shell=document.querySelector(".shell"),params=new URLSearchParams(location.search),version=releaseVersion(params.get("release")??(params.get("ref")?"v013":null));
@@ -26,7 +27,7 @@ if(networkPicker){
   option.addEventListener("click",event=>{if(selected){event.preventDefault();networkPicker.close();}});
  }
  if(stellarSelected){
-  $("menu-village").href="./?network=stellar&entry=village#account-setup";
+  $("menu-village").href=stellarVillage;
   $("menu-release").textContent="Testnet";
   homeNetworkLinks();
  }

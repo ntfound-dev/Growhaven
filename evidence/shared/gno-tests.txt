@@ -1,0 +1,17 @@
+✔ tools/tests/frontend/chain/growhaven-world-wallet.test.mjs (403.17943ms)
+✔ tools/tests/frontend/frontend-modules.test.mjs (417.993236ms)
+✔ tools/tests/frontend/growhaven-auto-sign-ui.test.mjs (58.191735ms)
+✔ tools/tests/frontend/growhaven-v013-routes.test.mjs (53.974162ms)
+✔ tools/tests/frontend/growhaven-world-farm.test.mjs (81.129543ms)
+✔ tools/tests/frontend/market/growhaven-village-trade.test.mjs (110.142435ms)
+✔ tools/tests/frontend/player/profession-entry-route.test.mjs (50.433723ms)
+✔ tools/tests/frontend/village/profession-gate.test.mjs (52.622824ms)
+✔ tools/tests/frontend/village/village-character-identity.test.mjs (74.178939ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1319.783783

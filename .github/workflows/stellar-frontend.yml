@@ -28,13 +28,18 @@ on:
       - 'app/styles/hud-disclosure.css'
       - 'app/styles/stellar-shared-account.css'
       - 'app/chain/stellar-*.mjs'
-      - 'app/world/stellar-estate.mjs'
-      - 'app/world/stellar-cottage.mjs'
-      - 'app/player/stellar-work-motion.mjs'
-      - 'app/world/stellar-facility-models.mjs'
+      - 'app/pages/village.mjs'
+      - 'app/pages/village-entry.mjs'
+      - 'app/pages/play-entry.mjs'
+      - 'app/pages/main-menu.mjs'
+      - 'app/village/village-trade.mjs'
+      - 'app/chain/world-farm.mjs'
+      - 'app/chain/world-wallet.mjs'
+      - 'app/chain/village-session.mjs'
       - 'app/ui/stellar-*.mjs'
       - 'tools/tests/wallet/stellar-action-catalog.mjs'
       - 'tools/tests/wallet/stellar-estate-view.mjs'
+      - 'tools/tests/wallet/shared-actions.mjs'
       - 'app/styles/stellar-entry.css'
       - 'packages/wallet/stellar/**'
       - '!packages/wallet/stellar/**/*.md'
@@ -65,6 +70,7 @@ jobs:
       - run: npm run lint
       - run: node tools/tests/wallet/stellar-action-catalog.mjs
       - run: node tools/tests/wallet/stellar-estate-view.mjs
+      - run: node tools/tests/wallet/shared-actions.mjs
       - run: npm run build -- --stellar
       - run: bash tools/script/frontend/install-chromium.sh
       - run: node tools/tests/wallet/stellar-frontend.mjs

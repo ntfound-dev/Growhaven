@@ -1,0 +1,2 @@
+stellar-Farmer-390 {"url":"/app/play.html?workspace=starter&network=stellar&mode=world-v013","text":"MOVE","canvas":1,"modules":["/app/pages/game.mjs"]}
+stellar-Chef-390 {"url":"/app/village.html?estate=chef&network=stellar&realm=v013","text":"Chef\nTown square\nNavigation","canvas":4,"modules":["/app/pages/village.mjs"]}

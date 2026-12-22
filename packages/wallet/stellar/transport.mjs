@@ -57,6 +57,13 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
     return sim;
   }
   return Object.freeze({
+    // A tab-local hint never substitutes for a fresh provider and RPC check.
+    resume:expected=>run(async()=>{
+      account=null;
+      const address=await identity();
+      if(address!==expected)fail('Wallet account changed');
+      pending(address);account=address;return address;
+    }),
     connect:()=>run(async()=>{
       account=null;
       const access=await wallet.requestAccess();
@@ -68,11 +75,12 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
     disconnect:()=>{if(busy)fail('Wallet request in progress');account=null;},
     account:()=>account,
     pending:()=>account?pending(account):null,
-    read:(operation,args=[])=>run(async()=>{
+    read:(operation,args=[],options={})=>run(async()=>{
       const a=account;await check(a);
       const sim=await simulate(await build(a,encodeRead(sdk,operation,args)));
       await check(a);
-      return normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
+      const value=normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
+      return options.withLedger===true?{value,ledger:positiveInteger(sim.latestLedger)}:value;
     }),
     marketPage:(kind,before=null)=>run(async()=>{const a=account;await check(a);const result=await readMarketPage(sdk,rpc,kind,before);await check(a);return result;}),
     // Read-only bounded discovery. Event IDs are hints; current records are

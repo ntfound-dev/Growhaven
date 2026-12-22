@@ -87,24 +87,15 @@ async function buildStellar(){
  const page=resolve(output,"app/stellar.html"),stellar=await readFile(page,"utf8");
  // Keep the game-specific panels and confirmation dialog inert until the Stellar
  // adapter is selected. The landing, account and character markup come from index.html.
- const start=stellar.indexOf('<section class="stellar-paper"'),end=stellar.indexOf('\n<footer>',start);
- const confirm=stellar.match(/<dialog id="stellar-confirm"[\s\S]*?<\/dialog>/)?.[0];
- if(start<0||end<0||!confirm)throw Error("Stellar account integration points missing");
- // The canonical Gno play page owns the resource cells, location plaque and
- // analog markup. Stellar supplies only data and action handlers.
- const play=await readFile(resolve(root,"app/play.html"),"utf8");
- const brandStart=play.indexOf('<div class="brand">'),statsStart=play.indexOf('<div class="stats"',brandStart),headerEnd=play.indexOf('</header>',statsStart);
- const pad=play.match(/<div id="pad"[^>]*>[\s\S]*?<\/div>/)?.[0];
- if(brandStart<0||statsStart<0||headerEnd<0||!pad)throw Error("Shared gameplay HUD integration points missing");
- const brand=play.slice(brandStart,statsStart).replace('<div class="brand">','<div class="brand" id="stellar-location-readout">').replace('id="location"','id="stellar-location"');
- const stats=play.slice(statsStart,headerEnd).replace('<div class="stats"','<div class="stats" id="estate-resource-hud" data-estate-hud').replaceAll('id="coins"','data-resource="coin"').replaceAll('id="seeds"','data-resource="secondary"').replaceAll('id="harvest"','data-resource="tertiary"');
- const original=stellar.slice(start,end);
- const shared=original.replace('<!-- shared-world-location -->',brand)
- .replace('<div id="stellar-hud-tools"',stats+'<div id="stellar-hud-tools"')
- .replace('<!-- shared-world-analog -->',pad.replace('<div id="pad"','<div id="pad" data-stick'))
- .replace('<div class="game-hud-row stellar-game-hud">','<div class="game-hud-row stellar-game-hud shared-game-hud">');
- if(shared===original||!shared.includes('id="stellar-location-readout"')||!shared.includes('id="pad" data-stick')||shared.includes('<!-- shared-world-'))throw Error("Shared world HUD mount missing");
- const extras='<template id="stellar-account-extras">'+shared+confirm+'</template>';
+ const original=stellar.match(/<template id="stellar-account-extras">([\s\S]*?)<\/template>/)?.[1];
+ if(!original?.includes('id="stellar-confirm"'))throw Error("Stellar account integration points missing");
+ const extras='<template id="stellar-account-extras">'+original+'</template>';
+ const confirm=original.match(/<dialog id="stellar-confirm"[\s\S]*?<\/dialog>/)[0];
+ for(const file of ["play","village"]){
+  const target=resolve(output,"app/"+file+".html");
+  const scene=await readFile(target,"utf8");
+  await writeFile(target,scene.replace("</body>",'<template id="stellar-approval">'+confirm+'</template></body>'));
+ }
  await writeFile(index,html.replace(label,selector).replace('</body>',dialog+extras+'</body>').replace('<body class="menu-active"','<body data-stellar-enabled="true" class="menu-active"'));
  // Retain the public bookmark without retaining a second public account page.
  await writeFile(page,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Growhaven</title><meta http-equiv="refresh" content="0;url=./?network=stellar#account-setup"></head><body><a href="./?network=stellar#account-setup">Open Growhaven</a></body></html>');

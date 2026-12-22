@@ -1,0 +1,16 @@
+stellar-Farmer-1280 {"url":"/app/play.html?workspace=starter&network=stellar&mode=world-v013","text":"MOVE\nWASD to move · E interact · Drag to rotate","canvas":1,"modules":["/app/pages/game.mjs"]}
+gno-Farmer-1280 {"url":"/app/play.html?workspace=starter&mode=world-v013","text":"MOVE\nWASD to move · E interact · Drag to rotate","canvas":1,"modules":["/app/pages/game.mjs"]}
+stellar-Rancher-1280 {"url":"/app/play.html?workspace=rancher&network=stellar&mode=world-v013","text":"MOVE\nWASD to move · E interact · Drag to rotate","canvas":1,"modules":["/app/pages/game.mjs"]}
+gno-Rancher-1280 {"url":"/app/play.html?workspace=rancher&mode=world-v013","text":"Farm updated.\nMOVE\nWASD to move · E interact · Drag to rotate","canvas":1,"modules":["/app/pages/game.mjs"]}
+stellar-Chef-1280 {"url":"/app/village.html?estate=chef&network=stellar&realm=v013","text":"Chef\nTown square\nNavigation\n\nW A S D / arrows · E to interact","canvas":4,"modules":["/app/pages/village.mjs"]}
+gno-Chef-1280 {"url":"/app/village.html?estate=chef&realm=v013","text":"Chef\nTown square\nNavigation\n\nW A S D / arrows · E to interact","canvas":4,"modules":["/app/pages/village.mjs"]}
+stellar-Craftsman-1280 {"url":"/app/village.html?estate=craftsman&network=stellar&realm=v013","text":"Craftsman\nTown square\nNavigation\n\nW A S D / arrows · E to interact","canvas":4,"modules":["/app/pages/village.mjs"]}
+gno-Craftsman-1280 {"url":"/app/village.html?estate=craftsman&realm=v013","text":"Craftsman\nTown square\nNavigation\n\nW A S D / arrows · E to interact","canvas":4,"modules":["/app/pages/village.mjs"]}
+stellar-Farmer-390 {"url":"/app/play.html?workspace=starter&network=stellar&mode=world-v013","text":"MOVE","canvas":1,"modules":["/app/pages/game.mjs"]}
+gno-Farmer-390 {"url":"/app/play.html?workspace=starter&mode=world-v013","text":"MOVE","canvas":1,"modules":["/app/pages/game.mjs"]}
+stellar-Rancher-390 {"url":"/app/play.html?workspace=rancher&network=stellar&mode=world-v013","text":"MOVE","canvas":1,"modules":["/app/pages/game.mjs"]}
+gno-Rancher-390 {"url":"/app/play.html?workspace=rancher&mode=world-v013","text":"Farm updated.\nMOVE","canvas":1,"modules":["/app/pages/game.mjs"]}
+stellar-Chef-390 {"url":"/app/village.html?estate=chef&network=stellar&realm=v013","text":"Chef\nTown square\nNavigation","canvas":4,"modules":["/app/pages/village.mjs"]}
+gno-Chef-390 {"url":"/app/village.html?estate=chef&realm=v013","text":"Chef\nTown square\nNavigation","canvas":4,"modules":["/app/pages/village.mjs"]}
+stellar-Craftsman-390 {"url":"/app/village.html?estate=craftsman&network=stellar&realm=v013","text":"Craftsman\nTown square\nNavigation","canvas":4,"modules":["/app/pages/village.mjs"]}
+gno-Craftsman-390 {"url":"/app/village.html?estate=craftsman&realm=v013","text":"Craftsman\nTown square\nNavigation","canvas":4,"modules":["/app/pages/village.mjs"]}

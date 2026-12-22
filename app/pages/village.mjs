@@ -1,3 +1,5 @@
+import {stellarHome} from "../chain/stellar-gameplay.mjs";
+import {stellarVillage,stellarAccount,stellarVillageAdapter} from "../chain/stellar-village.mjs";
 import {localRealtimeRequested,createLocalRealtimeTransport} from "../village/local-realtime-transport.mjs";
 import {createChatBubble} from "../village/chat-bubble.mjs";
 import {mountLocalChat} from "../village/local-chat.mjs";
@@ -70,6 +72,12 @@ import {mountLivestockPresentation} from "../professions/rancher/livestock-ui.mj
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "../village/village-paving.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "../world/environment.mjs";
 const params=new URLSearchParams(location.search);
+const stellar=params.get("network")==="stellar"?stellarVillageAdapter():null;
+if(stellar){
+ params.set("realm","v013");
+ document.body.dataset.network="stellar";
+ for(const link of document.querySelectorAll('a[href="./"]'))link.href="./?network=stellar";
+}
 if(!params.has("realm")){params.set("realm",defaultRelease);history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
 const v015=params.get("realm")==="v015",v013=params.get("realm")==="v013"||v015,v012=params.get("realm")==="v012"||v013,full=params.get("realm")==="full"||v012,release=v015?"v015":v013?"v013":"v012";
 // Fail before constructing any reader, wallet, or legacy fallback.
@@ -83,8 +91,8 @@ if(v015&&!candidateSceneReady()){
 let realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
 if(v015)realm=WORLD_V015_REALM;else if(v013)realm=WORLD_V013_REALM;
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
-const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
-if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");if(v013)el("return-farm").href=releaseFarm(release,"starter");document.querySelector(".village-header small").textContent=v015?"V0.1.5 · Testnet":v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?releaseHome(release):"./world-play.html?realm=full";}
+const el=id=>document.getElementById(id),reader=stellar?stellar.reader:full?createWorldReader(createRpc(),realm):createWorldReader();
+if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");if(v013)el("return-farm").href=releaseFarm(release,"starter");document.querySelector(".village-header small").textContent=v015?"V0.1.5 · Testnet":v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=stellar?stellarAccount:v012?releaseHome(release):"./world-play.html?realm=full";}
 if(!full)document.querySelector(".village-header small").textContent="Legacy world";
 document.body.dataset.worldVersion=v012?"v012":full?"full":"legacy";if(v013)document.body.dataset.worldVersion=release;
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",guideRevision=0,ownGateGuide=false,activeCafeZone="food",cafeFocus=null,cafeMode=null,activateCafe=()=>false,animateConfirmed=()=>{};
@@ -95,9 +103,9 @@ if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
 let adventureTutorial=null;
 let syncSceneCosmetics=()=>{},productionPoints=[],startupIdentitySettled=!full,homeDoorFocus=null,toggleHomeDoor=()=>false;
-const villageWallet=()=>v015?createCandidateSceneAdapter():createWorldWallet({realm,gameplayFactory:async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});},wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})});
-const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atChefStation:()=>cafeMode?.kind==="sit"&&cafeMode.facility==="well"?cafeMode.id:cafeFocus?.facility==="well"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:(command,previousData)=>animateConfirmed(command,previousData),onTutorialConfirmed:(command,receipt,previousData)=>{const context=adventureTutorial?.context();if(context&&previousData?.account===trading.state().scope?.account)adventureTutorial.confirmed(command,receipt,context);},onCafeOffers:()=>openExchange("well"),onChange:()=>{syncSceneCosmetics();renderViews();syncProfessionGate();updateDock();hud.refresh();adventureTutorial?.sync();}});
-const exchange=v012?mountGrowExchange({realm,...(v015?{verifiedActor:verifiedV015Release?.marketActor??null,readiness:v015Readiness}:{}),worldState:()=>trading.state(),connectWorld:()=>trading.connect(),resumeWorld:()=>trading.resume(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
+const villageWallet=()=>stellar?stellar.wallet:v015?createCandidateSceneAdapter():createWorldWallet({realm,gameplayFactory:async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});},wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})});
+const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atChefStation:()=>cafeMode?.kind==="sit"&&cafeMode.facility==="well"?cafeMode.id:cafeFocus?.facility==="well"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),stellar?null:reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:(command,previousData)=>animateConfirmed(command,previousData),onTutorialConfirmed:(command,receipt,previousData)=>{const context=adventureTutorial?.context();if(context&&previousData?.account===trading.state().scope?.account)adventureTutorial.confirmed(command,receipt,context);},onCafeOffers:()=>openExchange("well"),onChange:()=>{syncSceneCosmetics();renderViews();syncProfessionGate();updateDock();hud.refresh();adventureTutorial?.sync();}});
+const exchange=v012&&!stellar?mountGrowExchange({realm,...(v015?{verifiedActor:verifiedV015Release?.marketActor??null,readiness:v015Readiness}:{}),worldState:()=>trading.state(),connectWorld:()=>trading.connect(),resumeWorld:()=>trading.resume(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
 function openCivicExchange(){if(!v012||selected?.id!=="ranks"||near!=="ranks"||el("station-panel").hidden||exchange?.isInline())return;exchange?.open("ranks",{host:el("civic-exchange")});}
 function openExchange(id){const state=trading.state();if(!exchange||state.busy||state.pending){if(state.pending)el("village-wallet-hud").click();return;}if(near!==id){el("guide-start").click();return;}exchange.open(id);}
 const hud=mountVillageHUD({full,v012,release,estate,trading,openTutorial:()=>adventureTutorial?.open()===true,openDirectory:()=>{choose(null);setPanel(true);},openMap:showMap,showFeed:()=>el("open-feed").click(),guideToExit:()=>guideHome(),guideToReferral:()=>startGuide(STATIONS.find(s=>s.id==="quests")),openVisits:()=>{choose(null);setPanel(true);const visits=el("estate-visit-directory");if(!visits.hidden)visits.open=true;}});
@@ -191,7 +199,10 @@ function startGuide(destination,home=false){if(!destination)return;if(exchange?.
 el("guide-start").onclick=()=>startGuide(selected);
 el("guide-cancel").onclick=clearGuide;
 function allowTravel(e){if(exchange?.isInline()&&!exchange.close()){e.preventDefault();return;}if((estate||v012)&&near!=="farm"){e.preventDefault();startGuide(STATIONS.find(s=>s.id==="farm"));return;}const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();return;}if(v015&&!estate){e.preventDefault();const destination=professionEntryV015(s.data?.profession);if(destination)location.assign(destination);else if(!s.scope)void trading.connect();}}
-function currentHomeGate(){return professionGate(trading.state(),release,{estate:!!estate,realm});}
+function currentHomeGate(){
+ const gate=professionGate(trading.state(),release,{estate:!!estate,realm:stellar?"stellar":realm});
+ return stellar?{...gate,href:estate?stellarVillage:stellarHome(trading.state().data)??stellarAccount}:gate;
+}
 function syncProfessionGate(){
  if(!v013)return;
  const home=currentHomeGate(),link=el("return-farm");
@@ -207,7 +218,7 @@ el("return-farm").addEventListener("click",e=>{
  if(exchange?.isInline()&&!exchange.close())return;
  if(state.busy||state.pending){if(state.pending)el("village-wallet-hud").click();return;}
  if(near!==home.id){guideHome();return;}
- location.assign(home.href+(params.get("session")==="1"?"&session=1":""));
+ location.assign(home.href+(!stellar&&params.get("session")==="1"?"&session=1":""));
 });
 
 el("station-action").addEventListener("click",allowTravel);
@@ -222,10 +233,10 @@ function openNearby(){
  if(homeDoorFocus&&!cafeMode){toggleHomeDoor();updateDock();return;}
  if(v012&&near==="ranks"&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="ranks"));setPanel(true);return;}
  if(trading.state().busy||trading.state().pending){choose(STATIONS.find(s=>s.id===near)??null);setPanel(true);return;}
- if(estate&&near==="farm"){location.assign(releaseVillage(release));return;}
- if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
- if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
- if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
+ if(estate&&near==="farm"){location.assign(stellar?stellarVillage:releaseVillage(release));return;}
+ if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if((v015||stellar)&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(stellar?currentHomeGate().href:estateURL(target,release));return;}
+ if(near==="ranch"&&(stellar?trading.state().data?.inventory?.role!=="Rancher":v015&&trading.state().data?.profession?.role!=="Rancher")){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
+ if(near==="ranch"){location.assign(stellar?currentHomeGate().href:(v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
  if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setChefStation(point.id);else trading.setWorkshopStation(point.id);setPanel(true);render();return;}
  if(full&&v012&&estate?.role==="Chef"&&!cafeMode&&cafeFocus?.facility==="well"&&cafeFocus.kind!=="sit"){
   const point=cafeFocus;choose(STATIONS.find(s=>s.id==="well"));trading.setChefStation(point.id);setPanel(true);render();return;
@@ -255,7 +266,7 @@ function choose(s){if(s?.id!==selected?.id&&exchange?.isInline()&&!exchange.clos
 function render(){
  const s=selected,workstationTitle=full&&estate?.role==="Chef"&&s?.id==="well"?trading.chefStationTitle():full&&v012&&estate?.role==="Craftsman"&&s?.id==="workshop"?trading.workshopStationTitle():null;el("station-title").textContent=workstationTitle??(full&&s?.id==="market"?"Village Market":s?.name??"Navigation");el("station-detail").textContent=workstationTitle?"":s?descriptions[s.id]:"Choose a destination and follow the map.";
  directory.select(s?.id);estateVisits.sync(!estate&&!s);
- const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
+ const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=stellar?stellarAccount:v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=stellar?stellarVillage:releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(v012&&s?.id==="ranks"){if(!exchange?.isInline())card("GROW exchange",near==="ranks"?trading.state().pending?"Resolve your pending wallet request before trading.":"Opening the exchange…":"Visit Civic Hall to trade goods or convert Coin to GROW.");return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy,height:data?.height??0});return;}
@@ -265,13 +276,14 @@ function render(){
   card(data.orderCount+" player orders",data.orders.length?"Latest "+data.orders.length+" recorded requests.":"No player orders yet. Open My actions to create a request.");
   for(const o of data.orders)card("#"+o.id+" · "+o.quantity+" "+o.item,o.status+" · "+o.reward+" Coin · "+new Date(o.deadline*1000).toLocaleString());
  }else{
+  if(!data.assets){card("Livestock","Visit your home to check your animals.");return;}
   card(data.assetCount+(full?" registered animals":" registered hens"),data.assets.length?"Meet the village’s animals.":"No animals here yet.");
   for(const x of data.assets)card((x.kind==="cow"?"Cow #":"Hen #")+x.id,(x.owner===trading.state().scope?.account?"Yours":"Player "+x.owner.slice(-6))+" · "+(x.ready===0?"Needs feed":x.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing"));
  }
 }
 async function refresh(){
  if(busy)return;busy=true;el("sync").disabled=true;readError="";render();el("network").textContent="Refreshing village…";
- try{data=await reader.village();el("network").textContent=data.farms+(data.farms===1?" farm":" farms")+" · "+data.orderCount+" requests";el("network").title="Onyx block "+data.height;}
+ try{data=await reader.village();el("network").textContent=stellar?data.orderCount+" requests":data.farms+(data.farms===1?" farm":" farms")+" · "+data.orderCount+" requests";el("network").title=stellar?"":"Onyx block "+data.height;}
  catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
  finally{busy=false;el("sync").disabled=false;questBoards?.update(data?.leaderboards??null,!!readError);render();renderViews();}
 }
@@ -769,7 +781,7 @@ async function startScene(){
  const visitors=new Map();let chatMuted=false,verifiedChat=false;
  const localRealtime=v013&&!estate&&localRealtimeRequested(location.href)?createLocalRealtimeTransport():null;
  const localBubble=createChatBubble(T,avatar);
- const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onIdentity:v013&&!localRealtime?value=>{verifiedChat=value;}:null,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
+ const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onIdentity:v013&&!stellar&&!localRealtime?value=>{verifiedChat=value;}:null,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
   for(const [id,v] of visitors)if(!ids.has(id)){v.chat?.clear();v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry&&!o.geometry.userData.sharedPrimitive)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
@@ -793,7 +805,7 @@ async function startScene(){
    }
   }
  }
- const presence=createPresence({world:v012?release:"legacy",transport:localRealtime,identityWallet:()=>verifiedChat?(trading.state().scope?.account??""):null,onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
+ const presence=(stellar?stellar.presence:createPresence)({world:v012?release:"legacy",transport:localRealtime,identityWallet:()=>verifiedChat?(trading.state().scope?.account??""):null,onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
  if(!estatePresence){el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};}else{
  const card=document.querySelector(".presence-card");card.hidden=false;
  card.querySelector("h3").textContent="Estate visitors";

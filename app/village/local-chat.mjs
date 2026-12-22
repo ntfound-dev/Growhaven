@@ -41,7 +41,20 @@ export function mountLocalChat(host,{client,onMute=()=>{},onIdentity=null}){
  };
  let muted=false;
  mute.onclick=()=>{muted=!muted;mute.textContent=muted?"Unmute chat":"Mute chat";mute.setAttribute("aria-pressed",String(muted));onMute(muted);};
- form.addEventListener("submit",e=>{e.preventDefault();if(client()?.say(input.value)){input.value="";status.textContent="Queued for local chat";}else status.textContent="Join the room or wait for the previous message.";});
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const room=client();
+  if(room?.needsVerification?.()){
+   send.disabled=true;
+   try{await room.verify();status.textContent="Verified. Send your message when ready.";}
+   catch{status.textContent="Connect your wallet and verify chat to speak.";}
+   finally{send.disabled=false;sync();}
+   return;
+  }
+  if(room?.say(input.value)){input.value="";status.textContent="Queued for local chat";}else status.textContent="Join the room or wait for the previous message.";});
  form.addEventListener("keydown",e=>{e.stopPropagation();});
- return {sync(){form.hidden=!client()?.active();if(form.hidden){selected="";safety.open=false;}if(safety.open)refreshSafety();},destroy(){form.remove();}};
+ function sync(){
+  if(client()?.needsVerification)send.textContent=client().needsVerification()?"Verify chat":"Say";
+  form.hidden=!client()?.active();if(form.hidden){selected="";safety.open=false;}if(safety.open)refreshSafety();}
+ return {sync,destroy(){form.remove();}};
 }

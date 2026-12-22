@@ -42,12 +42,12 @@ export function createFarmerRackReader({rpc=createRpc(),parse}){
  let key="",generation=0;
  function reset(){key="";generation++;}
  async function read(profile,scope,render){
-  if(!isStarterWorldRealm(scope?.realm)||!singleStarterPlot(profile)){reset();render([]);return;}
+  if((scope?.realm!=="stellar"&&!isStarterWorldRealm(scope?.realm))||!singleStarterPlot(profile)){reset();render([]);return;}
   const next=JSON.stringify([scope.account,scope.realm,profile.height,profile.propertyId]);
   if(next===key)return;
   const previous=key;key=next;const ticket=++generation;
   if(!previous||(JSON.parse(previous)[0]!==scope.account||JSON.parse(previous)[1]!==scope.realm))render([]);
-  try{const tools=scope.realm===WORLD_V013_REALM?await readProfessionEquipment(rpc,scope,"Farmer"):parse(await rpc.queryRealm(scope.realm,"FarmEquipmentState",scope.account));if(ticket===generation)render(tools);}
+  try{const tools=scope.realm==="stellar"?profile.equipmentItems:scope.realm===WORLD_V013_REALM?await readProfessionEquipment(rpc,scope,"Farmer"):parse(await rpc.queryRealm(scope.realm,"FarmEquipmentState",scope.account));if(ticket===generation)render(tools);}
   catch{if(ticket===generation){key="";render(null);}}
  }
  return {read,reset};

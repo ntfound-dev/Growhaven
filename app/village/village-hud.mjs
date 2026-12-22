@@ -10,7 +10,7 @@ import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {createRpc,GROW_REALM} from "../chain/gno-rpc.mjs";
 import {parseGrowAmount,GROW_MAX} from "../chain/grow-contract.mjs";
 import {formatMicro} from "../chain/market-v012-reader.mjs";
-import {mountGameWardrobe} from "../player/game-wardrobe-v015.mjs";
+import {mountGameWardrobe,wardrobeControls} from "../player/game-wardrobe-v015.mjs";
 // Shared controls for Village and both profession estates. Presentation only.
 import {estateHudState,renderResourceMetrics} from "../world/profession-resources.mjs?rev=player-identity";
 import {releaseHome} from "../chain/release-route.mjs";
@@ -67,14 +67,18 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  function selectMenu(page){if(page==="guide"&&openTutorial()){if(menu.open)menu.close();return;}menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&guideRoot)renderProfessionTutorial(guideRoot,guideRole(),doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);
  for(const b of menu.querySelectorAll("[data-menu-back]"))b.onclick=()=>selectMenu("home");
- el("village-profile-link").href=releaseHome(release);
+ const stellar=doc.body.dataset.network==="stellar";
+ const accountHome=stellar?"./?network=stellar&entry=manage#account-setup":releaseHome(release);
+ el("village-profile-link").href=accountHome;
  function showGrow(value){el("village-menu-grow").textContent=value;el("adventure-wallet-grow").textContent=value;}
- async function refreshGrow(){const account=trading.state().scope?.account,request=++growRequest;growAccount=account??null;showGrow("—");if(!account)return;try{const raw=await createRpc().queryRealm(GROW_REALM,"BalanceOf",account);if(request===growRequest&&trading.state().scope?.account===account)showGrow(formatMicro(parseGrowAmount(raw,GROW_MAX)));}catch{/* Unavailable balance stays unknown. */}}
+ async function refreshGrow(){const account=trading.state().scope?.account,request=++growRequest;growAccount=account??null;showGrow("—");if(!account||stellar)return;try{const raw=await createRpc().queryRealm(GROW_REALM,"BalanceOf",account);if(request===growRequest&&trading.state().scope?.account===account)showGrow(formatMicro(parseGrowAmount(raw,GROW_MAX)));}catch{/* Unavailable balance stays unknown. */}}
  menu.addEventListener("close",()=>{growRequest++;});
- const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
+ const wardrobe=trading.wardrobe
+  ?mountGameWardrobe(el("game-wardrobe-v015"),wardrobeControls(trading.wardrobe,trading.submitAsset))
+  :mountGameWardrobe(el("game-wardrobe-v015"));
  menu.addEventListener("close",()=>wardrobe.destroy());
  root.hidden=!full;
- if(full)mountRpcStatus(menu.querySelector('[data-menu-page="wallet"]'),{onReconnect:()=>{const s=trading.state();if(s.busy||s.pending||!(s.scope||s.walletIdentity?.state==="connected"))return;if(s.scope)void trading.sync();else void trading.resume();}});
+ if(full&&!stellar)mountRpcStatus(menu.querySelector('[data-menu-page="wallet"]'),{onReconnect:()=>{const s=trading.state();if(s.busy||s.pending||!(s.scope||s.walletIdentity?.state==="connected"))return;if(s.scope)void trading.sync();else void trading.resume();}});
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
  const resourceCells=resources.querySelectorAll(".estate-resource");
@@ -122,7 +126,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  function setZoom(value){zoom=clampCameraZoom(value);zoomButton.setAttribute("aria-pressed",String(Math.abs(zoom-1)>.01));zoomButton.title="Zoom "+Math.round(zoom*100)+"%";}
  zoomButton.onclick=()=>setZoom(nextCameraZoom(zoom));
  el("village-menu-community-open").hidden=!!estate&&release!=="v015";
- el("village-menu-help").href=v012?releaseHome(release):"./world-play.html?realm=full";
+ el("village-menu-help").href=v012?accountHome:"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   if(guideButton)guideButton.hidden=!v012||(!estate&&!guideRole());

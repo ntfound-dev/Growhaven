@@ -12,7 +12,7 @@ const enums=Object.freeze({
 const READ_TYPES=Object.freeze({
   player:['Address'],username_available:['String'],owner_of:['u32'],asset:['u32'],
   nft_listing:['u32'],rank_position:['Address','Symbol','u64'],
-  npc_quote:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
+  npc_quote:['Symbol'],cafe_price_cap:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
   order:['u32'],barter:['u32'],coin_issued:[],coin_spent:[],coin_outstanding:[],
   paid_checkout_enabled:[],commerce_contract:[],rules_contract:[],ranking_contract:[],
   settlement_contract:[],conversion_enabled:[],conversion_state:[],stake_custody:[],stake_position:['Address'],pack_treasury:[],

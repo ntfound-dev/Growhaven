@@ -201,5 +201,5 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   enable.onclick=()=>void admin("enable");
   end.onclick=()=>void admin("end");
  }
- return {state,act,actCommand,render,refresh,reviewUnknown,refreshPendingView};
+ return {state,wardrobe:session.wardrobe,act,actCommand,render,refresh,reviewUnknown,refreshPendingView};
 }

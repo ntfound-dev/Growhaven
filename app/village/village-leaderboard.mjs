@@ -17,16 +17,28 @@ export const rankingCategories=Object.freeze([
 export function rankingRows(board,account){
  return (board?.rows??[]).map((row,index)=>({rank:index+1,points:row.points,name:row.owner===account?"You":row.name||"Player "+row.owner.slice(-6),self:row.owner===account}));
 }
-export function mountLeaderboard(root,{extended=false,separateReferral=false,realm,submit=()=>{},canSubmit=()=>false}={}){
- const doc=root.ownerDocument,options=rankingCategories.filter(c=>extended||c.available).map(c=>referralRealmSupported(realm)?{...c,available:true,...(c.id==="Weekly Earnings"?{detail:"Weekly operating cash flow (not profit)"}:{})}:c);
+export function mountLeaderboard(root,{services=null,extended=false,separateReferral=false,realm,submit=()=>{},canSubmit=()=>false}={}){
+ const doc=root.ownerDocument,options=rankingCategories.filter(c=>extended||c.available).map(c=>(services||referralRealmSupported(realm))?{...c,available:true,...(c.id==="Weekly Earnings"?{detail:"Weekly operating cash flow (not profit)"}:{})}:c);
+ let rankKey="",remote=null,rankError=false;
  let category=options[0].id,snapshot={},period="Weekly",referralView="rank",referralKey="",referral=null,rewards=null,referralError=false;
- function loadReferral(account,height){const key=account&&referralRealmSupported(realm)?account+":"+height:"";if(key===referralKey)return;referralKey=key;referral=null;rewards=null;referralError=false;if(!key)return;void Promise.all([readReferral(account,{realm}),readReferralRewards(account,undefined,realm)]).then(([r,w])=>{if(referralKey!==key)return;referral=r;rewards=w;render(snapshot);},()=>{if(referralKey!==key)return;referralError=true;render(snapshot);});}
+ function loadReferral(account,height){const key=account&&(services||referralRealmSupported(realm))?account+":"+height:"";if(key===referralKey)return;referralKey=key;referral=null;rewards=null;referralError=false;if(!key)return;void (services?Promise.resolve().then(async()=>[await services().referral(),null]):Promise.all([readReferral(account,{realm}),readReferralRewards(account,undefined,realm)])).then(([r,w])=>{if(referralKey!==key)return;referral=r;rewards=w;render(snapshot);},()=>{if(referralKey!==key)return;referralError=true;render(snapshot);});}
  const make=(tag,cls,copy)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(copy!==undefined)node.textContent=copy;return node;};
  function button(label,active,fn){const b=make("button","",label);b.type="button";b.setAttribute("aria-pressed",String(active));b.onclick=fn;return b;}
  function select(id){if(!options.some(c=>c.id===id))return;category=id;referralView="rank";render(snapshot);}
  function render({boards=null,account=null,error=false,loading=false,height=0}={}){
   const previousTabs=root.querySelector(".rank-tabs"),scrollLeft=previousTabs?.scrollLeft??0;
   snapshot={boards,account,error,loading,height};
+  if(services){
+   const name=category==="Referral"?(period==="Weekly"?"Weekly Referral":"All-time Referral"):category;
+   const key=account&&!(category==="Referral"&&referralView==="mine")?[account,height,name].join(":"):"";
+   if(rankKey!==key){
+    rankKey=key;remote=null;rankError=false;
+    if(key)void Promise.resolve().then(()=>services().ranking(name)).then(board=>{
+     if(rankKey===key){remote=board;render(snapshot);}
+    },()=>{if(rankKey===key){rankError=true;render(snapshot);}});
+   }
+   boards=remote?[remote]:null;loading=!!key&&!remote&&!rankError;error=rankError;
+  }
   if(category==="Referral"&&referralView==="mine")loadReferral(account,height);
   const def=options.find(c=>c.id===category),board=def.available?boards?.find(b=>b.category===category):null;
   const frame=make("section","rank-board"),head=make("div","rank-period");
@@ -51,15 +63,15 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false,rea
    table.append(body);return table;
   }
   if(category==="Referral"){
-   const model=getReferralView({account,period,view:referralView,realm,boards,referral,rewards,base:globalThis.location?new URL("./",globalThis.location.href).href:undefined});
+   const model=getReferralView({stellar:!!services,account,period,view:referralView,realm,boards,referral,rewards,base:globalThis.location?new URL("./",globalThis.location.href).href:undefined});
    if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"home"),make("strong","","Invitations coming soon"),make("p","","Invite friends when invitations open."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
    function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.dataset.referralControl=label==="Referral period"?"period":"view";row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
    frame.append(segment("Referral view",[["rank","Rankings"],["mine","My invitations"]],referralView,id=>referralView=id));
    frame.append(segment("Referral period",[["Weekly","Weekly"],["All time","All time"]],period,id=>period=id));
    if(referralView==="mine"){
     const section=make("div","rank-invitations");section.append(make("h3","","Your invite link"));
-    const stats=make("dl","rank-invite-stats");for(const [label,key] of (referralRealmSupported(realm)?[["Registered","registered"],["Qualified","qualified"]]:[["Registered","registered"],["Pending","pending"],["Qualified","qualified"]])){const cell=make("div");cell.append(make("dt","",label),make("dd","",String(model.invite[key]??"—")));stats.append(cell);}section.append(stats);
-    if(referralRealmSupported(realm)){section.append(make("p","",!account?"Connect Adena to see your invitation code.":referralError?"Referral unavailable. Refresh the village.":!referral?"Reading invitations…":!model.profile?"Create your character to receive a code.":"Status: "+model.profile.status));if(model.rewards){const w=model.rewards;section.append(make("p","","Referral points: "+w.points+" · Weekly: "+w.weekly+" · Non-spendable rewards"));for(const [kind,n,id] of [["referral_banner",10,w.banner],["referral_crest",25,w.crest]]){const b=button(id?"Claimed #"+id:"Claim "+kind.replace("referral_","")+" ("+n+" referrals)",false,()=>{if(canSubmit())submit({action:"ClaimReferralCosmetic",args:[kind]});});b.disabled=!!id||w.valid<n||!w.rewardsEnabled||!canSubmit();section.append(b);}if(model.profile?.parent&&model.profile.status==="Pending"){const b=button("Request qualification",false,()=>{if(canSubmit())submit({action:"QualifyReferral",args:[]});});b.disabled=!w.qualificationEnabled||!canSubmit();section.append(make("p","","Requires completed starter, primary production, eligible orders and a fresh manual review."),b);}}for(const r of model.history??[])section.append(make("p","","Player #"+r.id+" · "+r.status));}
+    const stats=make("dl","rank-invite-stats");for(const [label,key] of ((services||referralRealmSupported(realm))?[["Registered","registered"],["Qualified","qualified"]]:[["Registered","registered"],["Pending","pending"],["Qualified","qualified"]])){const cell=make("div");cell.append(make("dt","",label),make("dd","",String(model.invite[key]??"—")));stats.append(cell);}section.append(stats);
+    if((services||referralRealmSupported(realm))){section.append(make("p","",!account?services?"Connect your wallet to see your invitation code.":"Connect Adena to see your invitation code.":referralError?"Referral unavailable. Refresh the village.":!referral?"Reading invitations…":!model.profile?"Create your character to receive a code.":"Status: "+model.profile.status));if(model.rewards){const w=model.rewards;section.append(make("p","","Referral points: "+w.points+" · Weekly: "+w.weekly+" · Non-spendable rewards"));for(const [kind,n,id] of [["referral_banner",10,w.banner],["referral_crest",25,w.crest]]){const b=button(id?"Claimed #"+id:"Claim "+kind.replace("referral_","")+" ("+n+" referrals)",false,()=>{if(canSubmit())submit({action:"ClaimReferralCosmetic",args:[kind]});});b.disabled=!!id||w.valid<n||!w.rewardsEnabled||!canSubmit();section.append(b);}if(model.profile?.parent&&model.profile.status==="Pending"){const b=button("Request qualification",false,()=>{if(canSubmit())submit({action:"QualifyReferral",args:[]});});b.disabled=!w.qualificationEnabled||!canSubmit();section.append(make("p","","Requires completed starter, primary production, eligible orders and a fresh manual review."),b);}}for(const r of model.history??[])section.append(make("p","","Player #"+r.id+" · "+r.status));}
     section.append(make("div","rank-code",model.invite.link??model.invite.code??"Your link is coming soon"));
     const actions=make("div","rank-subtabs");actions.dataset.referralControl="actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Invite actions");
     const copy=make("button","","Copy link");copy.type="button";copy.disabled=!model.invite.link||!globalThis.navigator?.clipboard;copy.onclick=()=>void globalThis.navigator.clipboard.writeText(model.invite.link);

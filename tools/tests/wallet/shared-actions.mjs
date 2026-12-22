@@ -61,3 +61,53 @@ for(const [role,action,args,operation,values] of [
  assert.equal(session.state().pending,null);
  console.log('PASS',role,action,'->',operation,'SDK encoding, approval, pending, confirmation, refresh (simulated)');
 }
+
+// Adapter reads and preflight must agree with the selected account and ledger state.
+const {stellarServices}=await import('../../../app/chain/stellar-services.mjs');
+const {reviewStellarAction}=await import('../../../app/chain/stellar-review.mjs');
+const state={
+ weather:[['HeavyRain'],1234n],field_environment:{moisture:40,fertility:70,pests:false,disease:true},
+ daily_request:{day:15n,price:4,item:'wheat',registered:false,traded:true,completed:2},
+ daily_entry:{claimed:false},leaderboard:[{player_id:8,owner:actor,points:3}],
+ referral:{id:8,invited:1},referral_history:{children:[{id:9,qualified_at:0n}]},
+ wardrobe:{items:{11:'strawHat'},equipped:{1:11}}
+};
+let owner=actor;
+const wallet={account:()=>owner,pending:()=>null,read:async(op,args)=>{
+ if(op==='leaderboard')assert.deepEqual(args,['WeeklyEarnings',2n,0,10]);
+ assert.ok(Object.hasOwn(state,op),op);return state[op];
+}};
+const services=stellarServices(wallet,actor);
+assert.deepEqual(await services.weather(),{kind:'heavyRain',until:1234});
+assert.equal((await services.field({slot:0,ready:35})).disease,true);
+assert.equal((await services.ranking('Weekly Earnings')).rows[0].points,3);
+assert.equal((await services.referral()).rows[0].status,'Registered');
+assert.equal((await services.wardrobe(1)).wardrobe.items[0].equipped,true);
+const player={username:'Test',role:['Selected',['Farmer']],starter:['Claimed'],property_nft:1,inventory:{wheat:1},land_nfts:{1:8},tool_nfts:{hoe:13},tool_charges:{hoe:4}};
+const profile=villageProfile(actor,player);
+assert.equal(profile.equipmentItems[0].uses,4);
+assert.equal(profile.landPortfolio.assets[0].id,8);
+for(const [action,args,op,params] of [
+ ['SprayCrop',['land',1],'field_action',[1,'Spray','wheat']],
+ ['TreatCrop',['land',0],'crop_action',['Treat','wheat']],
+ ['CompleteDaily',[15,'wheat'],'complete_daily',[15n,'wheat']],
+ ['ClaimDaily',[14],'claim_daily',[14n]],
+ ['EquipCosmetic',[11],'equip_cosmetic',[11]],['ResetWardrobe',[],'reset_wardrobe',[]],
+ ['ListProperty',[8,70,600],'list_nft',[8,70,600n]],
+ ['CreateBarter',['wheat','milk',1,1,600],'create_barter',['wheat','milk',1,1,600n]]
+]){
+ const result=await stellarCommand(wallet,profile,player,{action,args});
+ assert.deepEqual(result,[op,params]);
+ assert.equal(encodeCommand(sdk,actor,...result).method,'execute');
+ if(op.endsWith('_daily'))await reviewStellarAction(wallet,player,action,...result);
+}
+state.daily_entry.claimed=true;
+await assert.rejects(reviewStellarAction(wallet,player,'Claim','claim_daily',[14n]),/unavailable/);
+owner=null;
+await assert.rejects(services.referral(),/wallet/);
+const ranch=villageProfile(actor,{...player,role:['Selected',['Rancher']],breeding:{cow:{mother:1,father:2,ready:30n}},
+ animal_nfts:{0:2},animals:{0:{kind:'cow',mature_at:1n,growth_feeds:2}}}).ranch;
+assert.equal(ranch.cow.breeding.ready,30);
+assert.equal(ranch.cow.capacity,12);
+assert.equal(ranch.cow.animals[0].growth.stage,'juvenile');
+console.log('PASS Stellar services, SDK command encoding, stale claims and account isolation (simulated)');

@@ -57,7 +57,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
   data={...next,...extra};displayData=data;if(next.character?.owner===current.account){appearance=next.character;cache.save(current,"character",next.character);}else if(next.character===null){appearance=null;lastKnownProfile=null;cache.clear(current,"character");cache.clear(current,"profile");}const {account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,business,needs}=next;const profile={account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,needs,business:business?{stock:business.stock,used:business.used,capacity:business.capacity}:null};if(cache.save(current,"profile",profile))lastKnownProfile=profile;return data;
  }
- return {state,...(api.stellarSession?{stellarSession:api.stellarSession}:{}),
+ return {state,...(api.wardrobe?{wardrobe:api.wardrobe}:{}),...(api.stellarSession?{stellarSession:api.stellarSession}:{}),
   gameplayAdmin:(enable,confirmed,minutes)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true,minutes):api.endGameplay(scope,true));}),
   connect:()=>task(()=>open("connect")),
   resume:()=>task(()=>open("resume")),

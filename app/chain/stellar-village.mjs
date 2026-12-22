@@ -1,3 +1,4 @@
+import {stellarServices} from "./stellar-services.mjs";
 import {reviewStellarAction} from "./stellar-review.mjs";
 import {gameplayProfile,stellarCommand,confirmStellar,maxFeeStroops} from "./stellar-gameplay.mjs";
 import {createChatBlocks} from "../village/chat-blocks.mjs";
@@ -32,6 +33,11 @@ export function stellarVillageAdapter(load=async()=>{
  return createStellarBrowserWallet();
 },confirm=confirmStellar){
  let wallet,current,player;
+ const cafeCaps=new Map();
+ function services(){
+  if(!current||wallet.account()!==current.account)throw Error("Connect your wallet");
+  return stellarServices(wallet,current.account);
+ }
  async function read({account},before){
   current=null;
   if(wallet.account()!==account||wallet.pending())throw Error("Check your wallet");
@@ -43,6 +49,13 @@ export function stellarVillageAdapter(load=async()=>{
   if(height)current.height=height;
   if(typeof wallet.marketPage==="function"&&globalThis.location?.pathname.endsWith("/village.html")&&!new URLSearchParams(location.search).has("estate")){
    try{
+    const daily=await services().daily(player);
+    if(daily){
+     current.daily=daily;
+     if(daily.day>1)current.previousDaily=await services().entry(daily.day-1);
+    }
+   }catch{/* Failed reads never unlock reward claims. */}
+   try{
     const orders=await wallet.marketPage("order",before);
     current.orders=orders.records.map(o=>({...o,seller:o.seller?.[1]??null,status:o.status[0].toUpperCase(),deadline:Number(o.deadline)}));
     current.nextOrder=orders.next;
@@ -53,6 +66,16 @@ export function stellarVillageAdapter(load=async()=>{
    }catch{current.barterError="Barters unavailable";}
   }
   if(current.estateServices){
+   // Recipe caps are constant on the pinned Rules deployment.
+   for(const row of current.estateServices.menu){
+    try{
+     if(!cafeCaps.has(row.item)){
+      const cap=await wallet.read("cafe_price_cap",[row.item]);
+      if(Number.isSafeInteger(cap)&&cap>0)cafeCaps.set(row.item,cap);
+     }
+     row.cap=cafeCaps.get(row.item)??null;
+    }catch{/* Leave invitations locked without a verified cap. */}
+   }
    try{
     const seats=await wallet.read("cafe_seats",[account]);
     if(Number.isInteger(seats)&&seats>=0&&seats<=12)current.estateServices.queue.capacity=seats;
@@ -74,6 +97,7 @@ export function stellarVillageAdapter(load=async()=>{
  }
  const unavailable=async()=>{throw Error("Open your wallet from the main menu to continue.");};
  return {
+  services,
   presence:options=>stellarVillagePresence(options,()=>wallet),
   reader:{async village(){
    const {readPublicOrders}=await import("../assets/stellar-wallet.mjs");
@@ -82,7 +106,10 @@ export function stellarVillageAdapter(load=async()=>{
     ...record,deadline:Number(record.deadline),status:record.status[0]
    }))};
   }},
-  wallet:{resume,connect:async()=>{location.assign(stellarAccount);return unavailable();},
+  wallet:{resume,weather:async()=>services().weather(),field:async index=>services().field(current.business.land[index]),wardrobe:account=>{
+   if(current?.account!==account)throw Error("Refresh your profile");
+   return services().wardrobe(player.character_nft);
+  },connect:async()=>{location.assign(stellarAccount);return unavailable();},
    recovery,read,profile:read,stellarSession:()=>wallet?.stellarSession?.()??null,
    async submit({account},command){
     if(!current||current.account!==account||wallet.account()!==account||recovery())throw Error("Refresh your wallet first");

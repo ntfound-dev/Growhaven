@@ -111,7 +111,7 @@ $("world").append(renderer.domElement);
 const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches;
 mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:document.querySelector(".camera-tools")});
 const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion,sun,hemisphere,role:"farmer"});
-const farmWeather=v012Mode?mountFarmWeather({doc:document,realm:releaseRealm(release)}):null;
+const farmWeather=v012Mode?mountFarmWeather({doc:document,realm:entrySession().weather?"stellar":releaseRealm(release),readWeather:entrySession().weather}):null;
 const {mat,mesh,box,cone,ball}=createSceneMeshes(T);
 const {eggModel,milkJug}=createFarmFoodModels({T,box,ball,mesh});
 let buildArea="shared",activeWorkspace="starter",workspaceRoleKey=null,workspaceScopeKey=null,ranchPreview=false,ranchRead=0;
@@ -669,7 +669,7 @@ async function openLiveRanch(kind,point){
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
  const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined,hiveId=kind==="apiary"&&point.slot>=0?ranchScene.apiary.hiveId(point.slot):undefined;
- try{const [data,production]=await Promise.all([ranchCareRead(s,kind),v013Mode&&kind!=="apiary"?ranchProductionRead(s).catch(()=>null):null]);if(v013Mode&&kind!=="apiary"){const business=s.profile?.business;data.production=production;data.feedStock={...s.profile?.inventory,...business?.stock,...production?.feed.stock};data.free=business?Math.max(0,business.capacity-business.used):0;data.coins=s.profile?.inventory?.coins;data.speciesCapacity=s.profile?.ranchEstate?.capacity?.find(c=>c.kind===(kind==="hen"?"coopExpansion":"barnExpansion"))?.capacity;}if(v013Mode&&kind==="apiary"){const assets=await readRanchAssets(s.scope.account,undefined,s.scope.realm);data.unassigned=unassignedColonies(assets,data.slots);data.split=await readColonySplit(s.scope,data.slots,assets,s.profile.inventory.coins).catch(()=>null);}if(!current())return;rememberRanchCare(kind,data,s.scope);if(production)stationStock={scope:{...s.scope},stock:production.feed.stock};renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId,separateProduction:v013Mode&&!v015Mode,...(directRanchStation(point)?{directIds:kind==="apiary"?[ranchScene.apiary.colonyId(point.slot)].filter(Boolean):Array.from({length:kind==="hen"?3:6},(_,i)=>ranchScene.animalId(kind,i)).filter(Boolean)}:{})});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
+ try{const [data,production]=await Promise.all([ranchCareRead(s,kind),v013Mode&&kind!=="apiary"?ranchProductionRead(s).catch(()=>null):null]);if(v013Mode&&kind!=="apiary"){const business=s.profile?.business;data.production=production;data.feedStock={...s.profile?.inventory,...business?.stock,...production?.feed.stock};data.free=business?Math.max(0,business.capacity-business.used):0;data.coins=s.profile?.inventory?.coins;data.speciesCapacity=s.profile?.ranchEstate?.capacity?.find(c=>c.kind===(kind==="hen"?"coopExpansion":"barnExpansion"))?.capacity;}if(v013Mode&&kind==="apiary"&&!s.profile?.ranch){const assets=await readRanchAssets(s.scope.account,undefined,s.scope.realm);data.unassigned=unassignedColonies(assets,data.slots);data.split=await readColonySplit(s.scope,data.slots,assets,s.profile.inventory.coins).catch(()=>null);}if(!current())return;rememberRanchCare(kind,data,s.scope);if(production)stationStock={scope:{...s.scope},stock:production.feed.stock};renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId,separateProduction:v013Mode&&!v015Mode,...(directRanchStation(point)?{directIds:kind==="apiary"?[ranchScene.apiary.colonyId(point.slot)].filter(Boolean):Array.from({length:kind==="hen"?3:6},(_,i)=>ranchScene.animalId(kind,i)).filter(Boolean)}:{})});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
 }
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
@@ -698,7 +698,7 @@ async function openBarn(kind){
  const pens=root.querySelectorAll(".barn-pen");pens.forEach((pen,i)=>pen.hidden=i!==(kind==="hen"?0:1));
  barnDialog.showModal();$("farm-barn-close").focus();
  if(fullMode){root.textContent="Loading your owned animals…";try{
-  const portfolio=await readNftPortfolio(s.scope.account,{realm:s.scope.realm});
+  const portfolio=s.profile?.ranch?.portfolio??await readNftPortfolio(s.scope.account,{realm:s.scope.realm});
   if(!barnDialog.open||barnDialog.dataset.kind!==kind||chainWorld.state().scope?.account!==s.scope.account||chainWorld.state().pending)return;
   renderCanonicalBarn(root,portfolio,{kind,slotIndex:kind==="cow"?point?.slot??null:point?.zone==="eggs"?point.slot:null,careZone:kind==="cow"?point?.zone??"front":point?.zone??"overview",onCare:(action,id)=>{
    const current=chainWorld.state();if(ranchPreview||current.scope?.account!==s.scope.account||!ownedWorkspaces(current.profile).some(w=>w.id==="rancher"))return;
@@ -741,12 +741,12 @@ async function checkLandPortfolio(){
  const s=chainWorld?.state(),account=s?.scope?.account,request=++landInfoRequest;
  const output=$("land-info-nfts"),title=v012Mode?starterLandTitle(s?.profile):null;output.hidden=!title;if(title)output.textContent="GH_PROPERTY #"+title.id+" · Owned · 1 gameplay plot · Non-transferable";
  if(!account)return;
- try{const portfolio=await readNftPortfolio(account,{realm:s.scope.realm});if(request!==landInfoRequest||!landInfoDialog.open||chainWorld.state().scope?.account!==account)return;
+ try{const portfolio=s.profile?.landPortfolio??await readNftPortfolio(account,{realm:s.scope.realm});if(request!==landInfoRequest||!landInfoDialog.open||chainWorld.state().scope?.account!==account)return;
   const ids=portfolio.assets.filter(x=>x.collection==="GH_PROPERTY"&&x.kind==="land").map(x=>"#"+x.id+" · Field "+(x.slot+1));
   if(ids.length){output.textContent=(title?"GH_PROPERTY #"+title.id+" · Starter (1 gameplay plot). ":"")+"Expansion NFTs: "+ids.join(", ");output.hidden=false;}
  }catch{/* Capacity remains authoritative even if the optional portfolio read fails. */}
 }
-const farmerCare=mountFarmerCare({root:$("farmer-care"),dialog:landInfoDialog,getState:()=>chainWorld?.state(),getIndex:()=>landInfoIndex,getBed:i=>fieldView.beds[i],submit:command=>{const index=landInfoIndex;landInfoDialog.close();clearInput();vx=vz=0;if(!startChainWork(command.action,{i:index}))return;const visual=chainWork;void chainWorld.actCommand(command,{onSubmitted:()=>{if(chainWork===visual)visual.submitted=true;}});}});
+const farmerCare=mountFarmerCare({readField:entrySession()?.field,root:$("farmer-care"),dialog:landInfoDialog,getState:()=>chainWorld?.state(),getIndex:()=>landInfoIndex,getBed:i=>fieldView.beds[i],submit:command=>{const index=landInfoIndex;landInfoDialog.close();clearInput();vx=vz=0;if(!startChainWork(command.action,{i:index}))return;const visual=chainWork;void chainWorld.actCommand(command,{onSubmitted:()=>{if(chainWork===visual)visual.submitted=true;}});}});
 let landOverview=false;
 function visitLandMarket(overview=false){
  const s=chainWorld?.state();if(!fullMode||!s?.scope||s.busy||s.pending||chainWork||landInfoDialog.open)return;

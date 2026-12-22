@@ -28,7 +28,7 @@ export function renderEstateManagement({doc,section,d,inv,role,view="all",locked
  if(show("orders")){
  heading("NPC customer queue");make("p","Today's NPC revenue "+state.npcRevenue+"/"+demand.coinLimit+" Coin");
  for(const t of queue.tickets){const card=make("article");card.className="estate-service-row";make("strong",human(t.item)+" (ticket "+t.id+")",card);make("p",t.served?"Dining":now<t.ready?"Preparing order":"Ready to serve",card);if(!t.served&&!t.guest){action("Serve · "+t.price+" Coin",{action:"ServeCafeTicket",args:[t.id]},!canServeCafe(services,t,now),card);action("Cancel ticket",{action:"CancelCafeTicket",args:[t.id]},now>=t.until,card);}}
- for(const r of menu){const card=make("article");card.className="estate-service-row";make("strong",human(r.item)+" — "+r.price+" Coin",card);make("p",r.stock+" in pantry · NPC max "+r.cap+" Coin",card);action("Invite customer",{action:"QueueCafeNPC",args:[r.item,r.price]},!canQueueCafe(services,r,now),card);}
+ for(const r of menu){const card=make("article");card.className="estate-service-row";make("strong",human(r.item)+" — "+r.price+" Coin",card);make("p",r.stock+" in pantry · NPC max "+(r.cap??"—")+" Coin",card);action("Invite customer",{action:"QueueCafeNPC",args:[r.item,r.price]},!canQueueCafe(services,r,now),card);}
  if(!menu.length)make("p","Add a prepared meal to your menu to invite customers.");
  make("p","Reopen or sync the panel to refresh queue timers. Final availability is checked on-chain.");
  }

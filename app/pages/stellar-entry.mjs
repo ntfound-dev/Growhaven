@@ -91,7 +91,7 @@ async function run(fn){
   if(busy||!available)return;busy=true;render();
   try{await fn();
     // Both returning players and new professions enter the world automatically.
-    if(loaded&&validRole(player)&&player.starter?.[0]==='Claimed'&&!api.pending()&&!confirmedReceipt&&autoEnteredAccount!==api.account()){
+    if(new URLSearchParams(location.search).get("entry")!=="manage"&&loaded&&validRole(player)&&player.starter?.[0]==='Claimed'&&!api.pending()&&!confirmedReceipt&&autoEnteredAccount!==api.account()){
       const route=stellarHome(villageProfile(api.account(),player));
       if(route){
        autoEnteredAccount=api.account();
@@ -158,6 +158,8 @@ async function receipt(){
 }
 async function submit(label,operation,args){
   if(!loaded||confirmedAccount!==api.account()||api.pending()||confirmedReceipt)throw Error('Resolve previous pending transaction');
+  if(operation==="start_profession"&&(player?.role?.[0]!=="Unselected"||player.starter?.[0]!=="Unclaimed"))throw Error("Profession already chosen");
+  if(operation.startsWith("create_character")&&player!==null)throw Error("Character already created");
   status('Checking your action…');
   await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
   // No optimistic game updates. Even a successful submission is not a confirmation.

@@ -1,13 +1,13 @@
 import {createJournalInventory} from "./journal-inventory.mjs";
 import {productionActions,journalFieldRows,professionDetails,professionIcon} from "./journal-model.mjs";
 export {productionActions,journalFieldRows};
-import {mountGameWardrobe} from "./game-wardrobe-v015.mjs";
+import {mountGameWardrobe,wardrobeControls} from "./game-wardrobe-v015.mjs";
 import {renderWarehouse,warehouseView} from "../ui/warehouse-ui.mjs";
 import {mountEquippedToolView} from "../ui/equipped-tool-ui.mjs";
 import {fullRoles} from "../chain/economy-contract.mjs";
 import {recipes} from "../chain/world-business.mjs";
 import {marketArt} from "../market/market-art.mjs";
-import {isFullWorldRealm} from "../chain/gno-rpc.mjs";
+import {isFullSceneRealm as isFullWorldRealm} from "../chain/scene-realm.mjs";
 import {projectUnifiedFields,fieldCropName} from "../professions/farmer/unified-fields.mjs";
 import {singleStarterPlot,farmlandPlotCount} from "../professions/farmer/land-market.mjs";
 export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false,getFarmerEquipment=()=>null,getWarehouseRole=()=>null,getFieldView=null}){
@@ -15,8 +15,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
- const equippedTool=mountEquippedToolView({doc,dialog,controller});
- const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
+ const equippedTool=mountEquippedToolView({doc,dialog,controller,getFarmerEquipment});
+ const wardrobe=controller.wardrobe
+  ?mountGameWardrobe(el("game-wardrobe-v015"),wardrobeControls(controller.wardrobe,controller.actCommand))
+  :mountGameWardrobe(el("game-wardrobe-v015"));
  for(const button of dialog.querySelectorAll("[data-world-role]")){const icon=button.querySelector(".profession-emblem");if(icon)icon.innerHTML=professionIcon(button.dataset.worldRole);}
 
  const itemLabel=k=>({seed:"Wheat seeds",cornSeed:"Corn seeds",vegetableSeed:"Vegetable seeds",vegetableSeeds:"Vegetable seeds",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture"})[k]??(k.endsWith("Seed")?k.slice(0,-4).replace(/^./,c=>c.toUpperCase())+" seeds":k.replace(/^./,c=>c.toUpperCase()));
@@ -86,7 +88,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
    if(key!==businessSignature){businessSignature=key;businessRoot.replaceChildren();renderProfessionSettings(b,lock);}
    return;
   }
-  const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms.next<=now,b?.cropJobs?.map(j=>j.ready>0&&j.ready<=now),focusFacility,businessArea]);
+  const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms?.next<=now,b?.cropJobs?.map(j=>j.ready>0&&j.ready<=now),focusFacility,businessArea]);
   if(signature===businessSignature)return;businessSignature=signature;businessRoot.replaceChildren();
   if(!b){businessRoot.textContent="Your farm details are loading. Refresh if needed.";return;}
   const inv=p.inventory,rule=b.rules,coins=inv.coins,free=b.used<b.capacity;

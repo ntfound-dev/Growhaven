@@ -110,7 +110,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
  async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullSceneRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;remember(next);return profile.snapshot;}
  return {
-  state,...(api.stellarSession?{stellarSession:api.stellarSession}:{}),
+  state,...(api.weather?{weather:api.weather,field:api.field}:{}),...(api.wardrobe?{wardrobe:api.wardrobe}:{}),...(api.stellarSession?{stellarSession:api.stellarSession}:{}),
   refreshDetails:async()=>{
    const current=scope,base=profile,version=revision;
    if(!current||busy||pending()||!base?.detailsPending)return false;

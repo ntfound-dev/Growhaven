@@ -1,3 +1,4 @@
+import {professionEquipment} from "./profession-equipment.mjs";
 import {projectStellarApiary} from "./stellar-apiary-view.mjs";
 import {professionEntryV013} from "./release-route.mjs";
 
@@ -19,13 +20,20 @@ function ranchProfile(player,animals,stock){
  const assets=animals.map(a=>({collection:"GH_ASSET",kind:a.kind,id:a.id,
   status:{...a,manure:Number(a.manure_ready??0),amount:a.manure_amount??0,
    fed:Number(a.fed_until??0),watered:Number(a.watered_until??0)},
-  growth:{sex:a.male?"male":"female",stage:Number(a.mature_at)>Date.now()/1000?"juvenile":"adult",
-   mature:Number(a.mature_at??0),feeds:a.growth_feeds??0,last:Number(a.last_breed??0)}}));
- const livestock=kind=>({kind,animals:assets.filter(a=>a.kind===kind),
-  water:player.workshop?.[kind+"_water"]??0,capacity:player.workshop?.installed?.[kind+"Trough"]?18:6});
+  growth:{sex:a.male?"male":"female",stage:Number(a.mature_at)>0&&(Number(a.mature_at)>Date.now()/1000||a.growth_feeds<3)?"juvenile":"adult",
+   matureAt:Number(a.mature_at??0),feeds:a.growth_feeds??0,lastBreed:Number(a.last_breed??0)}}));
+ const livestock=kind=>{
+  const installed=player.workshop?.installed?.[kind+"Trough"]===true,job=player.breeding?.[kind];
+  return {kind,walletApproval:true,animals:assets.filter(a=>a.kind===kind),trough:{installed},
+   breeding:{mother:job?.mother??0,father:job?.father??0,ready:Number(job?.ready??0)},
+   water:player.workshop?.[kind+"_water"]??0,capacity:installed?18:12};
+ };
+ const unassigned=apiary.colonies.filter(c=>!c.hive&&!c.ready&&!c.waxReady);
+ const split={hives:apiary.hives.filter(h=>!h.colony).map(h=>h.id),
+  parents:apiary.colonies.filter(c=>c.hive&&!c.ready&&!c.waxReady&&!c.sick&&c.health>=80&&c.strength>=80&&c.population>=1600&&c.hunger<=35&&c.thirst<=35).map(c=>c.id)};
  const {feed,compost}=player.processing??{};
  return {portfolio:{claimed:true,assets},hen:livestock("hen"),cow:livestock("cow"),
-  apiary:{kind:"apiary",slots,water:apiary.water,honey:stock.honey??0,wax:stock.beeswax??0},
+  apiary:{kind:"apiary",walletApproval:true,slots,unassigned,split,water:apiary.water,honey:stock.honey??0,wax:stock.beeswax??0},
   production:{feed:{kind:feed?.output??"",amount:feed?.amount??0,ready:Number(feed?.ready??0),stock},
    compost:{ready:Number(compost?.ready??0),amount:compost?.amount??0,hen:stock.henManure??0,cow:stock.cowManure??0,fertilizer:stock.fertilizer??0}}};
 }
@@ -43,7 +51,7 @@ function cafeProfile(player,stock){
    npcCount:today?cafe.npc_count:0,npcRevenue:earned,nextNPC:Number(cafe.next_npc)},
   installations:{cafeTable:{installed}},
   // Simulation checks item-specific NPC caps and the world budget before approval.
-  menu:Object.entries(cafe.menu??{}).map(([item,price])=>({item,price,stock:stock[item]??0,cap:100})),
+  menu:Object.entries(cafe.menu??{}).map(([item,price])=>({item,price,stock:stock[item]??0,cap:null})),
   demand:{limit:6,coinLimit:60,remaining:Math.max(0,60-earned)},
   queue:{tickets,occupied:tickets.length,nextArrival:Number(cafe.next_arrival),capacity:0}
  };
@@ -58,7 +66,7 @@ export function gameplayProfile(player,role,claimed){
  const plots=fieldCards(player).map(({value:slot})=>{
   const raw=slot===0?player.crop:player.extra_crops?.[slot];
   const crop=raw?.[0]==="Active"?raw[1]:null;
-  return {...crop,slot,ready:Number(crop?.ready??0),started:Number(crop?.started??0)};
+  return {...crop,slot,soil:slot===0?player.soil:player.extra_soil?.[slot],fence:player.fences?.[slot],ready:Number(crop?.ready??0),started:Number(crop?.started??0)};
  });
  const jobs=jobCards(player).map(({value:i})=>{
   const job=player.jobs?.[i];
@@ -76,17 +84,22 @@ export function gameplayProfile(player,role,claimed){
   buy:Math.max(0,12-(sameDay?player.npc_bought:0)),
   sell:Math.min(12,Math.max(0,(role==="Farmer"?28:12)-(sameDay?player.npc_sold:0))),reset:(day+1)*86400
  }:null;
- return {realm:"stellar",inventory,npcQuota,snapshot:{claimed,coins,seeds:inventory.seeds,wheat:inventory.wheat,plots},
-  needs:{energy:player.energy,hunger:player.satiety,hydration:player.hydration,happiness:player.happiness},
+ const equipmentItems=warehouse.tools.filter(t=>Object.hasOwn(professionEquipment[role]??{},t.kind))
+  .map(t=>({...t,max:professionEquipment[role][t.kind]}));
+ const landPortfolio={assets:plots.filter(p=>p.slot>0).map(p=>({collection:"GH_PROPERTY",kind:"land",slot:p.slot,id:player.land_nfts[p.slot]}))};
+ return {realm:"stellar",equipmentItems,landPortfolio,inventory,npcQuota,snapshot:{claimed,coins,seeds:inventory.seeds,wheat:inventory.wheat,plots},
+  needs:{energy:player.energy,satiety:player.satiety,hydration:player.hydration,happiness:player.happiness},
   estateServices:role==="Chef"?cafeProfile(player,stock):null,
   ranch:role==="Rancher"?ranchProfile(player,animals,stock):null,assets:animals,orders:[],business:{...warehouse,stock,primary:role,land:plots,landCrops:true,cropJobs:[],
-   rules:{maxFacility:6,facilityCost:50,maxWarehouse:240,warehouseCost:40},
+   rules:{maxLand:24,landCost:60,maxFacility:6,facilityCost:50,maxWarehouse:240,warehouseCost:40},
    facilities:{[role]:jobs},kitchenStock:role==="Chef"?{stock,nextWater:Number(player.workshop?.kitchen_water_at??0)}:null,workshopStock:role==="Craftsman"?{stock}:null,
-   irrigation:{water:player.water??0},animals,mealJobs:role==="Chef"?jobs:[],craftJobs:role==="Craftsman"?jobs:[]}};
+   irrigation:{water:player.water??0,capacity:6},animals,mealJobs:role==="Chef"?jobs:[],craftJobs:role==="Craftsman"?jobs:[]}};
 }
 
 const equipment=new Set("hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine".split(" "));
 const direct={
+ EquipCosmetic:"equip_cosmetic",UnequipCosmetic:"unequip_cosmetic",ResetWardrobe:"reset_wardrobe",
+ PlaceLamp:"place_lamp",RemoveLamp:"remove_lamp",
  ExpireOrder:"expire_order",ExpireBarter:"expire_barter",
  SetWorkshopRepairPrice:"set_repair_price",BuyWorkshopRepair:"buy_repair",
  SetCafeOpen:"cafe_open",SetCafeMenu:"cafe_menu",QueueCafeNPC:"cafe_queue",ServeCafeTicket:"cafe_serve",
@@ -109,7 +122,7 @@ const care={FeedLivestock:"Feed",FeedHen:"Feed",WaterLivestock:"Water",CollectHe
 const bee={FeedBeeColony:"Feed",WaterBeeColony:"Water",SupplementBeeColony:"Supplement",CleanHive:"Clean",
  TreatColony:"Treat",SmokeHive:"Smoke",CollectHoney:"Honey",CollectBeeswax:"Wax",ReplaceQueen:"Queen"};
 const recovery={sleep:"Sleep",rest:"Rest",water:"Drink",basicMeal:"EmergencyMeal",bread:"Bread",egg:"Egg",milk:"Milk"};
-export async function stellarCommand(wallet,profile,player,{action,args=[]}){
+export async function stellarCommand(wallet,profile,player,{action,args=[],expectedOwner}){
  const [first,second]=args;
  const role=profile.inventory.role;
  if(!stellarHome(profile))throw Error("Claim your starter pack first");
@@ -117,11 +130,22 @@ export async function stellarCommand(wallet,profile,player,{action,args=[]}){
   SetCafeOpen:"Chef",SetCafeMenu:"Chef",QueueCafeNPC:"Chef",ServeCafeTicket:"Chef",
   GatherKitchenWater:"Chef",StartRecipe:"Chef",FinishMeal:"Chef",
   StartCraft:"Craftsman",FinishCraft:"Craftsman",SetWorkshopRepairPrice:"Craftsman",
-  BuyHen:"Rancher",BuyCow:"Rancher",ExpandRanch:"Rancher",BuyHive:"Rancher",BuyColony:"Rancher"
+  ExpandLand:"Farmer",BuyHen:"Rancher",BuyCow:"Rancher",ExpandRanch:"Rancher",BuyHive:"Rancher",BuyColony:"Rancher"
  };
  if(Object.hasOwn(requiredRole,action)&&role!==requiredRole[action])throw Error("Profession required");
+ const listing=/^(List|Cancel|Expire|BuyListed)(Asset|Property|Tool|Vehicle)(Listing)?$/.exec(action);
+ if(listing){
+  if(listing[1]==="List")return ["list_nft",[first,second,BigInt(args[2])]];
+  if(listing[1]==="BuyListed"){
+   if(!expectedOwner||await wallet.read("owner_of",[first])!==expectedOwner)throw Error("Listing changed");
+   return ["buy_nft",args];
+  }
+  return [listing[1]==="Cancel"?"cancel_nft":"expire_nft",args];
+ }
+ if(action==="CompleteDaily")return ["complete_daily",[BigInt(first),second]];
+ if(action==="ClaimDaily")return ["claim_daily",[BigInt(first)]];
  if(Object.hasOwn(crops,action)&&role==="Farmer"){
-  const plot=profile.business.land[first];
+  const plot=profile.business.land[first==="land"?second:first];
   if(!plot)throw Error("Field unavailable");
   const item=action==="PlantLandCrop"?second:plot.item||"wheat";
   return plot.slot===0?["crop_action",[crops[action],item]]:["field_action",[plot.slot,crops[action],item]];

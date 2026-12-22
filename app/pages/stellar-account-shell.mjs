@@ -40,6 +40,8 @@ export async function mountStellarAccount(){
  invitation.className="stellar-invitation";invitationTitle.textContent=menuText("invite");
  invitation.append(invitationTitle);referralField.before(invitation);invitation.append(referralField);
  referral.type="number";referral.min="1";referral.max="4294967295";referral.step="1";
+ const invite=new URLSearchParams(location.search).get("invite");
+ if(/^[1-9]\d{0,9}$/.test(invite)&&Number(invite)<=4294967295)referral.value=invite;
  referral.removeAttribute("pattern");referral.placeholder="Invitation code";
  $("referral-help").removeAttribute("data-menu-text");$("referral-help").textContent="Leave blank if you do not have a code.";
  for(const link of document.querySelectorAll(".account-back,.farm-view .brand"))link.href="./?network=stellar";

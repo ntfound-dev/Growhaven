@@ -52,7 +52,7 @@ export function createProfessionEquipmentReader({rpc=createRpc(),role}){
   if(next===key)return Promise.resolve(items);
   const previous=key;key=next;const ticket=++generation;
   if(!previous||(JSON.parse(previous)[0]!==scope.account||JSON.parse(previous)[1]!==scope.realm)){items=null;publish(null);}
-  return Promise.resolve().then(()=>readProfessionEquipment(rpc,scope,role)).then(value=>{if(ticket===generation){items=value;publish(value);}return value;},()=>{if(ticket===generation){items=null;publish(null);}return null;});
+  return Promise.resolve().then(()=>scope.realm==="stellar"?profile.equipmentItems:readProfessionEquipment(rpc,scope,role)).then(value=>{if(ticket===generation){items=value;publish(value);}return value;},()=>{if(ticket===generation){items=null;publish(null);}return null;});
  }
  return {read,reset};
 }

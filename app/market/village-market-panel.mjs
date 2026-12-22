@@ -60,6 +60,13 @@ export function createVillageMarketPanel({doc,body,button,render,task,session,su
    }
    return;
   }
+  if(marketView==="orders"&&d.daily){
+   const daily=d.daily;
+   const request=section("Daily request");
+   line(request,"Sell 1 "+itemName(daily.item)+" · "+daily.price+" Coin");
+   request.append(button(daily.registered?"Completed":"Complete daily request",()=>void submit({action:"CompleteDaily",args:[daily.day,daily.item]}),locked||!daily.eligible));
+   if(d.previousDaily?.claimed===false)request.append(button("Claim daily reward",()=>void submit({action:"ClaimDaily",args:[daily.day-1]}),locked));
+  }
   const kind=marketView,sec=doc.createElement("section");sec.className="market-board";body.append(sec);
   mountTradeBoard({doc,container:sec,kind,data:d,inv,account:s.scope.account,locked,ui:boardUI[kind],redraw:render,submit:command=>void submit(command),latest:()=>void task(()=>session.refresh()),older:()=>void task(()=>kind==="orders"?session.refresh(d.nextOrder):session.olderBarters())});
  }

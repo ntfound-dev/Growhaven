@@ -1,7 +1,16 @@
+import {stellarServices} from "./stellar-services.mjs";
 import {repairOffer,ingredientView} from './stellar-equipment-view.mjs';
 import {marketCreation,tradeKind,reviewTrade,npcOffer,cafeOffer} from './stellar-market-preflight.mjs';
 export async function reviewStellarAction(api,player,label,operation,args){
-  if(operation==='npc_buy'||operation==='npc_sell'){
+  if(operation==="complete_daily"||operation==="claim_daily"){
+    const services=stellarServices(api,api.account()),request=await services.daily(player);
+    if(!request)throw Error("Daily request unavailable");
+    if(operation==="complete_daily"){
+     if(!request.eligible||BigInt(request.day)!==args[0]||request.item!==args[1])throw Error("Daily request changed");
+     label="Sell 1 "+request.item+" for "+request.price+" Coin and register daily quest";
+    }else if(args[0]>=BigInt(request.day)||(await services.entry(args[0]))?.claimed!==false)throw Error("Reward unavailable");
+  }
+  if(operation==='npc_buy' ||operation==='npc_sell'){
     const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);
     if(!offer)throw Error('NPC trade unavailable. Check stock, Coin, warehouse space and quantity.');
     args=offer.args;label=offer.label;

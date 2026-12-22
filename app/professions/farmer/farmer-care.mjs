@@ -9,7 +9,7 @@ export function parseWeather(raw){const p=parts(raw,"v1");if(p.length!==2||!["su
 export function parseFieldCare(raw){const p=parts(raw,"v1");if(p.length!==7)throw Error("Invalid field care");return {ready:integer(p[0]),moisture:integer(p[1],100),fertility:integer(p[2],100),pests:bool(p[3]),disease:bool(p[4]),sprayed:bool(p[5]),treated:bool(p[6])};}
 export const parseFarmEquipment=raw=>parseProfessionEquipment(raw,"Farmer");
 export function careCommands({care,bed,stock,now,index}){if(!care||!bed?.job?.ready||care.ready!==bed.job.ready||bed.source!=="land")return [];const out=[];if(!care.sprayed&&stock?.pesticide>0)out.push({label:"Spray crop",action:"SprayCrop",args:["land",index]});if(!care.treated&&stock?.cropMedicine>0)out.push({label:"Treat crop",action:"TreatCrop",args:["land",index]});if(bed.kind==="wheat"&&care.ready*1000<=now)out.push({label:"Harvest with straw",action:"HarvestWheatWithStraw",args:[index]});return out;}
-export function mountFarmerCare({root,dialog,getState,getIndex,getBed,submit,rpc=createRpc()}){
+export function mountFarmerCare({readField,root,dialog,getState,getIndex,getBed,submit,rpc=createRpc()}){
  let request=0;
  function reset(){request++;root.hidden=true;root.replaceChildren();}
  async function refresh(){
@@ -17,9 +17,9 @@ export function mountFarmerCare({root,dialog,getState,getIndex,getBed,submit,rpc
   if(!isStarterSceneRealm(scope?.realm)||!starterLandTitle(s.profile))return;
   const ticket=request,doc=root.ownerDocument;root.hidden=false;
   const add=(tag,text,parent=root)=>{const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;};
-  add("h3","Field care");add("p","Reading Onyx…");
+  add("h3","Field care");add("p",readField?"Reading field…":"Reading Onyx…");
   const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
-  const results=await Promise.allSettled([bed?.source==="land"?query("FieldCareState",[scope.account,"land",index]).then(parseFieldCare):Promise.resolve(null)]);
+  const results=await Promise.allSettled([bed?.source==="land"?readField?readField(index):query("FieldCareState",[scope.account,"land",index]).then(parseFieldCare):Promise.resolve(null)]);
   const current=getState();if(ticket!==request||!dialog.open||current?.scope?.account!==scope.account||current.scope.realm!==scope.realm||getIndex()!==index)return;
   const value=i=>results[i].status==="fulfilled"?results[i].value:null,care=value(0);root.replaceChildren();
   add("h3","Field care");

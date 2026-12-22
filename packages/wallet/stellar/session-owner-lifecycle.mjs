@@ -100,6 +100,17 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       return Object.freeze({rule:state.rule,phase:'requires-revoke'});
     }),
     status:()=>session?.status()??Object.freeze({phase:'stopped'}),
+    // Isolated direct-payer transport runs within this same owner lock.
+    withRecoveryLock:fn=>exclusive(async()=>{
+      if(typeof fn!=='function'||!session||session.status().phase!=='active'||anyPending())fail('Verified session unavailable');
+      const current=session,token=revision;
+      return fn(async(entry,action)=>{
+        if(token!==revision||current!==session||anyPending())fail('Session stopped');
+        const signed=await current.signRecovery(entry,action);
+        if(token!==revision||current!==session)fail('Session stopped');
+        return signed;
+      });
+    }),
     signRecovery:(entry,action)=>exclusive(async()=>{
       if(!session||session.status().phase!=='active'||anyPending())
         fail('Verified session unavailable');

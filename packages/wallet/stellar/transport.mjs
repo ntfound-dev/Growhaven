@@ -149,7 +149,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
     receipt:()=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);
       const item=pending(a);if(!item)fail('No pending Stellar transaction');
-      if(item.kind==='session')fail('Resolve the previous auto-sign transaction in the session panel');
+      if(['session','player-recovery'].includes(item.kind))fail('Resolve the previous auto-sign transaction in the session panel');
       const response=await rpc.getTransaction(item.hash);
       if(response.txHash!==item.hash)fail('Unexpected transaction receipt');
       if(!['SUCCESS','FAILED','NOT_FOUND'].includes(response.status))fail('Unknown transaction status');

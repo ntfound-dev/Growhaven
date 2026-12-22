@@ -59,19 +59,19 @@ try{
    await fundingPage.evaluate(()=>{window.testUnfunded=false;});
    await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'});
  });
- await fundingPage.goto(origin+'/app/stellar.html');
- await fundingPage.locator('#stellar-connect').click();
+ await fundingPage.goto(origin+'/app/?network=stellar#account-setup');
+ await fundingPage.locator('#connect').click();
  await fundingPage.getByText('Could not complete the request.',{exact:false}).waitFor();
  assert.equal(await fundingPage.locator('#stellar-funding').isVisible(),false);
- assert.equal(await fundingPage.locator('#stellar-create').isVisible(),false);
+ assert.equal(await fundingPage.locator('#create').isVisible(),false);
  assert.equal(fundingRequests,0);
  missingAccount=true;
  await fundingPage.locator('#stellar-refresh').click();
  await fundingPage.locator('#stellar-funding').waitFor({state:'visible'});
  assert.equal(fundingRequests,0);
- assert.equal(await fundingPage.locator('#stellar-create').isVisible(),false);
+ assert.equal(await fundingPage.locator('#create').isVisible(),false);
  await fundingPage.locator('#stellar-fund').click();
- await fundingPage.locator('#stellar-create').waitFor({state:'visible'});
+ await fundingPage.locator('#create').waitFor({state:'visible'});
  assert.equal(fundingRequests,1);
  assert.equal(await fundingPage.locator('#stellar-funding').isVisible(),false);
  await fundingPage.close();
@@ -90,41 +90,47 @@ try{
   await picker.waitFor({state:'hidden'});
   await networkPage.locator('[data-menu-dialog=menu-network]').click();
   await picker.locator('[data-network-choice=stellar]').click();
-  await networkPage.waitForURL('**/app/?network=stellar');
+  await networkPage.waitForURL(url=>url.searchParams.get('network')==='stellar'&&!url.hash);
   await networkPage.locator('#main-menu').waitFor({state:'visible'});
   assert.equal(await networkPage.locator('[data-network-label]').textContent(),'Stellar Testnet');
   assert.equal(await networkPage.locator('[data-dock=home]').getAttribute('href'),'./?network=stellar');
   await networkPage.locator('[data-menu-dialog=menu-network]').click();
   assert.equal(await picker.locator('[data-current-network=true]').getAttribute('data-network-choice'),'stellar');
   await picker.locator('[data-network-choice=gno]').click();
-  await networkPage.waitForURL('**/app/');
+  await networkPage.waitForURL(url=>url.pathname.endsWith('/app/')&&!url.searchParams.has('network')&&!url.hash);
   assert.equal(await networkPage.locator('[data-network-label]').textContent(),'Onyx Testnet');
   await networkPage.locator('[data-menu-dialog=menu-network]').click();
   await picker.locator('[data-network-choice=stellar]').click();
-  await networkPage.waitForURL('**/app/?network=stellar');
+  await networkPage.waitForURL(url=>url.searchParams.get('network')==='stellar'&&!url.hash);
   await networkPage.locator('#menu-play').click();
-  await networkPage.waitForURL('**/app/stellar.html');
+  await networkPage.waitForURL(url=>url.searchParams.get('network')==='stellar'&&url.hash==='#account-setup');
+  await networkPage.locator('#connect').waitFor({state:'visible'});
+  assert.equal(await networkPage.locator('#account-setup .wallet-emblem').count(),1);
+  assert.equal(await networkPage.locator('.stellar-story').count(),0);
   await networkPage.close();
   for(const [role,action] of [['Farmer','Plant wheat'],['Rancher','Water hen'],['Chef','Bake bread'],['Craftsman','Craft parts']]){
    const page=await browser.newPage({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500});
    const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('Browser:',m.text());});
-   await page.goto(origin+'/app/stellar.html');
-   assert.doesNotMatch(await page.locator('body').innerText(),/Onyx|isolated testnet lab|protocol 30/i);
-   await page.locator('#stellar-connect').click();
+   await page.goto(origin+'/app/?network=stellar#account-setup');
+   await page.locator('#connect').waitFor({state:'visible'});
+   assert.doesNotMatch(await page.locator('#account-setup').innerText(),/Onyx|isolated testnet lab|protocol 30/i);
+   assert.equal(await page.locator('#account-setup .wallet-emblem').count(),1);
+   assert.equal(await page.locator('.farm-view #character-stage').count(),1);
+   await page.locator('#connect').click();
    await page.locator('#username').fill('demo_'+role.toLowerCase());
    assert.equal(await page.locator('#character-stage').isVisible(),true);
    assert.equal(await page.locator('#character-preview-name').textContent(),'demo_'+role.toLowerCase());
    await page.locator('input[name=gender][value=male]').check();
    assert.equal(await page.locator('input[name=gender][value=male]').isChecked(),true);
-   await page.locator('#stellar-create button[type=submit]').click();
+   await page.locator('#create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=cancel]').click();
-   await page.locator('#stellar-create button[type=submit]').click();
+   await page.locator('#create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('[data-role="'+role+'"]').click();
    assert.equal(await page.locator('#profession-detail-title').textContent(),role);
    assert.equal(await page.locator('[data-role="'+role+'"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#stellar-confirm[open]').count(),0);
-   await page.locator('#stellar-confirm-profession').click();
+   await page.locator('#choose-role').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
@@ -155,7 +161,7 @@ try{
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){
     await page.locator('#stellar-enter-estate').click();
-    try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#stellar-status').textContent(),errors);throw error;}
+    try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#status').textContent(),errors);throw error;}
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
     if(role==='Farmer'){
      assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');

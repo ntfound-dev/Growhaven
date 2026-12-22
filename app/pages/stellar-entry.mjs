@@ -11,7 +11,9 @@ import {mountStellarSettlement} from '../ui/stellar-settlement.mjs';
 import {quickProductionActions} from '../chain/stellar-production-view.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
-const $=id=>document.getElementById(id);
+const shared=document.body.dataset.stellarShared==='true';
+const sharedIds={'stellar-create':'create','stellar-connect':'connect','stellar-status':'status','stellar-starter':'profession','stellar-confirm-profession':'choose-role','stellar-referral':'referral-code'};
+const $=id=>document.getElementById(shared?sharedIds[id]??id:id);
 const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
 let selectedProfession=null,needsFunding=false;
 const roles=['Farmer','Rancher','Chef','Craftsman'];
@@ -62,7 +64,12 @@ function render(){
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
   const creating=!$('stellar-create').hidden;
-  document.body.classList.toggle('account-active',creating);
+  if(!shared)document.body.classList.toggle('account-active',creating);
+  if(shared){
+    $('wallet-mode').hidden=!!account;
+    document.querySelector('.account-heading').hidden=!creating;
+    $('wallet-safety').hidden=!!account;
+  }
   characterStage.sync(creating);
   renderOnboardingPhase(!account?'wallet':pending||!loaded?'loading':creating?'character':!$('stellar-starter').hidden?'profession':'adventure');
   if(estate&&(!account||estateAccount!==account||(!loaded&&!pending&&!busy)||(role&&estateRole!==role)))closeEstate();
@@ -84,7 +91,7 @@ function render(){
     }
     $('stellar-work-title').textContent=({Farmer:'Starter farm',Rancher:'Hen house',Chef:'Kitchen',Craftsman:'Workshop'})[role];
     const job=role==='Farmer'?player.crop?.[1]:role==='Rancher'?player.animals?.['0']:player.jobs?.['0'];
-    $('stellar-work-state').textContent=job?.ready!=null?'Ready after '+new Date(Number(job.ready)*1000).toLocaleString()+'. The network checks readiness.':'Choose an activity to begin.';
+    $('stellar-work-state').textContent=job?.ready!=null?'Ready after '+new Date(Number(job.ready)*1000).toLocaleString():'Choose an activity to begin.';
     const panel=$('stellar-actions');panel.replaceChildren();
     for(const [label,operation,args] of quickProductionActions(role,player)){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>void run(()=>submit(label,operation,args));panel.append(button);
@@ -93,6 +100,7 @@ function render(){
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))if(!control.closest('.character-preview-actions'))control.disabled=busy||!available;
   if(busy||!available)for(const control of document.querySelectorAll('.character-preview-actions button'))control.disabled=true;
   $('stellar-connect').disabled=busy||!available;
+  if(shared)for(const tab of document.querySelectorAll('[data-wallet-mode]'))tab.disabled=busy||!available;
   $('stellar-confirm-profession').disabled=busy||!available||!selectedProfession;
   characterStage.sync(creating);
   if(busy||!available)for(const control of document.querySelectorAll('.character-preview-actions button'))control.disabled=true;

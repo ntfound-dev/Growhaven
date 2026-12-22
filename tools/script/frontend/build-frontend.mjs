@@ -84,7 +84,15 @@ async function buildStellar(){
  if(!html.includes(label))throw Error("Network selector integration point missing");
  const selector='<button type="button" data-menu-dialog="menu-network" aria-label="Choose network" data-menu-aria="chooseNetwork"><span class="menu-network-dot" aria-hidden="true"></span><span data-network-label>Onyx Testnet</span><span aria-hidden="true">▾</span></button>';
  const dialog='<dialog id="menu-network" class="menu-dialog network-picker" aria-labelledby="menu-network-title"><header class="network-picker-heading"><h2 id="menu-network-title" data-menu-text="chooseNetwork">Choose network</h2><form method="dialog"><button type="submit" class="network-picker-close" aria-label="Close" data-menu-aria="closeNetwork">×</button></form></header><p data-menu-text="networkProgress">Your character and progress are separate on each network.</p><div class="network-picker-options"><a class="network-picker-option" href="./" data-network-choice="gno" data-current-network="true"><span class="network-picker-symbol" aria-hidden="true">G</span><span class="network-picker-copy"><strong>Gno.land</strong><small>Onyx Testnet</small></span><span class="network-picker-current" data-menu-text="currentNetwork">Current</span></a><a class="network-picker-option" href="./?network=stellar" data-network-choice="stellar"><span class="network-picker-symbol" aria-hidden="true">S</span><span class="network-picker-copy"><strong>Stellar</strong><small>Testnet</small></span><span class="network-picker-current" data-menu-text="currentNetwork" hidden>Current</span></a></div></dialog>';
- await writeFile(index,html.replace(label,selector).replace('</body>',dialog+'</body>'));
- const page=resolve(output,"app/stellar.html");
- await writeFile(page,(await readFile(page,"utf8")).replace('data-stellar-enabled="false"','data-stellar-enabled="true"'));
+ const page=resolve(output,"app/stellar.html"),stellar=await readFile(page,"utf8");
+ // Keep the game-specific panels and confirmation dialog inert until the Stellar
+ // adapter is selected. The landing, account and character markup come from index.html.
+ const start=stellar.indexOf('<section class="stellar-paper"'),end=stellar.indexOf('\n<footer>',start);
+ const confirm=stellar.match(/<dialog id="stellar-confirm"[\s\S]*?<\/dialog>/)?.[0];
+ if(start<0||end<0||!confirm)throw Error("Stellar account integration points missing");
+ const extras='<template id="stellar-account-extras">'+stellar.slice(start,end)+confirm+'</template>';
+ await writeFile(index,html.replace(label,selector).replace('</body>',dialog+extras+'</body>').replace('<body class="menu-active"','<body data-stellar-enabled="true" class="menu-active"'));
+ // Retain the public bookmark without retaining a second public account page.
+ await writeFile(page,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Growhaven</title><meta http-equiv="refresh" content="0;url=./?network=stellar#account-setup"></head><body><a href="./?network=stellar#account-setup">Open Growhaven</a></body></html>');
+
 }

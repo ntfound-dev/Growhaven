@@ -13,7 +13,7 @@ setting.addEventListener("change",()=>{paused=setting.checked;try{localStorage.s
 motion.addEventListener("change",()=>{setting.checked=reduced();applyMotion();});
 mountMenuLanguage();
 // Network selection stays on the same Growhaven landing page.
-// The existing account controllers remain isolated until their full migration.
+// Each network has its own controller, using the same account shell.
 const networkPicker=$("menu-network");
 const stellarSelected=!!networkPicker&&params.get("network")==="stellar";
 if(networkPicker){
@@ -26,8 +26,8 @@ if(networkPicker){
   option.addEventListener("click",event=>{if(selected){event.preventDefault();networkPicker.close();}});
  }
  if(stellarSelected){
-  for(const link of menu.querySelectorAll('a[href="#account-setup"]'))link.href="./stellar.html";
-  $("menu-village").href="./stellar.html";
+  $("menu-village").href="./?network=stellar&entry=village#account-setup";
+  $("menu-release").textContent="Testnet";
   homeNetworkLinks();
  }
 }
@@ -59,11 +59,10 @@ function syncLandscape(){
 }
 document.addEventListener("growhaven-account-stage",syncLandscape);
 async function route(){
- if(stellarSelected&&accountRoute()){location.replace("./stellar.html");return;}
  const account=accountRoute();menu.hidden=account;shell.hidden=!account;
  document.body.classList.toggle("menu-active",!account);document.body.classList.toggle("account-active",account);
  syncLandscape();document.dispatchEvent(new Event("growhaven-account-view"));
- if(account){if(!accountPromise){$("account-setup").setAttribute("aria-busy","true");accountPromise=import("./onboarding-v012.mjs").catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;}).finally(()=>$("account-setup").removeAttribute("aria-busy"));}await accountPromise;}
+ if(account){if(!accountPromise){$("account-setup").setAttribute("aria-busy","true");accountPromise=(stellarSelected?import("./stellar-account-shell.mjs").then(module=>module.mountStellarAccount()):import("./onboarding-v012.mjs")).catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;}).finally(()=>$("account-setup").removeAttribute("aria-busy"));}await accountPromise;}
 }
 window.addEventListener("hashchange",()=>void route());
 window.addEventListener("pagehide",e=>{scene?.setVisible(false);if(!e.persisted)scene?.dispose();});

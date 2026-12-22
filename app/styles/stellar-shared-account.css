@@ -1,0 +1,21 @@
+/* Reuse launcher and main-menu layout; Stellar-specific styles only own the
+   game panels, not the common wallet, character and profession screens. */
+body[data-stellar-shared=true] .stellar-shared-account{border:0;box-shadow:none;background:transparent;padding:0}
+body[data-stellar-shared=true] #stellar-connect-panel{display:grid;gap:8px}
+body[data-stellar-shared=true] #stellar-connect-panel[hidden]{display:none}
+body[data-stellar-shared=true] #create{gap:8px}
+body[data-stellar-shared=true] #create input[type=radio]{width:auto;min-height:0}
+body[data-stellar-shared=true] #profession .role-grid{margin:10px 0}
+body[data-stellar-shared=true] #choose-role{margin-top:12px}
+body[data-stellar-shared=true] #stellar-account{font-size:13px}
+body[data-stellar-shared=true] #stellar-account .scope-note{display:none}
+body[data-stellar-shared=true] #stellar-account .small-actions{gap:6px}
+body[data-stellar-shared=true][data-account-step=adventure] .entry{display:block}
+body[data-stellar-shared=true][data-account-step=adventure] .farm-view{height:100px;position:relative}
+body[data-stellar-shared=true][data-account-step=adventure] .farm-view .scene-image{object-fit:cover}
+body[data-stellar-shared=true][data-account-step=adventure] .farm-entry{width:min(100%,920px);margin:auto}
+body[data-stellar-shared=true][data-account-step=adventure] .secondary-links{position:static;transform:none;width:100%}
+body[data-stellar-shared=true][data-account-step=adventure]::after{display:none}
+body[data-stellar-shared=true] #stellar-confirm form{display:grid;gap:8px}
+body[data-stellar-shared=true] #stellar-confirm button{white-space:normal}
+@media(max-width:899px){body[data-stellar-shared=true][data-account-step=adventure] .farm-view{height:76px}}

@@ -20,7 +20,10 @@ export function readOwnerJournal(storage,owner,account){
   const raw=storage.getItem(k);if(raw===null||raw===undefined)continue;
   const row=JSON.parse(raw);
   if(!row||! /^[a-f0-9]{64}$/.test(row.hash))throw Error('Invalid Stellar pending transaction journal');
-  if(k===key&&row.kind==='player-recovery'){
+  if(k===key&&row.kind==='player-fee'){
+   if(row.owner!==owner||row.world!==network.contracts.world||!/^G[A-Z2-7]{55}$/.test(row.payer)||row.payer===owner||!['fund','refund'].includes(row.method)||!positiveInteger(row.simulatedLedger)||!positiveInteger(row.maxTime)||!positiveInteger(row.feeStroops))throw Error('Invalid player fee journal');
+   rows.push({key:k,record:row});
+  }else if(k===key&&row.kind==='player-recovery'){
    if(row.owner!==owner||row.world!==network.contracts.world||!/^C[A-Z2-7]{55}$/.test(row.account)||!/^G[A-Z2-7]{55}$/.test(row.payer)||row.payer===owner||!['Rest','Sleep','Drink'].includes(row.action)||!positiveInteger(row.simulatedLedger)||!positiveInteger(row.maxTime)||!positiveInteger(row.feeStroops))throw Error('Invalid player recovery journal');
    rows.push({key:k,record:row});
   }else if(k!==key||row.kind==='session'){

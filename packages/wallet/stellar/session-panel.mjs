@@ -1,11 +1,11 @@
 import {mountAutoSignPresentation} from '../../../app/ui/auto-sign-ui.mjs';
 
 // Bridge for the existing Auto-sign dialog's presentation. This is not
-// mounted in stellar.html until provisioning and the sponsor are reviewed.
+// mounted in stellar.html until provisioning and the fee transport are reviewed.
 // The caller supplies the existing dialog with Stellar-specific content,
 // a verified lifecycle, fee approval and an explicit release gate.
 export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,check,message,
- confirm,maxFeeStroops,maxOperations,sponsorReady=false,clock=()=>Date.now()}={}){
+ confirm,maxFeeStroops,maxOperations,sponsorReady=false,playerFeeReady=()=>false,clock=()=>Date.now()}={}){
  if(!dialog||!lifecycle||!consent||!start||!end||!check||!message||typeof confirm!=='function'||
     typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n||!Number.isInteger(maxOperations)||maxOperations<1||maxOperations>60)
    throw Error('Auto-sign panel dependencies missing');
@@ -13,6 +13,7 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
  let state=null,busy=false,disposed=false,durationSeconds=0,notice='',revision=0;
  const options={confirm,maxFeeStroops};
  const pending=()=>lifecycle.pending();
+ const ready=()=>sponsorReady||playerFeeReady()===true;
  function invalidate(reason='Session needs verification. Check your wallet and on-chain grant.'){
    revision++;lifecycle.stop();state=null;consent.checked=false;notice=reason;render();
  }
@@ -26,15 +27,15 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
    const unresolved=!!p||!state;
    const grant=state?.rule!=null;
    view.update({active,address:grant?'grant':null,expiresAt:active?state.expires:undefined,
-    durationSeconds,unresolved},busy||unresolved||!sponsorReady);
-   start.hidden=grant||!!p;start.disabled=busy||unresolved||!sponsorReady||!consent.checked||grant;
+    durationSeconds,unresolved},busy||unresolved||!ready());
+   start.hidden=grant||!!p;start.disabled=busy||unresolved||!ready()||!consent.checked||grant;
    end.hidden=!grant||!!p;end.disabled=busy||unresolved||!grant;
    check.hidden=!p&&!!state;check.disabled=busy;
    message.textContent=notice||(p?'Check the pending wallet transaction.':
      !state?'Check your on-chain session.':
      grant&&!active?'Session key unavailable or expired. End the session on-chain.':
      active?'Session active · '+state.remaining+' recovery actions remaining.':
-     !sponsorReady?'Auto-sign is not available yet. Use manual wallet approval.':
+     !ready()?'Auto-sign is not available yet. Use manual wallet approval.':
      'Only Rest, Sleep and Drink are eligible for auto-sign.');
  }
  async function refreshState(){const token=revision,next=await lifecycle.inspect();if(disposed||token!==revision)return false;state=next;return true;}
@@ -48,7 +49,7 @@ export function mountStellarAutoSignPanel(dialog,{lifecycle,consent,start,end,ch
  const onConsent=()=>render();
  consent.addEventListener('change',onConsent);
  start.onclick=()=>run(async token=>{
-   if(!sponsorReady||!state||state.rule!==null||pending()||!consent.checked)return;
+   if(!ready()||!state||state.rule!==null||pending()||!consent.checked)return;
    const minutes=view.minutes();
    if(!await refreshState()||token!==revision||!state||state.rule!==null||pending()||!consent.checked||view.minutes()!==minutes)return;
    durationSeconds=minutes*60;

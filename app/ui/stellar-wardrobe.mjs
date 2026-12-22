@@ -12,7 +12,7 @@ export function mountStellarWardrobe(root,{submit}){
  let portfolio=null,character=0,busy=false,signature='';
  function render(){
   const key=JSON.stringify([portfolio,character,busy]);if(key===signature)return;signature=key;
-  notice.textContent=portfolio?'Character NFT #'+character+' · Non-transferable. Cosmetic purchases and referral rewards are not active. Individual NFT artwork is not available on-chain.':'Wardrobe unavailable. Refresh your character to read confirmed cosmetics.';
+  notice.textContent=portfolio?'Your character is yours to keep. Cosmetic purchases and referral rewards are coming later.':'Wardrobe unavailable. Refresh to see your outfits.';
   if(!portfolio){panel.destroy();body.hidden=true;return;}
   body.hidden=false;
   panel.render({portfolio,characterId:character,ready:true,busy});

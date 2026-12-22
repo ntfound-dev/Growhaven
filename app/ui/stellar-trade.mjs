@@ -19,29 +19,29 @@ export function mountStellarTrade(root,{read,submit,account,discover,page}){
   }
  }
  async function scan(before=null){
-  if(busy)return;clearList();const stamp=listGeneration,k=type.value;results.textContent='Reading contract storage…';
+  if(busy)return;clearList();const stamp=listGeneration,k=type.value;results.textContent='Loading marketplace…';
   try{
    const found=await page(k,before);if(stamp!==listGeneration)return;
-   results.replaceChildren(make('p','On-chain '+k+' IDs · highest '+found.total+' · ledger '+found.ledger));
-   if(found.missing)results.append(make('p',found.missing+' IDs have no live record in this page. Archived entries may be unavailable; NFTs without listings also have no record.'));
+   results.replaceChildren(make('p','Available listings'));
+   if(found.missing)results.append(make('p','Some older listings are unavailable.'));
    showRecords(found.records);if(!found.records.length)results.append(make('p','No open listing found in this page.'));
    next=found.next;older.hidden=next===null;older.disabled=busy;
-  }catch{if(stamp===listGeneration)results.textContent='Contract storage unavailable. Try recent events or a known ID.';}
+  }catch{if(stamp===listGeneration)results.textContent='Marketplace unavailable. Try again or search by listing number.';}
  }
  all.onclick=()=>scan();older.onclick=()=>{if(next!==null)void scan(next);};
  browse.onclick=async()=>{
-  if(busy||type.value==='nft')return;clearList();const token=listGeneration,k=type.value;results.textContent='Reading recent market events…';
-  try{const found=await discover(k);if(token!==listGeneration)return;results.replaceChildren(make('p','Recent '+k+' activity · ledgers '+found.startLedger+'–'+found.latestLedger+(found.truncated?' · limited results':'')+(found.skipped?' · some records unavailable':'')));
+  if(busy||type.value==='nft')return;clearList();const token=listGeneration,k=type.value;results.textContent='Loading recent trades…';
+  try{const found=await discover(k);if(token!==listGeneration)return;results.replaceChildren(make('p','Recent trades'+(found.truncated?' · more results may exist':'')+(found.skipped?' · some listings unavailable':'')));
    showRecords(found.records);
-   if(!found.records.length)results.append(make('p','No active records found in this recent window. Search a known ID below.'));
-  }catch{if(token===listGeneration)results.textContent='Recent events unavailable. Search by known ID instead.';}
+   if(!found.records.length)results.append(make('p','No recent trades found. Search by listing number.'));
+  }catch{if(token===listGeneration)results.textContent='Recent trades unavailable. Try a listing number.';}
  };
  function clear(){record=null;generation++;output.replaceChildren();}
  function render(){
   output.replaceChildren();if(!record)return;
   const summary=make('p',tradeSummary(kind,record).filter(Boolean).join(' · '));output.append(summary);
   if(kind==='nft'&&record.asset&&record.owner)renderStellarNftCard(output,record.id,record.asset,record.owner,account());
-  if(kind==='nft'&&record.price>0&&record.seller!==record.owner){output.append(make('p','Listing owner does not match current NFT owner. Refresh before trading.'));return;}
+  if(kind==='nft'&&record.price>0&&record.seller!==record.owner){output.append(make('p','This listing has changed. Refresh before buying.'));return;}
   if(record.deadline)output.append(make('p','Deadline: '+new Date(Number(record.deadline)*1000).toLocaleString()));
   for(const a of tradeActions(kind,record,account(),player,Date.now()/1000)){
    const button=make('button',a.label);button.type='button';button.className=/^(cancel_|release_|expire_)/.test(a.op)?'game-secondary':'game-primary';button.disabled=busy||!!a.disabled;
@@ -52,8 +52,8 @@ export function mountStellarTrade(root,{read,submit,account,discover,page}){
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||!form.reportValidity())return;clear();const token=generation;kind=type.value;const n=Number(id.value);
   try{let value;if(kind==='nft'){const asset=await read('asset',[n]);if(asset){const owner=await read('owner_of',[n]),listing=await read('nft_listing',[n]);value={...listing,id:n,asset,owner};}}else value=await read(kind,[n]);
-   if(token!==generation)return;if(!value){output.textContent='No record found for this ID.';return;}record=value;render();
-  }catch{if(token===generation)output.textContent='Unable to verify this record. Try again.';}
+   if(token!==generation)return;if(!value){output.textContent='Listing not found.';return;}record=value;render();
+  }catch{if(token===generation)output.textContent='Unable to load this listing. Try again.';}
  };
  return {setPlayer(p){player=p;render();},setBusy(v){busy=v;for(const el of root.querySelectorAll('button,input,select'))el.disabled=v;browse.disabled=v||type.value==='nft';older.disabled=v||next===null;render();},clear(){clear();clearList();}};
 }

@@ -53,7 +53,8 @@ function render(){
   const role=validRole(player);
   $('stellar-connect-panel').hidden=!!account;
   $('stellar-account').hidden=!account;
-  $('stellar-address').textContent=account??'';
+  $('stellar-address').textContent=account?'Wallet: '+account.slice(0,6)+'…'+account.slice(-4):'';
+  $('stellar-address').title=account??'';
   $('stellar-pending').hidden=!pending;
   $('stellar-funding').hidden=!account||!needsFunding||!!pending;
   if(pending)$('stellar-tx').href='https://stellar.expert/explorer/testnet/tx/'+pending.hash;
@@ -106,7 +107,7 @@ function errorMessage(error){
   if(/cancelled|rejected/i.test(m))return 'Action cancelled. Nothing else will be submitted.';
   if(/fee limit/i.test(m))return 'The estimated network fee exceeds the 5 test XLM safety limit.';
   if(/simulation failed|restoration/i.test(m))return 'The action is not available yet. Check supplies, readiness or network availability.';
-  if(/safe shared wallet locking/i.test(m))return 'This browser cannot safely lock Stellar transactions. Use a supported secure browser.';
+  if(/safe shared wallet locking/i.test(m))return 'This browser cannot safely approve actions. Try another wallet browser.';
   if(/Another tab/i.test(m))return 'Finish the Stellar wallet request in your other tab first.';
   if(/previous|pending/i.test(m))return 'Check the previous transaction before starting another.';
   return 'Could not complete the request. Check your wallet and connection, then try again.';
@@ -167,7 +168,7 @@ function confirmAction(label,{feeStroops}){
 }
 async function receipt(){
   const result=await api.receipt();
-  if(result.status==='pending'){status('No final receipt yet. Check confirmation again; do not repeat the action.');return;}
+  if(result.status==='pending'){status('Still waiting for confirmation. Please do not repeat the action.');return;}
   await refresh();
   if(result.status==='SUCCESS'){
     const motionArgs=submittedMotion?.hash===result.hash&&submittedMotion.operation===result.operation?submittedMotion.args:[];
@@ -176,8 +177,8 @@ async function receipt(){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
     }else status('Success! Your progress has been saved.');
-  }else if(result.status==='EXPIRED')status('The previous transaction expired without being recorded. Your progress has been refreshed. You may review a new action.');
-  else status('The network rejected this transaction. Your confirmed state has been refreshed.');
+  }else if(result.status==='EXPIRED')status('The previous action expired. You can try again.');
+  else status('Action unsuccessful. Your saved progress has been restored.');
   submittedMotion=null;
 }
 async function submit(label,operation,args){
@@ -219,7 +220,7 @@ async function submit(label,operation,args){
     if(kind==='nft'){const asset=await api.read('asset',[id]),owner=await api.read('owner_of',[id]),listing=await api.read('nft_listing',[id]);if(listing)record={...listing,id,asset,owner};}
     else record=await api.read(kind,[id]);
     const offer=reviewTrade(operation,args,record,api.account(),player,Date.now()/1000);
-    if(!offer){status('Trade changed or is unavailable. Inspect the latest record before trying again.');return;}
+    if(!offer){status('Trade changed or is unavailable. Check the latest listing before trying again.');return;}
     args=offer.args;label=offer.label;
   }
   const submitted=await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
@@ -239,7 +240,7 @@ $('stellar-fund').onclick=()=>void run(async()=>{
   if(api.account()!==account)throw Error('Wallet account changed during funding');
   await refresh();
 });
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('username').value.trim();
@@ -261,11 +262,11 @@ $('stellar-cancel-order').onsubmit=e=>{e.preventDefault();void run(async()=>{
   await submit('Cancel request #'+id,'cancel_order',[id]);
 });};
 async function start(){
-  if(document.body.dataset.stellarEnabled!=='true'){status('Stellar is not enabled in this build. Return to Onyx.');return;}
+  if(document.body.dataset.stellarEnabled!=='true'){status('This world is not available right now. Return to the main menu.');return;}
   try{
     const {createStellarBrowserWallet}=await import('../assets/stellar-wallet.mjs');
-    api=createStellarBrowserWallet();available=true;status('Connect Stellar wallet to continue.');
-  }catch{status('Unable to load Stellar wallet. Return to Onyx or reload.');}
+    api=createStellarBrowserWallet();available=true;status('Connect your wallet to continue.');
+  }catch{status('Wallet unavailable. Reload or return to the main menu.');}
   render();
 }
 void start();

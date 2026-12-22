@@ -96,6 +96,7 @@ try{
    const page=await browser.newPage({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500});
    const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('Browser:',m.text());});
    await page.goto(origin+'/app/stellar.html');
+   assert.doesNotMatch(await page.locator('body').innerText(),/Onyx|isolated testnet lab|protocol 30/i);
    await page.locator('#stellar-connect').click();
    await page.locator('#username').fill('demo_'+role.toLowerCase());
    assert.equal(await page.locator('#character-stage').isVisible(),true);
@@ -114,9 +115,9 @@ try{
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
-   await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Check availability'}).click();await page.locator('[data-settlement-status]').getByText('Verified disabled configuration',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
+   await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Check availability'}).click();await page.locator('[data-settlement-status]').getByText('Token features are not available yet.',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
    const panel=page.locator('#stellar-facilities');
-   await panel.locator('[data-facility=market]').click();await panel.getByRole('button',{name:'Buy from NPC',exact:true}).click();const npcItem=panel.getByRole('combobox',{name:'Item',exact:true});await npcItem.waitFor({state:'visible'});assert.equal(await npcItem.inputValue(),'seed');assert.equal(await npcItem.locator('option[value="cornSeed"]').count(),1);await panel.getByRole('button',{name:'Review transaction'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm button[value=cancel]').click();
+   await panel.locator('[data-facility=market]').click();await panel.getByRole('button',{name:'Buy from NPC',exact:true}).click();const npcItem=panel.getByRole('combobox',{name:'Item',exact:true});await npcItem.waitFor({state:'visible'});assert.equal(await npcItem.inputValue(),'seed');assert.equal(await npcItem.locator('option[value="cornSeed"]').count(),1);await panel.getByRole('button',{name:'Review action'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm button[value=cancel]').click();
    const facility={Farmer:'field',Rancher:'barn',Chef:'oven',Craftsman:'workshop'}[role];
    await panel.locator('[data-facility='+facility+']').click();
    await panel.locator('.stellar-activity-tabs').getByRole('button',{name:{Farmer:'Care for expanded field',Rancher:'Care for animal',Chef:'Prepare recipe',Craftsman:'Start crafting'}[role],exact:true}).click();

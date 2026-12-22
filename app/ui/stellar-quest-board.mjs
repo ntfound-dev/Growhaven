@@ -52,7 +52,7 @@ export function mountStellarQuestBoard(root,{read,submit,account}){
     const claim=make('section');claim.className='stellar-quest-card';root.append(claim);
     function renderClaimState(){
      claim.replaceChildren();button(claim,'Check reward',async token=>{const d=dateDay(date.value);if(d===null||d>=request.day){notice='Select a completed UTC day.';return;}await loadClaim(token,d);});
-     if(claimDay!==null){claim.append(make('p',entry?entry.claimed?'Reward already claimed.':'Registered; reward amount is determined on-chain.':'No registration for this date.'));
+     if(claimDay!==null){claim.append(make('p',entry?entry.claimed?'Reward already claimed.':'Registered. Check back when rewards are ready.':'No registration for this date.'));
       button(claim,'Claim daily reward',async token=>{
        const d=claimDay;await loadRequest(token);if(!current(token)||!request||d>=request.day)return;
        await loadClaim(token,d);if(!current(token)||entry?.claimed!==false)return;

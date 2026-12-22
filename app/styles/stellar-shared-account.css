@@ -79,3 +79,36 @@ body[data-stellar-shared=true][data-transaction-pending=true] #stellar-pending{b
 body[data-stellar-shared=true] #stellar-pending h3{font:700 clamp(23px,5vw,30px)/1.2 var(--paper-display);color:#f1e3cd}
 body[data-stellar-shared=true] #stellar-receipt{width:auto;min-width:130px;background:transparent;color:#e3b878;border-color:#927456;box-shadow:none}
 body[data-stellar-shared=true] #stellar-pending .stellar-pending-spinner{width:42px;height:42px;border-width:4px}
+
+/* Gameplay is the 3D world; account controls are never the default game screen. */
+body[data-stellar-shared=true][data-stellar-playing=true] .entry{display:block;padding:0;min-height:100dvh}
+body[data-stellar-shared=true][data-stellar-playing=true] .farm-view,
+body[data-stellar-shared=true][data-stellar-playing=true] .account-back,
+body[data-stellar-shared=true][data-stellar-playing=true] #onboarding-progress,
+body[data-stellar-shared=true][data-stellar-playing=true] .secondary-links,
+body[data-stellar-shared=true][data-stellar-playing=true] .farm-entry footer,
+body[data-stellar-shared=true][data-stellar-playing=true]::after{display:none}
+body[data-stellar-shared=true][data-stellar-playing=true] .farm-entry{width:100%;max-width:none;padding:0;margin:0}
+body[data-stellar-shared=true][data-stellar-playing=true] #account-setup{display:block;padding:0;margin:0}
+body[data-stellar-shared=true][data-stellar-playing=true] #stellar-estate{position:relative;inset:auto;margin:0;padding:0;background:none;overflow:visible}
+body[data-stellar-shared=true][data-stellar-playing=true] .stellar-scene-stage{height:100dvh;border-radius:0}
+body[data-stellar-shared=true][data-stellar-playing=true] #stellar-expand-estate{display:none}
+body[data-stellar-shared=true][data-stellar-playing=true] #status:not([hidden]){position:fixed;z-index:8;bottom:110px;left:50%;transform:translateX(-50%);width:min(90%,420px);padding:8px 12px;background:#29252ce8;color:#fff6e4;border:1px solid #a58657;border-radius:8px;pointer-events:none}
+body[data-stellar-shared=true] #stellar-game-menu{position:fixed;z-index:25;top:12px;right:12px;bottom:auto;left:auto;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:0;background:#fbeFC9;color:#3b2a14;--paper-paper:#FBEFC9;--paper-ink:#3B2A14;--paper-muted:#574229;--paper-on-wood:#FFF6E4;--paper-wood:#6B4A2B;--paper-chip:#E4D2A9;--paper-tab:#F4DFAC;--paper-primary:#56734B;--paper-line:#A58657;color-scheme:light}
+body[data-stellar-shared=true] #stellar-game-menu>header{background:#6b4a2b;color:#fff6e4}
+body[data-stellar-shared=true] #stellar-game-menu .game-dialog-content{min-width:0}
+.stellar-player-menu-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body[data-stellar-shared=true] #stellar-game-menu .stellar-player-menu-nav button{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:12px;padding:6px}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane]{min-width:0;display:grid;gap:8px}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] :is(input,select){background:#fbeFC9;color:#3b2a14;border-color:#a58657}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] button:not(.game-primary):not(.game-chip):not(.game-secondary){background:#6b4a2b;color:#fff6e4}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] :is(label,small,summary,a){color:#574229}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] .game-chip[aria-pressed=true]{color:#3b2a14;background:#f2c14e}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] .game-primary{background:#56734b;color:#fff6e4}
+body[data-stellar-shared=true] #stellar-game-menu [data-game-pane] .game-secondary{color:#3b2a14}
+body[data-stellar-shared=true] #stellar-game-menu :is(#stellar-facilities,#stellar-trade){margin:0;border:0;box-shadow:none;background:transparent;max-height:none}
+body[data-stellar-shared=true] #stellar-game-menu #stellar-facilities>header{border-radius:8px}
+body[data-stellar-shared=true] #stellar-game-menu #stellar-facilities .game-dialog-content{padding:8px 0}
+body[data-stellar-shared=true] #stellar-world-recovery{max-width:400px;margin:12vh auto;padding:18px;text-align:center;color:#fff6e4}
+body[data-stellar-shared=true] #stellar-world-recovery button{background:#6b4a2b;color:#fff6e4;margin:4px}
+@media(max-width:600px){body[data-stellar-shared=true] #stellar-game-menu{top:auto;bottom:8px;right:8px;width:calc(100vw - 16px);max-height:78dvh}}

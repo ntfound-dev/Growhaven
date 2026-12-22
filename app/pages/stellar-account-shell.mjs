@@ -52,6 +52,27 @@ export async function mountStellarAccount(){
  const settings=document.createElement("details"),settingsTitle=document.createElement("summary");
  settings.id="stellar-wallet-settings";settings.className="wallet-details";settings.hidden=true;
  settingsTitle.textContent=menuText("walletSettings");settings.append(settingsTitle,account);
+ // Reuse existing actions, but never render the account/test dashboard as gameplay.
+ const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+ const drawer=el("section");drawer.id="stellar-game-menu";drawer.className="village-game-dialog";drawer.hidden=true;drawer.setAttribute("aria-label","Game menu");
+ const header=el("header"),title=el("h2","Menu"),close=el("button","×");close.type="button";close.id="stellar-close-menu";close.setAttribute("aria-label","Close menu");header.append(title,close);drawer.append(header);
+ const content=el("div");content.className="game-dialog-content";drawer.append(content);
+ const nav=el("nav");nav.className="stellar-player-menu-nav";content.append(nav);
+ const pane=(id,nodes)=>{const section=el("section");section.dataset.gamePane=id;section.hidden=true;for(const node of nodes)if(node)section.append(node);content.append(section);return section;};
+ const by=id=>work.querySelector("#"+id),inventory=by("stellar-inventory");
+ const travel=pane("travel",[by("stellar-player-name"),work.querySelector(".player-summary"),by("stellar-needs"),work.querySelector(".small-actions"),by("stellar-exit-estate")]);
+ const home=el("a","Main menu");home.href="./?network=stellar";travel.append(home);
+ pane("supplies",[inventory.previousElementSibling,inventory]);
+ pane("production",[by("stellar-production")]);
+ pane("trade",[by("stellar-order").closest("details"),by("stellar-trade")]);
+ pane("guide",[by("stellar-guide")]);pane("wardrobe",[by("stellar-wardrobe")]);pane("economy",[by("stellar-settlement")]);pane("facilities",[by("stellar-facilities")]);
+ pane("social",[work.querySelector(".stellar-presence")]);pane("wallet",[]);
+ for(const [id,label] of [["travel","Travel"],["supplies","Supplies"],["production","Activities"],["facilities","Facilities"],["trade","Marketplace"],["wardrobe","Wardrobe"],["guide","Guide"],["social","Multiplayer"],["economy","Economy"],["wallet","Wallet"]]){
+  const button=el("button",label);button.type="button";button.className="game-chip";button.dataset.gameMenu=id;nav.append(button);
+ }
+ work.append(drawer);
+ const recovery=el("section");recovery.id="stellar-world-recovery";recovery.hidden=true;recovery.append(el("h2","Your adventure awaits"),el("p","If the world could not open, try again or use the game menu."));
+ const retry=el("button","Enter your home");retry.id="stellar-retry-world";retry.type="button";const recoverMenu=el("button","Game menu");recoverMenu.id="stellar-recovery-menu";recoverMenu.type="button";recovery.append(retry,recoverMenu);work.prepend(recovery);
  // Start with one wallet screen; the controller advances only after a verified read.
  form.hidden=profession.hidden=true;heading.hidden=true;
  root.classList.add("stellar-paper","stellar-shared-account");
@@ -59,7 +80,7 @@ export async function mountStellarAccount(){
  document.body.append(confirmation);
  document.body.dataset.stellarShared="true";
  const stylesheet=document.createElement("link");stylesheet.rel="stylesheet";stylesheet.href="./styles/stellar-entry.css?v=shared-account1";
- const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css?v=loading4";
+ const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css?v=world5";
  const loaded=link=>new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error("Unable to load account styles"));});
  // Use the same two-column HUD disclosure layout in the shared account route.
  const hud=document.createElement("link");hud.rel="stylesheet";hud.href="./styles/hud-disclosure.css";

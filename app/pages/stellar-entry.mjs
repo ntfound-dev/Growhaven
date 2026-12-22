@@ -15,7 +15,24 @@ const shared=document.body.dataset.stellarShared==='true';
 const sharedIds={'stellar-create':'create','stellar-connect':'connect','stellar-status':'status','stellar-starter':'profession','stellar-confirm-profession':'choose-role','stellar-referral':'referral-code'};
 const $=id=>document.getElementById(shared?sharedIds[id]??id:id);
 const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
-let selectedProfession=null,needsFunding=false;
+let selectedProfession=null,needsFunding=false,autoEnteredAccount=null;
+const drawer=$('stellar-game-menu');
+function showPlayerMenu(view='travel',fixtureOnly=false){
+ if(!shared||!drawer)return;
+ drawer.hidden=false;
+ for(const pane of drawer.querySelectorAll('[data-game-pane]'))pane.hidden=pane.dataset.gamePane!==view;
+ for(const button of drawer.querySelectorAll('[data-game-menu]'))button.setAttribute('aria-pressed',String(button.dataset.gameMenu===view));
+ const tabs=$('stellar-facilities').querySelector('.facility-tabs');if(tabs)tabs.hidden=view==='facilities'&&fixtureOnly;
+ $('stellar-estate').dataset.menuOpen='true';
+ drawer.querySelector('.game-dialog-content').scrollTop=0;
+}
+function hidePlayerMenu(){if(!shared||!drawer)return;drawer.hidden=true;$('stellar-estate').dataset.menuOpen='false';}
+if(shared){
+ for(const button of drawer.querySelectorAll('[data-game-menu]'))button.onclick=()=>showPlayerMenu(button.dataset.gameMenu);
+ $('stellar-close-menu').onclick=hidePlayerMenu;
+ $('stellar-recovery-menu').onclick=()=>showPlayerMenu();
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden&&!document.querySelector('dialog[open]'))hidePlayerMenu();});
+}
 let receiptTimer=null,receiptHash=null,receiptChecks=0,confirmedReceipt=null;
 const stopReceiptCheck=()=>{clearTimeout(receiptTimer);receiptTimer=null;};
 // Poll only the existing receipt; never sign, submit or replay a transaction.
@@ -40,30 +57,31 @@ let api=null,player=null,loaded=false,busy=false,available=false,estate=null,est
 const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,page:marketPage,submit:(label,op,args)=>run(()=>submit(label,op,args))});
-const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
+const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id)){if(shared)showPlayerMenu('facilities',true);else $('stellar-facilities').scrollIntoView({block:'start'});}}});
 const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-wardrobe-content]'),{submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').setAttribute('aria-label',value?'Reduce view':'Expand view');$('stellar-expand-estate').querySelector('span').textContent=value?'Reduce':'View';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
 // Same disclosure controller as Gno; independent Stellar view preferences.
 installHudVisibility(document,$('stellar-left-toggle'),{key:'growhaven:stellar:hud:left',targets:[$('estate-resource-hud'),$('stellar-hud-left-actions')],label:'player HUD',defaultOpen:true});
 installHudVisibility(document,$('stellar-right-toggle'),{key:'growhaven:stellar:hud:right',targets:[$('stellar-hud-tools')],label:'world tools',defaultOpen:true,onChange:open=>{if(!open)$('stellar-estate').querySelector('.estate-navigation').open=false;}});
-$('stellar-hud-menu').onclick=()=>{expandEstate(false);$('stellar-player-name').scrollIntoView({block:'start'});};
+$('stellar-hud-menu').onclick=()=>{if(shared){if(drawer.hidden)showPlayerMenu();else hidePlayerMenu();}else{expandEstate(false);$('stellar-player-name').scrollIntoView({block:'start'});}};
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateAccount=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
-$('stellar-exit-estate').onclick=()=>{closeEstate();render();};
+$('stellar-exit-estate').onclick=()=>{hidePlayerMenu();closeEstate();render();};
 async function enterArea(area){
  const role=validRole(player);if(!role||!loaded||api.pending())return;
- if(estate&&estateArea===area)return;
- closeEstate();
+ if(estate&&estateArea===area){hidePlayerMenu();return;}
+ hidePlayerMenu();closeEstate();
  try{
   const {mountStellarEstate}=await import('../world/stellar-estate.mjs');
   $('stellar-estate').hidden=false;
   estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,verifyChat:async presence=>{if(busy||!loaded||api.pending())throw Error('Resolve wallet request first');const account=api.account();busy=true;try{await presence.verifyChat(account,challenge=>api.signChat(challenge));}finally{busy=false;render();}},onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
    if(id==='return-estate'){void run(()=>enterArea('estate'));return;}
-   if(facilities.open(id,fixture)){expandEstate(false);if(estateArea==='village'&&id==='orders'){$('stellar-trade').open=true;$('stellar-trade').scrollIntoView({block:'start'});}else $('stellar-facilities').scrollIntoView({block:'start'});}
+   if(facilities.open(id,fixture)){if(shared){if(estateArea==='village'&&id==='orders'){showPlayerMenu('trade');$('stellar-trade').open=true;}else showPlayerMenu('facilities',true);}else{expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}
   }});estateRole=role;estateAccount=api.account();estateArea=area;render();
- }catch(error){console.warn('Stellar scene initialization failed',error);closeEstate();render();status('3D is not available on this device. Use your facility panels below.');}
+ }catch(error){console.warn('Stellar scene initialization failed',error);closeEstate();render();status('Your world could not open. Try again from the game menu.');}
 }
 $('stellar-enter-estate').onclick=()=>void run(()=>enterArea('estate'));
+if(shared)$('stellar-retry-world').onclick=()=>void run(()=>enterArea('estate'));
 $('stellar-enter-village').onclick=()=>void run(()=>enterArea('village'));
 window.addEventListener('pagehide',closeEstate);
 const status=text=>{const el=$('stellar-status');el.textContent=text;el.hidden=false;};
@@ -93,11 +111,18 @@ function render(){
     document.querySelector('.account-heading').hidden=!creating;
     $('wallet-safety').hidden=!!account;
     $('stellar-wallet-settings').hidden=!account||!!pending&&receiptChecks<12;
+    const ready=!$('stellar-work').hidden,settings=$('stellar-wallet-settings'),walletPane=drawer.querySelector('[data-game-pane=wallet]');
+    if(ready&&settings.parentElement!==walletPane)walletPane.append(settings);
+    if(!ready&&settings.parentElement===walletPane)$('account-setup').append(settings);
+    document.body.dataset.stellarPlaying=String(ready);
+    $('stellar-world-recovery').hidden=!!estate||busy;
+    drawer.querySelector('[data-game-menu=production]').hidden=estateArea==='village';
     const message=$('stellar-status').textContent;
     const choosing=!$('stellar-starter').hidden;
     document.body.dataset.transactionPending=String(!!pending);
     // Each onboarding stage has a single heading and instruction.
-    $('stellar-status').hidden=(creating&&message==='Create a character to begin.')||
+    $('stellar-status').hidden=(ready&&['Your workplace is ready.','Success! Your progress has been saved.','Opening your adventure…'].includes(message))||
+      (creating&&message==='Create a character to begin.')||
       (choosing&&['Choose your permanent profession.','Success! Your progress has been saved.','Your character is ready.'].includes(message))||
       (!!pending&&['Still waiting for confirmation. Please do not repeat the action.','Check your pending transaction.','Checking your action…','Opening your adventure…'].includes(message));
   }
@@ -118,7 +143,7 @@ function render(){
     $('stellar-property').textContent='Your home';
     const stock=$('stellar-inventory');stock.replaceChildren();
     for(const [item,qty] of Object.entries(player.inventory??{})){
-      const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=item;dd.textContent=String(qty);stock.append(dt,dd);
+      const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=({seed:'Wheat seed',cornSeed:'Corn seed',tomatoSeed:'Tomato seed'})[item]??item.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,ch=>ch.toUpperCase());dd.textContent=String(qty);stock.append(dt,dd);
     }
     $('stellar-work-title').textContent=({Farmer:'Starter farm',Rancher:'Hen house',Chef:'Kitchen',Craftsman:'Workshop'})[role];
     const job=role==='Farmer'?player.crop?.[1]:role==='Rancher'?player.animals?.['0']:player.jobs?.['0'];
@@ -155,7 +180,12 @@ function errorMessage(error){
 }
 async function run(fn){
   if(busy||!available)return;busy=true;render();
-  try{await fn();}
+  try{await fn();
+    // Both returning players and new professions enter the world automatically.
+    if(shared&&loaded&&validRole(player)&&player.starter?.[0]==='Claimed'&&!api.pending()&&!confirmedReceipt&&autoEnteredAccount!==api.account()){
+      autoEnteredAccount=api.account();render();await enterArea(new URLSearchParams(location.search).get('entry')==='village'?'village':'estate');
+    }
+  }
   catch(error){status(errorMessage(error));}
   finally{busy=false;render();}
 }
@@ -294,7 +324,7 @@ $('stellar-fund').onclick=()=>void run(async()=>{
   if(api.account()!==account)throw Error('Wallet account changed during funding');
   await refresh();
 });
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();confirmedReceipt=null;needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();autoEnteredAccount=null;hidePlayerMenu();confirmedReceipt=null;needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('username').value;

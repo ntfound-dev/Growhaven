@@ -152,7 +152,15 @@ try{
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-work').waitFor({state:'visible',timeout:25000});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
+   await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});
+   assert.equal(await page.locator('#stellar-game-menu').isVisible(),false);
+   assert.equal(await page.locator('#stellar-facilities').isVisible(),false);
+   assert.equal(await page.locator('#stellar-order').isVisible(),false);
+   const menu=async id=>{if(!await page.locator('#stellar-game-menu').isVisible())await page.locator('#stellar-hud-menu').click();await page.locator('[data-game-menu='+id+']').click();};
+   const closeMenu=async()=>{if(await page.locator('#stellar-game-menu').isVisible())await page.locator('#stellar-close-menu').click();};
+   await menu('economy');
    await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Check availability'}).click();await page.locator('[data-settlement-status]').getByText('Token features are not available yet.',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
+   await menu('facilities');
    const panel=page.locator('#stellar-facilities');
    await panel.locator('[data-facility=market]').click();await panel.getByRole('button',{name:'Buy from NPC',exact:true}).click();const npcItem=panel.getByRole('combobox',{name:'Item',exact:true});await npcItem.waitFor({state:'visible'});assert.equal(await npcItem.inputValue(),'seed');assert.equal(await npcItem.locator('option[value="cornSeed"]').count(),1);await panel.getByRole('button',{name:'Review action'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm button[value=cancel]').click();
    const facility={Farmer:'field',Rancher:'barn',Chef:'oven',Craftsman:'workshop'}[role];
@@ -166,9 +174,9 @@ try{
    if(['Chef','Craftsman'].includes(role)){await panel.getByRole('button',{name:'Check ingredients'}).click();await panel.locator('.facility-result').getByText('Seed: 6 / 2',{exact:false}).waitFor();}
 
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
-   await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
+   await menu('guide');await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
    await page.locator('#stellar-guide summary').click();
-   await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-all]').click();await page.locator('[data-trade-list] button').waitFor();await page.locator('[data-trade-older]').click();await page.getByRole('button',{name:/#2 ·/}).waitFor();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
+   await menu('trade');await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-all]').click();await page.locator('[data-trade-list] button').waitFor();await page.locator('[data-trade-older]').click();await page.getByRole('button',{name:/#2 ·/}).waitFor();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
    assert.ok(await page.locator('#stellar-trade .chef-tile').count()>0);
@@ -176,16 +184,17 @@ try{
    await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Listing number').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm').getByRole('button',{name:'Cancel',exact:true}).click();await page.getByLabel('Trade type').selectOption('order');
    await page.locator('#stellar-trade summary').click();
+   await closeMenu();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){
-    await page.locator('#stellar-enter-estate').click();
+    await menu('travel');await page.locator('#stellar-enter-estate').click();
     try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#status').textContent(),errors);throw error;}
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
     if(role==='Farmer'){
      assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');
-     await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
+     await menu('social');await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
      await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="0"]').waitFor();
-     console.log('PASS opt-in anonymous Stellar peer rendering and removal');
+     await closeMenu();console.log('PASS opt-in anonymous Stellar peer rendering and removal');
     }
     assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
     assert.equal(await page.locator('[data-estate-hud] img[data-hud-art=coins]').count(),1);
@@ -227,7 +236,7 @@ try{
     console.log('PASS Farmer walked through home door and exited');
    }
    if(viewport.width===1280&&role==='Farmer'){
-    await page.locator('#stellar-wardrobe summary').click();
+    await menu('wardrobe');await page.locator('#stellar-wardrobe summary').click();
     await page.locator('#stellar-wardrobe .v015-slots').getByRole('button',{name:'Top',exact:true}).click();
     assert.ok(await page.locator('#stellar-wardrobe .v015-garment').count()>0);
     await page.locator('#stellar-wardrobe').getByRole('button',{name:'Unequip',exact:true}).click();
@@ -239,7 +248,7 @@ try{
     await page.locator('#stellar-wardrobe summary').click();
     console.log('PASS confirmed cosmetic equip and unequip updates live avatar');
    }
-   await panel.locator('[data-facility=quests]').click();
+   await menu('facilities');await panel.locator('[data-facility=quests]').click();
    await panel.getByRole('button',{name:'Refresh daily quest'}).click();
    await panel.getByRole('button',{name:'Complete daily request'}).waitFor();
    assert.equal(await panel.getByRole('button',{name:'Complete daily request'}).isDisabled(),true);
@@ -252,7 +261,7 @@ try{
    assert.equal(await page.locator('#stellar-facilities .stellar-activity-tabs [aria-pressed=true]').count(),1);
    assert.match(await page.locator('.apiary-overview').textContent(),/6 stored \+ 3 reserved \/ 24 capacity/);
    if(viewport.width===1280&&['Chef','Craftsman'].includes(role)){
-    await page.locator('#stellar-estate canvas').click();
+    await closeMenu();await page.locator('#stellar-estate canvas').click();
     const target=role==='Chef'?'cafe':'workshop',front=role==='Chef'?-18.4:-19.4;
     const move=async(key,predicate,arg)=>{await page.keyboard.down(key);try{await page.waitForFunction(predicate,arg,{timeout:45000});}finally{await page.keyboard.up(key);}};
     // Walk across the front approach and through the actual door; no injected position.
@@ -264,7 +273,7 @@ try{
     console.log('PASS '+role+' walked through real doorway and exited');
    }
    if(role==='Rancher'){
-    await page.locator('[data-facility=apiary]').click();
+    await menu('facilities');await page.locator('[data-facility=apiary]').click();
     assert.match(await page.locator('.apiary-overview').textContent(),/Hive #15 · Colony #21/);
     await page.locator('#stellar-facilities .stellar-activity-tabs').getByRole('button',{name:'Assign colony to hive',exact:true}).click();
     const inputs=page.locator('.facility-fields select');
@@ -272,7 +281,7 @@ try{
     await page.locator('#stellar-facilities .stellar-activity-tabs').getByRole('button',{name:'Care for bees',exact:true}).click();
     assert.equal(await inputs.nth(0).inputValue(),'21');
    }
-   await page.evaluate(()=>window.holdReceipt=true);
+   await menu('production');await page.evaluate(()=>window.holdReceipt=true);
    await page.getByRole('button',{name:action,exact:true}).click();
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-pending').waitFor({state:'visible'});
@@ -288,15 +297,15 @@ try{
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-confirmed-operation'),role==='Farmer'?'crop_action':role==='Rancher'?'animal_action':'start_job');
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-work-motion'),({Farmer:'plant',Rancher:'animal-water',Chef:'bake',Craftsman:'hammer'})[role]);
     if(role==='Farmer'){
-     await page.locator('#stellar-enter-village').click();await page.locator('#stellar-estate[data-area=village][data-scene=ready]').waitFor();
+     await menu('travel');await page.locator('#stellar-enter-village').click();await page.locator('#stellar-estate[data-area=village][data-scene=ready]').waitFor();
      assert.equal(await page.locator('#stellar-production').isVisible(),false);assert.equal(await page.locator('[data-facility=field]').count(),0);assert.equal(await page.locator('[data-facility=orders]').count(),1);
-     await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
-     await page.locator('#stellar-estate canvas').click();await page.keyboard.down('w');try{await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.near==='return-estate',{timeout:30000});}finally{await page.keyboard.up('w');}
+     await menu('social');await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
+     await closeMenu();await page.locator('#stellar-estate canvas').click();await page.keyboard.down('w');try{await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.near==='return-estate',{timeout:30000});}finally{await page.keyboard.up('w');}
      await page.locator('[data-interact]').click();await page.locator('#stellar-estate[data-area=estate][data-scene=ready]').waitFor();
-     assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');assert.equal(await page.locator('#stellar-production').isVisible(),true);
+     assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');assert.equal(await page.locator('#stellar-production').isVisible(),false);
      console.log('PASS Public Village shared room, public facility filter and return portal');
     }
-    await page.locator('#stellar-exit-estate').click();
+    await menu('travel');await page.locator('#stellar-exit-estate').click();
     assert.equal(await page.locator('#stellar-estate canvas').count(),0);
    }
    assert.deepEqual(errors,[]);

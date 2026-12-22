@@ -95,15 +95,16 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  setCosmetics(cosmetics);
  // Anonymous visual peers are not collision obstacles or transaction actors.
  const peers=createEstatePeers(T,scene,31);
- const join=root.querySelector('[data-stellar-presence]'),presenceStatus=root.querySelector('[data-presence-status]');
- const chat=root.querySelector('[data-stellar-chat]'),verify=chat.querySelector('[data-chat-verify]'),input=chat.querySelector('input[type=text]'),send=chat.querySelector('[data-chat-send]'),chatStatus=chat.querySelector('[data-chat-status]'),mute=chat.querySelector('[data-chat-mute]');
+ const social=root.parentElement.querySelector('[data-game-pane=social]')??root;
+ const join=social.querySelector('[data-stellar-presence]'),presenceStatus=social.querySelector('[data-presence-status]');
+ const chat=social.querySelector('[data-stellar-chat]'),verify=chat.querySelector('[data-chat-verify]'),input=chat.querySelector('input[type=text]'),send=chat.querySelector('[data-chat-send]'),chatStatus=chat.querySelector('[data-chat-status]'),mute=chat.querySelector('[data-chat-mute]');
  let muted=false;
  const reports=mountStellarChatReports(chat.querySelector('[data-chat-reports]'),{report:(...args)=>presence.report(...args)});
  const presence=createStellarPresence({role:village?'Village':role,onChatState:state=>{
-  chat.hidden=!presence.active()||!state.enabled;verify.disabled=!state.enabled||state.busy;input.disabled=!state.verified||state.busy;send.disabled=input.disabled;chatStatus.textContent=state.busy?'Waiting for wallet…':state.verified?'Chat key verified · 15 minute session':'Verify your key to chat.';
+  chat.hidden=!presence.active()||!state.enabled;verify.disabled=!state.enabled||state.busy;input.disabled=!state.verified||state.busy;send.disabled=input.disabled;chatStatus.textContent=state.busy?'Waiting for wallet…':state.verified?'Chat enabled · 15 minutes':'Enable chat to send messages.';
  },onVisitors:list=>{reports.update(list);peers.update(muted?list.map(({id,x,z})=>({id,x,z})):list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
- root.querySelector('[data-presence-description]').textContent=village?'Share approximate position with anonymous visitors of all professions.':'Share approximate position with anonymous visitors of your profession.';
- root.dataset.peers='0';join.textContent='Join shared room';join.setAttribute('aria-pressed','false');presenceStatus.textContent='Solo · presence off';
+ social.querySelector('[data-presence-description]').textContent=village?'Share approximate position with anonymous visitors of all professions.':'Share approximate position with anonymous visitors of your profession.';
+ root.dataset.peers='0';join.textContent='Join shared room';join.setAttribute('aria-pressed','false');presenceStatus.textContent='Playing solo';
  chat.hidden=true;verify.disabled=true;input.disabled=true;send.disabled=true;mute.checked=false;
  verify.onclick=async()=>{if(!verifyChat)return;try{await verifyChat(presence);}catch{chatStatus.textContent='Verification was cancelled or unavailable.';}};
  send.onclick=()=>{if(presence.say(input.value)){input.value='';chatStatus.textContent='Message queued for next room update.';}};
@@ -118,7 +119,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;knob.style.transform='translate('+x*22+'px,'+y*22+'px)';};
  const reset=()=>{pointer=null;x=y=0;knob.style.transform='';};
  joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
- const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
+ const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||root.dataset.menuOpen==='true'||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}

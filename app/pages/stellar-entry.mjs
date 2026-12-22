@@ -1,3 +1,4 @@
+import {mountCharacterStage,renderOnboardingPhase,renderProfessionDetail} from '../ui/onboarding-presentation.mjs';
 import {mountStellarWardrobe} from '../ui/stellar-wardrobe.mjs';
 import {projectStellarWardrobe} from '../chain/stellar-wardrobe-view.mjs';
 import {mountStellarTrade} from '../ui/stellar-trade.mjs';
@@ -11,6 +12,8 @@ import {quickProductionActions} from '../chain/stellar-production-view.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
+const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
+let selectedProfession=null;
 const roles=['Farmer','Rancher','Chef','Craftsman'];
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null,confirmedAccount=null,estateAccount=null;
 const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
@@ -56,11 +59,15 @@ function render(){
   $('stellar-create').hidden=!account||!loaded||player!==null||!!pending;
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
+  const creating=!$('stellar-create').hidden;
+  document.body.classList.toggle('account-active',creating);
+  characterStage.sync(creating);
+  renderOnboardingPhase(!account?'wallet':pending||!loaded?'loading':creating?'character':!$('stellar-starter').hidden?'profession':'adventure');
   if(estate&&(!account||estateAccount!==account||(!loaded&&!pending&&!busy)||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
     facilities.setRole(role,estateArea);
     $('stellar-production').hidden=estateArea==='village';$('stellar-guide').hidden=estateArea==='village';
-    $('stellar-exit-estate').textContent=estateArea==='village'?'Leave Public Village':'Leave 3D estate';
+    $('stellar-exit-estate').textContent=estateArea==='village'?'Leave Public Village':'Leave your home';
     facilities.setPlayer(player);
     handbook.setRole(role);trade.setPlayer(player);
     estate?.setPlayer(player);estate?.setCosmetics(cosmetics);wardrobe.setView(cosmetics,player.character_nft);
@@ -68,7 +75,7 @@ function render(){
     $('stellar-player-name').textContent=player.username;
     $('stellar-role').textContent=role;
     $('stellar-coin').textContent=player.coin+' Coin';
-    $('stellar-property').textContent='Property #'+player.property_nft;
+    $('stellar-property').textContent='Your home';
     const stock=$('stellar-inventory');stock.replaceChildren();
     for(const [item,qty] of Object.entries(player.inventory??{})){
       const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=item;dd.textContent=String(qty);stock.append(dt,dd);
@@ -83,6 +90,8 @@ function render(){
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
+  $('stellar-confirm-profession').disabled=busy||!available||!selectedProfession;
+  characterStage.sync(creating);
   const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!loaded||!!pending||!$('stellar-estate').dataset.near;
   settlement.setContext(account&&loaded&&role&&!pending?account:null);settlement.setBusy(busy||!available||!!pending);
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
@@ -151,14 +160,14 @@ async function receipt(){
     if(result.operation==='create_order'&&Number.isSafeInteger(result.result)){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
-    }else status('Action confirmed on Stellar Testnet.'+(Number.isSafeInteger(result.result)?' Result #'+result.result+'.':''));
+    }else status('Success! Your progress has been saved.');
   }else if(result.status==='EXPIRED')status('The previous transaction expired without being recorded. Your progress has been refreshed. You may review a new action.');
   else status('The network rejected this transaction. Your confirmed state has been refreshed.');
   submittedMotion=null;
 }
 async function submit(label,operation,args){
   if(!loaded||confirmedAccount!==api.account()||api.pending())throw Error('Resolve previous pending transaction');
-  status('Checking the action with Stellar…');
+  status('Checking your action…');
   if(operation==='npc_buy'||operation==='npc_sell'){
     const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);
     if(!offer){status('NPC trade unavailable. Check stock, Coin, warehouse space and quantity.');return;}
@@ -209,12 +218,17 @@ $('stellar-refresh').onclick=()=>void run(refresh);
 $('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
-  const name=$('stellar-name').value.trim();
+  const name=$('username').value.trim();
   if(!await api.read('username_available',[name])){status('Choose another username.');return;}
   const ref=$('stellar-referral').value;
-  await submit('Create '+name,ref?'create_character_ref':'create_character',[name,$('stellar-gender').value,...(ref?[Number(ref)]:[])]);
+  await submit('Create '+name,ref?'create_character_ref':'create_character',[name,($('stellar-create').elements.gender.value==='female'?'Female':'Male'),...(ref?[Number(ref)]:[])]);
 });};
-for(const button of document.querySelectorAll('[data-role]'))button.onclick=()=>void run(()=>submit('Choose '+button.dataset.role+' permanently','start_profession',[button.dataset.role]));
+for(const button of document.querySelectorAll('[data-role]'))button.onclick=()=>{
+  selectedProfession=button.dataset.role;
+  for(const option of document.querySelectorAll('[data-role]'))option.setAttribute('aria-pressed',String(option===button));
+  renderProfessionDetail(selectedProfession);render();
+};
+$('stellar-confirm-profession').onclick=()=>{if(roles.includes(selectedProfession))void run(()=>submit('Choose '+selectedProfession+' permanently','start_profession',[selectedProfession]));};
 $('stellar-order').onsubmit=e=>{e.preventDefault();void run(()=>submit('Post request and reserve Coin','create_order',[$('stellar-order-item').value,Number($('stellar-order-qty').value),Number($('stellar-order-reward').value),600n,false]));};
 $('stellar-cancel-order').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const id=Number($('stellar-order-id').value);

@@ -8,7 +8,7 @@ import {mountStellarAutoSignPanel} from '../../packages/wallet/stellar/session-p
 import {STELLAR_TESTNET as network} from '../../packages/wallet/stellar/networks.mjs';
 
 const $=id=>document.getElementById(id),status=m=>{$('lab-status').textContent=m;};
-let lifecycle,recovery,panel,timer,feeLifecycle,feeAccount,feeReady=false,feeRpc,feeStorageKey,busy=false,token='',unknownReceipt=false,expectedOwner=null,identityBusy=false,identityOK=false,lastCheck=0;
+let lifecycle,recovery,panel,timer,feeLifecycle,feeAccount,feeReady=false,feeRpc,feeStorageKey,busy=false,expectedOwner=null,identityBusy=false,identityOK=false,lastCheck=0;
 const dialog=$('village-session-dialog');
 const feeSection=document.createElement('section');
 feeSection.hidden=true;
@@ -18,13 +18,6 @@ const feeOptions={maxFeeStroops:10000n,confirm:async d=>window.confirm(d.method+
 function ownerPending(){return expectedOwner?readOwnerJournal(localStorage,expectedOwner)?.record:null;}
 function stopFee(){feeReady=false;recovery?.stop();feeAccount?.stop();feeAccount=null;}
 
-async function request(method,body){
- if(!['prepare','submit','receipt'].includes(method)||!token)throw Error('Lab not connected');
- const response=await fetch('/'+method,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
- if(!response.ok)throw Error('Request not confirmed; check receipt');
- return response.json();
-}
 function render(){
  const pending=ownerPending(),grant=lifecycle?.status(),active=feeReady&&identityOK&&grant?.phase==='active'&&Number(grant.expires)*1000>Date.now()&&!lifecycle.pending();
  for(const button of document.querySelectorAll('[data-recovery]'))button.disabled=busy||!active||!!pending;
@@ -63,7 +56,7 @@ $('lab-connect').onclick=()=>run(async()=>{
  if(owner!==config.owner||(await getNetworkDetails()).networkPassphrase!==network.networkPassphrase)throw Error('Wrong owner or network');
  const wallet={getAddress,getNetworkDetails,signTransaction};
  lifecycle=createSessionOwnerLifecycle({sdk,wallet,owner,account:config.account,policy:config.policy,verifier:config.verifier});
- expectedOwner=owner;identityOK=true;lastCheck=Date.now();token=access;$('lab-token').value='';$('lab-token').disabled=true;$('lab-connect').disabled=true;
+ expectedOwner=owner;identityOK=true;lastCheck=Date.now();$('lab-token').value='';$('lab-token').disabled=true;$('lab-connect').disabled=true;
  feeRpc=new sdk.rpc.Server(network.rpcUrl);
  feeLifecycle=createPlayerFeeLifecycle({sdk,wallet,owner,server:feeRpc});
  feeStorageKey='growhaven:stellar:lab:payer:'+owner;
@@ -89,7 +82,9 @@ $('lab-connect').onclick=()=>run(async()=>{
   status('Fee receipt: '+r.status);await panel.refresh();
  });
  $('lab-refund').onclick=()=>run(async()=>{
-  if(ownerPending()||lifecycle.status().phase==='active')return;
+  if(!await verifyIdentity()||ownerPending())return;
+  const state=await lifecycle.inspect();
+  if(state.rule!==null)throw Error('Revoke the on-chain session before refund');
   stopFee();
   await verifyPlayerFeeAccount(sdk,feeRpc,$('lab-payer').value,owner);
   const r=await feeLifecycle.refund($('lab-payer').value,feeOptions);status('Refund submitted: '+r.hash);
@@ -108,8 +103,8 @@ for(const b of document.querySelectorAll('[data-recovery]'))b.onclick=()=>run(as
  if(!feeReady||!recovery||verified.phase!=='active'||verified.expires*1000<=Date.now()||lifecycle.pending()||ownerPending())throw Error('Verified session unavailable');
  const result=await recovery.recover(b.dataset.recovery);status('Submitted: '+result.hash+'. Check receipt.');
 });
-$('lab-receipt').onclick=()=>run(async()=>{if(!await verifyIdentity())return;const r=await recovery.receipt();
+$('lab-receipt').onclick=()=>run(async()=>{if(!await verifyIdentity())return;const r=await feeLifecycle.receipt();
  status('Recovery receipt: '+r.status+(r.hash?' · '+r.hash:''));await panel.refresh();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastCheck=0;identityOK=false;render();void pollIdentity();}});
-window.addEventListener('pagehide',()=>{clearInterval(timer);stopFee();panel?.dispose();token='';identityOK=false;expectedOwner=null;});
+window.addEventListener('pagehide',()=>{clearInterval(timer);stopFee();panel?.dispose();identityOK=false;expectedOwner=null;});
 $('lab-connect').disabled=false;status('Connect the allowlisted Testnet wallet.');

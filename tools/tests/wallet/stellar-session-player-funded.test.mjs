@@ -47,7 +47,7 @@ const wallet={getAddress:async()=>({address}),getNetworkDetails:async()=>({netwo
  const tx=sdk.TransactionBuilder.fromXdr(xdr,network.networkPassphrase);tx.sign(owner);
  return {signedTxXdr:tx.toXdr(),signerAddress:address};
 }};
-const rpc={getNetwork:async()=>({passphrase:network.networkPassphrase}),getLatestLedger:async()=>({sequence:100}),getAccount:async()=>source(),sendTransaction:async tx=>{sends++;return {hash:tx.hash().toString('hex'),status:'PENDING'};}};
+const rpc={getNetwork:async()=>({passphrase:network.networkPassphrase}),getLatestLedger:async()=>({sequence:100}),getAccount:async()=>source(),sendTransaction:async tx=>{sends++;return {hash:Array.from(tx.hash(),b=>b.toString(16).padStart(2,'0')).join(''),status:'PENDING'};}};
 const lifecycle=createPlayerFeeLifecycle({sdk,wallet,owner:address,server:rpc,storage:store,locks});
 const options={depositStroops:50000000n,maxFeeStroops:1000n,confirm:async()=>true};
 await assert.rejects(()=>lifecycle.fund(fresh,{...options,confirm:async()=>false}),/cancelled/);

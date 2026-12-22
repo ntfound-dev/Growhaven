@@ -17,6 +17,8 @@ on:
       - 'app/ui/controls.mjs'
       - 'app/ui/camera-gestures.mjs'
       - 'app/ui/production-panel-ui.mjs'
+      - 'app/world/estate-production-ui.mjs'
+      - 'app/styles/estate-production-ui.css'
       - 'app/styles/game-hud-surface.css'
       - 'app/styles/hud-disclosure.css'
       - 'app/styles/stellar-shared-account.css'

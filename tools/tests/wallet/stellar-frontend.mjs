@@ -177,6 +177,13 @@ try{
    if(role==='Farmer')assert.deepEqual(await panel.locator('.facility-fields select').nth(1).locator('option').allTextContents(),['Plant']);
    if(role==='Rancher'){const animalSlot=panel.locator('.facility-fields select').first();await animalSlot.selectOption('1');assert.deepEqual(await panel.locator('.facility-fields select').nth(2).locator('option').allTextContents(),['hay','cattle Feed']);}
    if(role!=='Rancher'){assert.ok(await panel.locator('.stellar-item-picker button').count()>0);}
+   if(['Chef','Craftsman'].includes(role)){
+    const cards=panel.locator('.shared-production-picker .estate-recipe');
+    assert.ok(await cards.count()>0);
+    const picker=cards.first().locator('.estate-recipe-select');
+    await picker.click();assert.equal(await picker.getAttribute('aria-pressed'),'true');
+    assert.equal(await cards.first().getAttribute('data-selected'),'true');
+   }
    if(['Chef','Craftsman'].includes(role)){await panel.getByRole('button',{name:'Check ingredients'}).click();await panel.locator('.facility-result').getByText('Seed: 6 / 2',{exact:false}).waitFor();}
 
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');

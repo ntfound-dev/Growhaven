@@ -2,7 +2,7 @@ import {warehouseView} from './stellar-estate-view.mjs';
 import {projectStellarApiary,apiaryChoices} from './stellar-apiary-view.mjs';
 import {groupsFor,actorReads} from './stellar-actions.mjs';
 import {breedingChoices} from './stellar-breeding-view.mjs';
-import {createProductionPanelUI} from '../ui/production-panel-ui.mjs';
+import {createProductionPanelUI,createEstateRecipeCard} from '../ui/production-panel-ui.mjs';
 import {marketArt} from '../market/market-art.mjs';
 import {fieldCards,animalCards,jobCards,productionSlots,cropChoices,animalFeedChoices,cafeTickets,cafeMenu} from './stellar-production-view.mjs';
 import {mountStellarQuestBoard} from '../ui/stellar-quest-board.mjs';
@@ -77,9 +77,15 @@ export function mountStellarFacilities(root,{read,submit,account}){
    if(input.type!=='hidden')input.setAttribute('aria-label',playerLabel);
    label.append(input);fields.append(label);controls.push({input,type:f.type});
    if(f.options&&f.type==='Symbol'&&['Recipe','Product','Equipment','Crop','Meal','Feed','Item','Offer item','Requested item'].includes(f.label)&&!['npc_buy','npc_sell','npc_quote'].includes(item.operation)){
-    const picker=make('div');picker.className='stellar-item-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choose '+f.label.toLowerCase());
-    const sync=()=>{for(const btn of picker.children)btn.setAttribute('aria-pressed',String(btn.dataset.item===input.value));};
-    for(const value of f.options){const btn=make('button');btn.type='button';btn.className='game-chip';btn.dataset.item=value;btn.append(artFor(value),make('span',human(value)));btn.onclick=()=>{if(!busy){input.value=value;sync();if(item.operation==='cafe_queue'&&f.label==='Meal')showFields(true);}};picker.append(btn);}
+    const picker=make('div'),recipe=['Recipe','Product','Equipment'].includes(f.label)&&['prep','stove','oven','drinks','workshop'].includes(group.id);
+    picker.className='stellar-item-picker'+(recipe?' shared-production-picker':'');picker.setAttribute('role','group');picker.setAttribute('aria-label','Choose '+f.label.toLowerCase());
+    const sync=()=>{for(const btn of picker.querySelectorAll('button[data-item]')){const selected=btn.dataset.item===input.value;btn.setAttribute('aria-pressed',String(selected));if(recipe)btn.closest('.estate-recipe').dataset.selected=String(selected);}};
+    for(const value of f.options){
+     const btn=make('button',recipe?'Choose':undefined);btn.type='button';btn.className='game-chip';btn.dataset.item=value;
+     btn.onclick=()=>{if(!busy){input.value=value;sync();if(item.operation==='cafe_queue'&&f.label==='Meal')showFields(true);}};
+     if(recipe){btn.setAttribute('aria-label','Choose '+human(value));picker.append(createEstateRecipeCard({doc:root.ownerDocument,artFor,item:value,title:human(value),pick:btn,selected:value===input.value}));}
+     else{btn.append(artFor(value),make('span',human(value)));picker.append(btn);}
+    }
     input.hidden=true;label.after(picker);sync();
    }
   }

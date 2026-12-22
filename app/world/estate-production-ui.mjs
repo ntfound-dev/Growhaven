@@ -1,3 +1,4 @@
+import {createEstateRecipeCard} from "../ui/production-panel-ui.mjs";
 import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
 import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-7";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
@@ -48,13 +49,9 @@ function renderChefWorkstation(options){
  }
  const choices=[];
  const tile=(item,description,action,req=[],type="")=>{
-  const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
-  if(item)row.append(artFor(item));if(item)top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));
-  copy.append(top,make("p",description));
-  if(req.length){const needs=make("div",undefined,"estate-ingredients");for(const r of req){const chip=make("span",human(r.item)+" "+r.owned+"/"+r.required);chip.dataset.available=String(r.owned>=r.required);needs.append(chip);}copy.append(needs);}
-  row.append(copy);
-  if(action){const pick=button("Choose "+human(item),()=>setChoice(item));pick.className="estate-recipe-select";pick.setAttribute("aria-pressed",String(choice===item));row.append(pick);choices.push({key:item,item,action,row});}
-  section.append(row);
+  const pick=action?button("Choose "+human(item),()=>setChoice(item)):null;
+  const row=createEstateRecipeCard({doc,artFor,item,title:item?human(item):"",description,requirements:req,type,pick,selected:choice===item});
+  if(action)choices.push({key:item,item,action,row});section.append(row);
  };
  const showChoice=()=>{
   if(!choices.length)return;const selected=choices.find(x=>x.key===choice)??choices.find(x=>!x.action.disabled)??choices[0];
@@ -136,12 +133,9 @@ export function renderEstateProduction(options){
  const isNFT=item=>!!catalog[item]?.nft||isModernSceneRealm(d.realm)&&item==="fence";
  const nftFence=item=>isModernSceneRealm(d.realm)&&item==="fence";
  const tile=(item,description,action,req=[],type="",key=item)=>{
-  const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
-  if(item)row.append(artFor(item));top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));copy.append(top,make("p",description));
-  if(req.length){const needs=make("div",undefined,"estate-ingredients");for(const r of req){const chip=make("span",human(r.item)+" "+r.owned+"/"+r.required);chip.dataset.available=String(r.owned>=r.required);needs.append(chip);}copy.append(needs);}
-  row.append(copy);
-  if(action){const pick=button("Choose "+human(item),()=>setChoice(key));pick.className="estate-recipe-select";pick.setAttribute("aria-pressed",String(choice===key));row.append(pick);choices.push({key,item,action,row});}
-  section.append(row);
+  const pick=action?button("Choose "+human(item),()=>setChoice(key)):null;
+  const row=createEstateRecipeCard({doc,artFor,item,title:human(item),description,requirements:req,type,pick,selected:choice===key});
+  if(action)choices.push({key,item,action,row});section.append(row);
  };
  const showChoice=()=>{
   if(!choices.length)return;const selected=choices.find(x=>x.key===choice)??choices.find(x=>!x.action.disabled)??choices[0];

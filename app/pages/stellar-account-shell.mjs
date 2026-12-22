@@ -85,12 +85,13 @@ export async function mountStellarAccount(){
  // Use the same two-column HUD disclosure layout in the shared account route.
  const hud=document.createElement("link");hud.rel="stylesheet";hud.href="./styles/hud-disclosure.css";
  const surface=document.createElement("link");surface.rel="stylesheet";surface.href="./styles/game-hud-surface.css";
- const a=loaded(stylesheet),b=loaded(overrides),c=loaded(hud),d=loaded(surface);
+ const production=document.createElement("link");production.rel="stylesheet";production.href="./styles/estate-production-ui.css";
+ const a=loaded(stylesheet),b=loaded(overrides),c=loaded(hud),d=loaded(surface),e=loaded(production);
  document.head.insertBefore(stylesheet,document.head.querySelector('link[href="./styles/launcher.css"]'));
- document.head.append(hud,overrides,surface);
- const syncStyle=()=>{const hidden=document.querySelector(".shell").hidden;stylesheet.disabled=overrides.disabled=hud.disabled=surface.disabled=hidden;};
+ document.head.append(hud,overrides,surface,production);
+ const syncStyle=()=>{const hidden=document.querySelector(".shell").hidden;stylesheet.disabled=overrides.disabled=hud.disabled=surface.disabled=production.disabled=hidden;};
  document.addEventListener("growhaven-account-view",syncStyle);
- await Promise.all([a,b,c,d]);syncStyle();
+ await Promise.all([a,b,c,d,e]);syncStyle();
  const tabs=[...wallet.querySelectorAll("[data-wallet-mode]")];
  for(const button of tabs){
   button.disabled=false;

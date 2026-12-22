@@ -204,6 +204,7 @@ assert.deepEqual(quickProductionActions('Chef',{facility_slots:1,jobs:{0:{item:'
 console.log('PASS state-bound quick actions and occupied job slots');
 
 import {scopeStellarFacility} from '../../../app/chain/stellar-production-view.mjs';
+{
 const workshopGroup=groupsFor('Craftsman').find(g=>g.id==='workshop');
 const oven=groupsFor('Chef').find(g=>g.id==='oven');
 const drinks=groupsFor('Chef').find(g=>g.id==='drinks');
@@ -219,6 +220,7 @@ assert.deepEqual(scopeStellarFacility(drinks,'sink').rows.map(r=>r.operation),['
 assert.ok(!scopeStellarFacility(drinks,'coffee').rows.some(r=>r.operation==='gather_kitchen_water'));
 console.log('PASS canonical appliance and workshop panels are scoped to the interacted fixture');
 
+}
 import {canonicalStellarEstate} from '../../../app/chain/stellar-estate-view.mjs';
 import {estateDefinition,ESTATE_SCALE} from '../../../app/world/profession-estates.mjs';
 for(const role of ['Chef','Craftsman']){

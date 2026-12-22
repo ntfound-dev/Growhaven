@@ -65,3 +65,17 @@ body[data-stellar-shared=true][data-account-step=profession] #onboarding-progres
  body[data-stellar-shared=true][data-account-step=profession] .farm-entry{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
  body[data-stellar-shared=true][data-transaction-pending=true] .farm-entry{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
+
+/* A dedicated, centered loading state instead of a full account form. */
+body[data-stellar-shared=true][data-transaction-pending=true] .entry{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:100dvh;padding:80px 16px 24px}
+body[data-stellar-shared=true][data-transaction-pending=true] .farm-view{position:absolute;inset:0 0 auto;height:72px;background:transparent}
+body[data-stellar-shared=true][data-transaction-pending=true] .farm-view :is(.scene-image,.menu-landscape,.menu-scrim){visibility:hidden}
+body[data-stellar-shared=true][data-transaction-pending=true] .farm-entry{width:min(100%,400px);margin:0;padding:0}
+body[data-stellar-shared=true][data-transaction-pending=true] .account-back,
+body[data-stellar-shared=true][data-transaction-pending=true] .secondary-links,
+body[data-stellar-shared=true][data-transaction-pending=true] .farm-entry footer,
+body[data-stellar-shared=true][data-transaction-pending=true]::after{display:none}
+body[data-stellar-shared=true][data-transaction-pending=true] #stellar-pending{border:0;background:transparent;box-shadow:none;padding:24px 12px;gap:14px}
+body[data-stellar-shared=true] #stellar-pending h3{font:700 clamp(23px,5vw,30px)/1.2 var(--paper-display);color:#f1e3cd}
+body[data-stellar-shared=true] #stellar-receipt{width:auto;min-width:130px;background:transparent;color:#e3b878;border-color:#927456;box-shadow:none}
+body[data-stellar-shared=true] #stellar-pending .stellar-pending-spinner{width:42px;height:42px;border-width:4px}

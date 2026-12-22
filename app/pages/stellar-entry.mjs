@@ -16,19 +16,19 @@ const sharedIds={'stellar-create':'create','stellar-connect':'connect','stellar-
 const $=id=>document.getElementById(shared?sharedIds[id]??id:id);
 const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
 let selectedProfession=null,needsFunding=false;
-let receiptTimer=null,receiptHash=null,receiptChecks=0;
+let receiptTimer=null,receiptHash=null,receiptChecks=0,confirmedReceipt=null;
 const stopReceiptCheck=()=>{clearTimeout(receiptTimer);receiptTimer=null;};
 // Poll only the existing receipt; never sign, submit or replay a transaction.
 // Pause in the background and leave manual recovery available after bounded checks.
 function scheduleReceiptCheck(){
  stopReceiptCheck();
- const pending=api?.pending();
+ const pending=api?.pending()??confirmedReceipt?.result;
  if(!pending){receiptHash=null;receiptChecks=0;return;}
  if(receiptHash!==pending.hash){receiptHash=pending.hash;receiptChecks=0;}
  if(busy||document.hidden||receiptChecks>=12||['session','player-recovery','player-fee'].includes(pending.kind))return;
  receiptTimer=setTimeout(()=>{
   receiptTimer=null;
-  if(busy||document.hidden||api?.pending()?.hash!==receiptHash)return;
+  if(busy||document.hidden||(api?.pending()??confirmedReceipt?.result)?.hash!==receiptHash)return;
   receiptChecks++;void run(receipt);
  },3000);
 }
@@ -69,7 +69,7 @@ window.addEventListener('pagehide',closeEstate);
 const status=text=>{const el=$('stellar-status');el.textContent=text;el.hidden=false;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
 function render(){
-  const account=api?.account(),pending=api?.pending();
+  const account=api?.account(),pending=api?.pending()??confirmedReceipt?.result;
   if(loaded&&confirmedAccount!==account){loaded=false;player=null;cosmetics=null;trade.clear();wardrobe.setView(null,0);}
   const role=validRole(player);
   $('stellar-connect-panel').hidden=!!account;
@@ -78,7 +78,11 @@ function render(){
   $('stellar-address').title=account??'';
   $('stellar-pending').hidden=!pending;
   $('stellar-funding').hidden=!account||!needsFunding||!!pending;
-  if(pending)$('stellar-tx').href='https://stellar.expert/explorer/testnet/tx/'+pending.hash;
+  if(pending){
+    $('stellar-tx').href='https://stellar.expert/explorer/testnet/tx/'+pending.hash;
+    $('stellar-pending-title').textContent=confirmedReceipt?'Opening your adventure':pending.operation==='create_character'||pending.operation==='create_character_ref'?'Creating your character':pending.operation==='start_profession'?'Preparing your workplace':'Saving your progress';
+    $('stellar-pending-note').textContent=receiptChecks>=12?'This is taking longer than usual. Check again.':'Please wait. Your progress will appear automatically.';
+  }
   $('stellar-create').hidden=!account||!loaded||player!==null||!!pending;
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
@@ -88,14 +92,14 @@ function render(){
     $('wallet-mode').hidden=!!account;
     document.querySelector('.account-heading').hidden=!creating;
     $('wallet-safety').hidden=!!account;
-    $('stellar-wallet-settings').hidden=!account;
+    $('stellar-wallet-settings').hidden=!account||!!pending&&receiptChecks<12;
     const message=$('stellar-status').textContent;
     const choosing=!$('stellar-starter').hidden;
     document.body.dataset.transactionPending=String(!!pending);
     // Each onboarding stage has a single heading and instruction.
     $('stellar-status').hidden=(creating&&message==='Create a character to begin.')||
       (choosing&&['Choose your permanent profession.','Success! Your progress has been saved.','Your character is ready.'].includes(message))||
-      (!!pending&&['Still waiting for confirmation. Please do not repeat the action.','Check your pending transaction.','Checking your action…'].includes(message));
+      (!!pending&&['Still waiting for confirmation. Please do not repeat the action.','Check your pending transaction.','Checking your action…','Opening your adventure…'].includes(message));
   }
   characterStage.sync(creating);
   renderOnboardingPhase(!account?'wallet':pending||!loaded?'loading':creating?'character':!$('stellar-starter').hidden?'profession':'adventure');
@@ -204,9 +208,20 @@ function confirmAction(label,{feeStroops}){
   });
 }
 async function receipt(){
-  const result=await api.receipt();
+  const account=api.account();
+  const result=confirmedReceipt?.result??await api.receipt();
   if(result.status==='pending'){status('Still waiting for confirmation. Please do not repeat the action.');return;}
+  // A finalized receipt can clear the transport journal before the next profile
+  // read succeeds. Retain the result and retry reads only, not the write.
+  if(!confirmedReceipt)confirmedReceipt={account,result};
+  if(confirmedReceipt.account!==account)throw Error('Wallet account changed');
+  status('Opening your adventure…');
   await refresh();
+  const creating=['create_character','create_character_ref'].includes(result.operation),choosing=result.operation==='start_profession';
+  if(!loaded||(result.status==='SUCCESS'&&((creating&&!player)||(choosing&&(!validRole(player)||player.starter?.[0]!=='Claimed'))))){
+    loaded=false;player=null;status('Opening your adventure…');return;
+  }
+  confirmedReceipt=null;
   if(result.status==='SUCCESS'){
     const motionArgs=submittedMotion?.hash===result.hash&&submittedMotion.operation===result.operation?submittedMotion.args:[];
     estate?.confirmAction(result.operation,motionArgs);
@@ -218,9 +233,10 @@ async function receipt(){
   }else if(result.status==='EXPIRED')status('The previous action expired. You can try again.');
   else status('Action unsuccessful. Your saved progress has been restored.');
   submittedMotion=null;
+  if(shared&&['create_character','create_character_ref','start_profession'].includes(result.operation))window.scrollTo(0,0);
 }
 async function submit(label,operation,args){
-  if(!loaded||confirmedAccount!==api.account()||api.pending())throw Error('Resolve previous pending transaction');
+  if(!loaded||confirmedAccount!==api.account()||api.pending()||confirmedReceipt)throw Error('Resolve previous pending transaction');
   status('Checking your action…');
   if(operation==='npc_buy'||operation==='npc_sell'){
     const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);
@@ -268,7 +284,7 @@ async function submit(label,operation,args){
   await receipt();
 }
 $('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;needsFunding=false;trade.clear();await api.connect();await refresh();});
-$('stellar-refresh').onclick=()=>void run(refresh);
+$('stellar-refresh').onclick=()=>void run(confirmedReceipt||api?.pending()?receipt:refresh);
 $('stellar-fund').onclick=()=>void run(async()=>{
   const account=api.account();
   if(!account||!needsFunding||api.pending()||!/^G[A-Z2-7]{55}$/.test(account))return;
@@ -278,7 +294,7 @@ $('stellar-fund').onclick=()=>void run(async()=>{
   if(api.account()!==account)throw Error('Wallet account changed during funding');
   await refresh();
 });
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();confirmedReceipt=null;needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('username').value;

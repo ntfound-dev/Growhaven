@@ -11,7 +11,7 @@ export function createStellarBrowserWallet(){
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
  marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player'){if(window.testUnfunded)throw Error('Account not found');return p;}if(op==='npc_quote')return args[0]==='seed'?[4,0]:[7,6];if(op==='conversion_enabled'||op==='paid_checkout_enabled')return false;if(['stake_custody','stake_position','pack_treasury'].includes(op))return null;if(op==='conversion_state')return {available:0n,funded:0n,paid:0n,coin_spent:0n};if(op==='recipe_terms')return {seconds:45n,inputs:[{item:'seed',quantity:2}]};if(op==='equipment_recipe')return {seconds:60n,inputs:[{item:'wood',quantity:2}]};if(op==='daily_request')return {day:21000n,item:'wheat',price:2,completed:1,traded:false,registered:false};if(op==='leaderboard')return [{owner:actor,player_id:1,points:20n}];if(op==='rank_position')return {position:1,points:20n,participants:1};if(op==='referral')return {id:1,parent:0,invited:1,qualified_at:0n};if(op==='referral_history')return {total:1,next:0,children:[{id:2,qualified_at:0n}]};if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player'){if(window.testUnfunded)throw Error('Account not found');if(window.staleProfile){window.staleProfile=false;return null;}return p;}if(op==='npc_quote')return args[0]==='seed'?[4,0]:[7,6];if(op==='conversion_enabled'||op==='paid_checkout_enabled')return false;if(['stake_custody','stake_position','pack_treasury'].includes(op))return null;if(op==='conversion_state')return {available:0n,funded:0n,paid:0n,coin_spent:0n};if(op==='recipe_terms')return {seconds:45n,inputs:[{item:'seed',quantity:2}]};if(op==='equipment_recipe')return {seconds:60n,inputs:[{item:'wood',quantity:2}]};if(op==='daily_request')return {day:21000n,item:'wheat',price:2,completed:1,traded:false,registered:false};if(op==='leaderboard')return [{owner:actor,player_id:1,points:20n}];if(op==='rank_position')return {position:1,points:20n,participants:1};if(op==='referral')return {id:1,parent:0,invited:1,qualified_at:0n};if(op==='referral_history')return {total:1,next:0,children:[{id:2,qualified_at:0n}]};if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -28,7 +28,7 @@ export function createStellarBrowserWallet(){
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
-   const r={...pending,status:'SUCCESS'};pending=null;return r;
+   const r={...pending,status:'SUCCESS'};pending=null;if(op==='create_character'&&window.delayProfileAfterCreate){window.delayProfileAfterCreate=false;window.staleProfile=true;}return r;
  }};
 }
 `;
@@ -133,15 +133,24 @@ try{
    assert.equal(await page.locator('input[name=gender][value=male]').isChecked(),true);
    await page.locator('#create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=cancel]').click();
+   if(viewport.width<500&&role==='Farmer')await page.evaluate(()=>{window.holdReceipt=true;window.delayProfileAfterCreate=true;});
    await page.locator('#create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
+   if(viewport.width<500&&role==='Farmer'){
+    await page.locator('#stellar-pending').waitFor({state:'visible'});
+    assert.equal(await page.locator('#create').isVisible(),false);
+    await page.locator('#profession').waitFor({state:'visible',timeout:25000});
+    assert.equal(await page.locator('#stellar-pending').isVisible(),false);
+    console.log('PASS delayed character confirmation and stale profile recover without reload');
+   }
    await page.locator('[data-role="'+role+'"]').click();
    assert.equal(await page.locator('#profession-detail-title').textContent(),role);
    assert.equal(await page.locator('[data-role="'+role+'"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#stellar-confirm[open]').count(),0);
+   if(viewport.width<500&&role==='Farmer')await page.evaluate(()=>window.holdReceipt=true);
    await page.locator('#choose-role').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
-   await page.locator('#stellar-work').waitFor({state:'visible'});
+   await page.locator('#stellar-work').waitFor({state:'visible',timeout:25000});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
    await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Check availability'}).click();await page.locator('[data-settlement-status]').getByText('Token features are not available yet.',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
    const panel=page.locator('#stellar-facilities');

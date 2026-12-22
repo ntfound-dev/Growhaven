@@ -59,7 +59,7 @@ export async function mountStellarAccount(){
  document.body.append(confirmation);
  document.body.dataset.stellarShared="true";
  const stylesheet=document.createElement("link");stylesheet.rel="stylesheet";stylesheet.href="./styles/stellar-entry.css?v=shared-account1";
- const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css?v=compact3";
+ const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css?v=loading4";
  const loaded=link=>new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error("Unable to load account styles"));});
  // Use the same two-column HUD disclosure layout in the shared account route.
  const hud=document.createElement("link");hud.rel="stylesheet";hud.href="./styles/hud-disclosure.css";

@@ -99,11 +99,11 @@ async function buildStellar(){
  const brand=play.slice(brandStart,statsStart).replace('<div class="brand">','<div class="brand" id="stellar-location-readout">').replace('id="location"','id="stellar-location"');
  const stats=play.slice(statsStart,headerEnd).replace('<div class="stats"','<div class="stats" id="estate-resource-hud" data-estate-hud').replaceAll('id="coins"','data-resource="coin"').replaceAll('id="seeds"','data-resource="secondary"').replaceAll('id="harvest"','data-resource="tertiary"');
  const original=stellar.slice(start,end);
- const shared=original.replace('<div id="estate-resource-hud" class="estate-hud" data-estate-hud aria-label="Player resources"></div>',brand)
+ const shared=original.replace('<!-- shared-world-location -->',brand)
  .replace('<div id="stellar-hud-tools"',stats+'<div id="stellar-hud-tools"')
- .replace('<div data-stick class="estate-stick" role="group" aria-label="Analog movement"><span></span></div>',pad.replace('<div id="pad"','<div id="pad" data-stick'))
+ .replace('<!-- shared-world-analog -->',pad.replace('<div id="pad"','<div id="pad" data-stick'))
  .replace('<div class="game-hud-row stellar-game-hud">','<div class="game-hud-row stellar-game-hud shared-game-hud">');
- if(shared===original||!shared.includes('id="stellar-location-readout"')||!shared.includes('data-stick id=')&&!shared.includes('id="pad" data-stick'))throw Error("Shared world HUD mount missing");
+ if(shared===original||!shared.includes('id="stellar-location-readout"')||!shared.includes('id="pad" data-stick')||shared.includes('<!-- shared-world-'))throw Error("Shared world HUD mount missing");
  const extras='<template id="stellar-account-extras">'+shared+confirm+'</template>';
  await writeFile(index,html.replace(label,selector).replace('</body>',dialog+extras+'</body>').replace('<body class="menu-active"','<body data-stellar-enabled="true" class="menu-active"'));
  // Retain the public bookmark without retaining a second public account page.

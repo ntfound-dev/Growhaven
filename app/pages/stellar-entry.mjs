@@ -16,6 +16,25 @@ const sharedIds={'stellar-create':'create','stellar-connect':'connect','stellar-
 const $=id=>document.getElementById(shared?sharedIds[id]??id:id);
 const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
 let selectedProfession=null,needsFunding=false;
+let receiptTimer=null,receiptHash=null,receiptChecks=0;
+const stopReceiptCheck=()=>{clearTimeout(receiptTimer);receiptTimer=null;};
+// Poll only the existing receipt; never sign, submit or replay a transaction.
+// Pause in the background and leave manual recovery available after bounded checks.
+function scheduleReceiptCheck(){
+ stopReceiptCheck();
+ const pending=api?.pending();
+ if(!pending){receiptHash=null;receiptChecks=0;return;}
+ if(receiptHash!==pending.hash){receiptHash=pending.hash;receiptChecks=0;}
+ if(busy||document.hidden||receiptChecks>=12||['session','player-recovery','player-fee'].includes(pending.kind))return;
+ receiptTimer=setTimeout(()=>{
+  receiptTimer=null;
+  if(busy||document.hidden||api?.pending()?.hash!==receiptHash)return;
+  receiptChecks++;void run(receipt);
+ },3000);
+}
+document.addEventListener('visibilitychange',scheduleReceiptCheck);
+window.addEventListener('pagehide',stopReceiptCheck);
+window.addEventListener('pageshow',scheduleReceiptCheck);
 const roles=['Farmer','Rancher','Chef','Craftsman'];
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null,confirmedAccount=null,estateAccount=null;
 const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
@@ -70,8 +89,13 @@ function render(){
     document.querySelector('.account-heading').hidden=!creating;
     $('wallet-safety').hidden=!!account;
     $('stellar-wallet-settings').hidden=!account;
-    // Routine onboarding instructions are already represented by the heading.
-    $('stellar-status').hidden=creating&&$('stellar-status').textContent==='Create a character to begin.';
+    const message=$('stellar-status').textContent;
+    const choosing=!$('stellar-starter').hidden;
+    document.body.dataset.transactionPending=String(!!pending);
+    // Each onboarding stage has a single heading and instruction.
+    $('stellar-status').hidden=(creating&&message==='Create a character to begin.')||
+      (choosing&&['Choose your permanent profession.','Success! Your progress has been saved.','Your character is ready.'].includes(message))||
+      (!!pending&&['Still waiting for confirmation. Please do not repeat the action.','Check your pending transaction.','Checking your action…'].includes(message));
   }
   characterStage.sync(creating);
   renderOnboardingPhase(!account?'wallet':pending||!loaded?'loading':creating?'character':!$('stellar-starter').hidden?'profession':'adventure');
@@ -110,6 +134,8 @@ function render(){
   const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!loaded||!!pending||!$('stellar-estate').dataset.near;
   settlement.setContext(account&&loaded&&role&&!pending?account:null);settlement.setBusy(busy||!available||!!pending);
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
+  $('stellar-receipt').disabled=busy||!available||!pending;
+  scheduleReceiptCheck();
 }
 function errorMessage(error){
   const m=String(error?.message??'');
@@ -187,7 +213,8 @@ async function receipt(){
     if(result.operation==='create_order'&&Number.isSafeInteger(result.result)){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
-    }else status('Success! Your progress has been saved.');
+    }else if(['create_character','create_character_ref'].includes(result.operation))status('Your character is ready.');
+    else status('Success! Your progress has been saved.');
   }else if(result.status==='EXPIRED')status('The previous action expired. You can try again.');
   else status('Action unsuccessful. Your saved progress has been restored.');
   submittedMotion=null;

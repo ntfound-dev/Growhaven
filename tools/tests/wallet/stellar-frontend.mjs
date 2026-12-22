@@ -268,7 +268,10 @@ try{
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-pending').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-work').isVisible(),false);
-   await page.locator('#stellar-receipt').click();
+   if(role==='Farmer'&&viewport.width===1280){
+    // A pending receipt resolves without another player click or wallet approval.
+    await page.locator('#stellar-pending').waitFor({state:'hidden',timeout:20000});
+   }else await page.locator('#stellar-receipt').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
    if(role==='Farmer'){assert.equal(await page.getByRole('button',{name:'Plant wheat',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Harvest wheat',exact:true}).count(),1);}
    if(viewport.width===1280){

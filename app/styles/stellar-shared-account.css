@@ -49,3 +49,19 @@ body[data-stellar-shared=true] .stellar-scene-stage .stellar-game-hud{width:auto
 @media(max-width:899px) and (orientation:landscape) and (max-height:500px){
  body[data-stellar-shared=true][data-account-step=character] .farm-view{height:100dvh}
 }
+
+/* One clear waiting screen; keep the manual receipt action readable. */
+body[data-stellar-shared=true][data-transaction-pending=true] #onboarding-progress{display:none}
+body[data-stellar-shared=true] #stellar-pending{display:grid;justify-items:center;text-align:center;gap:10px;padding:22px 16px;margin:8px 0;background:#2d292e}
+body[data-stellar-shared=true] #stellar-pending h3,body[data-stellar-shared=true] #stellar-pending p{margin:0}
+body[data-stellar-shared=true] #stellar-pending p{color:#cbbba7;font-size:14px}
+body[data-stellar-shared=true] #stellar-receipt{margin:4px 0;background:#d9ae72;color:#302218;border:1px solid #927456;font-weight:650;min-height:44px;width:100%}
+body[data-stellar-shared=true] #stellar-tx{color:#e3b878;font-size:13px;padding:8px}
+.stellar-pending-spinner{display:block;width:30px;height:30px;border:3px solid #927456;border-top-color:#f6d79d;border-radius:50%;animation:stellar-receipt-spin .9s linear infinite}
+@keyframes stellar-receipt-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.stellar-pending-spinner{animation:none}}
+body[data-stellar-shared=true][data-account-step=profession] #onboarding-progress{display:none}
+@media(max-width:899px){
+ body[data-stellar-shared=true][data-account-step=profession] .farm-entry{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+ body[data-stellar-shared=true][data-transaction-pending=true] .farm-entry{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}

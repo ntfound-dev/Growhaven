@@ -11,7 +11,7 @@ export function createStellarBrowserWallet(){
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
  marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='npc_quote')return args[0]==='seed'?[4,0]:[7,6];if(op==='conversion_enabled'||op==='paid_checkout_enabled')return false;if(['stake_custody','stake_position','pack_treasury'].includes(op))return null;if(op==='conversion_state')return {available:0n,funded:0n,paid:0n,coin_spent:0n};if(op==='recipe_terms')return {seconds:45n,inputs:[{item:'seed',quantity:2}]};if(op==='equipment_recipe')return {seconds:60n,inputs:[{item:'wood',quantity:2}]};if(op==='daily_request')return {day:21000n,item:'wheat',price:2,completed:1,traded:false,registered:false};if(op==='leaderboard')return [{owner:actor,player_id:1,points:20n}];if(op==='rank_position')return {position:1,points:20n,participants:1};if(op==='referral')return {id:1,parent:0,invited:1,qualified_at:0n};if(op==='referral_history')return {total:1,next:0,children:[{id:2,qualified_at:0n}]};if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player'){if(window.testUnfunded)throw Error('Account not found');return p;}if(op==='npc_quote')return args[0]==='seed'?[4,0]:[7,6];if(op==='conversion_enabled'||op==='paid_checkout_enabled')return false;if(['stake_custody','stake_position','pack_treasury'].includes(op))return null;if(op==='conversion_state')return {available:0n,funded:0n,paid:0n,coin_spent:0n};if(op==='recipe_terms')return {seconds:45n,inputs:[{item:'seed',quantity:2}]};if(op==='equipment_recipe')return {seconds:60n,inputs:[{item:'wood',quantity:2}]};if(op==='daily_request')return {day:21000n,item:'wheat',price:2,completed:1,traded:false,registered:false};if(op==='leaderboard')return [{owner:actor,player_id:1,points:20n}];if(op==='rank_position')return {position:1,points:20n,participants:1};if(op==='referral')return {id:1,parent:0,invited:1,qualified_at:0n};if(op==='referral_history')return {total:1,next:0,children:[{id:2,qualified_at:0n}]};if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -49,6 +49,33 @@ try{
  // Ensure production build includes the real lazy bundle and the network selector.
  assert.ok((await readFile(resolve(root,'app/assets/stellar-wallet.mjs'))).length>1000);
  assert.match(await readFile(resolve(root,'app/index.html'),'utf8'),/href="\.\/stellar\.html"/);
+ // Funding is opt-in. A failed RPC read alone must not open registration or trigger Friendbot.
+ const fundingPage=await browser.newPage({viewport:{width:390,height:844}});
+ await fundingPage.addInitScript(()=>{window.testUnfunded=true;});
+ let fundingRequests=0,missingAccount=false;
+ await fundingPage.route('https://horizon-testnet.stellar.org/accounts/**',route=>route.fulfill({status:missingAccount?404:503,contentType:'application/problem+json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({status:missingAccount?404:503,type:missingAccount?'https://stellar.org/horizon-errors/not_found':'https://stellar.org/horizon-errors/server_error'})}));
+ await fundingPage.route('https://friendbot.stellar.org/**',async route=>{
+   fundingRequests++;
+   await fundingPage.evaluate(()=>{window.testUnfunded=false;});
+   await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'});
+ });
+ await fundingPage.goto(origin+'/app/stellar.html');
+ await fundingPage.locator('#stellar-connect').click();
+ await fundingPage.getByText('Could not complete the request.',{exact:false}).waitFor();
+ assert.equal(await fundingPage.locator('#stellar-funding').isVisible(),false);
+ assert.equal(await fundingPage.locator('#stellar-create').isVisible(),false);
+ assert.equal(fundingRequests,0);
+ missingAccount=true;
+ await fundingPage.locator('#stellar-refresh').click();
+ await fundingPage.locator('#stellar-funding').waitFor({state:'visible'});
+ assert.equal(fundingRequests,0);
+ assert.equal(await fundingPage.locator('#stellar-create').isVisible(),false);
+ await fundingPage.locator('#stellar-fund').click();
+ await fundingPage.locator('#stellar-create').waitFor({state:'visible'});
+ assert.equal(fundingRequests,1);
+ assert.equal(await fundingPage.locator('#stellar-funding').isVisible(),false);
+ await fundingPage.close();
+ console.log('PASS explicit testnet activation, RPC error isolation and confirmed registration readiness');
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
   const networkPage=await browser.newPage({viewport,reducedMotion:'reduce'});
   await networkPage.goto(origin+'/app/');

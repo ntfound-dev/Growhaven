@@ -45,12 +45,14 @@ export async function mountStellarAccount(){
  const stylesheet=document.createElement("link");stylesheet.rel="stylesheet";stylesheet.href="./styles/stellar-entry.css?v=shared-account1";
  const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css";
  const loaded=link=>new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error("Unable to load account styles"));});
- const a=loaded(stylesheet),b=loaded(overrides);
+ // Use the same two-column HUD disclosure layout in the shared account route.
+ const hud=document.createElement("link");hud.rel="stylesheet";hud.href="./styles/hud-disclosure.css";
+ const a=loaded(stylesheet),b=loaded(overrides),c=loaded(hud);
  document.head.insertBefore(stylesheet,document.head.querySelector('link[href="./styles/launcher.css"]'));
- document.head.append(overrides);
- const syncStyle=()=>{const hidden=document.querySelector(".shell").hidden;stylesheet.disabled=overrides.disabled=hidden;};
+ document.head.append(hud,overrides);
+ const syncStyle=()=>{const hidden=document.querySelector(".shell").hidden;stylesheet.disabled=overrides.disabled=hud.disabled=hidden;};
  document.addEventListener("growhaven-account-view",syncStyle);
- await Promise.all([a,b]);
+ await Promise.all([a,b,c]);syncStyle();
  const tabs=[...wallet.querySelectorAll("[data-wallet-mode]")];
  for(const button of tabs){
   button.disabled=false;

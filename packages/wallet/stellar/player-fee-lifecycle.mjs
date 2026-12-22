@@ -8,7 +8,7 @@ export function createPlayerFeeLifecycle({sdk,wallet,owner,server,storage=global
  if(!sdk?.StrKey.isValidEd25519PublicKey(owner)||!storage||typeof locks?.request!=='function'||typeof wallet?.signTransaction!=='function')fail('Fee lifecycle dependencies unavailable');
  const rpc=server??new sdk.rpc.Server(network.rpcUrl),key=ownerJournalKey(owner);
  const read=()=>readOwnerJournal(storage,owner)?.record;
- const pending=()=>{const row=read();return row?.kind==='player-fee'?row:null;};
+ const pending=()=>{const row=read();return ['player-fee','player-recovery'].includes(row?.kind)?row:null;};
  const lock=fn=>locks.request(key,{mode:'exclusive',ifAvailable:true},l=>{if(!l)fail('Another wallet request in progress');return fn();});
  async function identity(){
   const [a,n,r]=await Promise.all([wallet.getAddress(),wallet.getNetworkDetails(),rpc.getNetwork()]);
@@ -57,7 +57,7 @@ export function createPlayerFeeLifecycle({sdk,wallet,owner,server,storage=global
    const r=await rpc.getTransaction(row.hash);
    if(r.txHash!==row.hash||!['SUCCESS','FAILED','NOT_FOUND'].includes(r.status))fail('Unexpected receipt');
    if(r.status==='NOT_FOUND'&&!expiredWithoutInclusion(row,r))return {...row,status:'pending'};
-   if(r.status==='SUCCESS'&&row.method==='fund')await verifyPlayerFeeAccount(sdk,rpc,row.payer,owner);
+   if(r.status==='SUCCESS'&&row.kind==='player-fee'&&row.method==='fund')await verifyPlayerFeeAccount(sdk,rpc,row.payer,owner);
    await identity();
    storage.removeItem(key);
    return Object.freeze({...row,status:r.status==='NOT_FOUND'?'EXPIRED':r.status});

@@ -19,3 +19,33 @@ body[data-stellar-shared=true][data-account-step=adventure]::after{display:none}
 body[data-stellar-shared=true] #stellar-confirm form{display:grid;gap:8px}
 body[data-stellar-shared=true] #stellar-confirm button{white-space:normal}
 @media(max-width:899px){body[data-stellar-shared=true][data-account-step=adventure] .farm-view{height:76px}}
+
+/* Compact character setup, with wallet controls available but out of the way. */
+body[data-stellar-shared=true] #stellar-wallet-settings{margin:8px 0 0;padding:8px 0;border-top:1px solid var(--paper-line)}
+body[data-stellar-shared=true] #stellar-wallet-settings summary{color:var(--menu-gold);min-height:44px;display:flex;align-items:center;cursor:pointer}
+body[data-stellar-shared=true] #stellar-wallet-settings summary::before{content:"›";margin-right:8px}
+body[data-stellar-shared=true] #stellar-wallet-settings[open] summary::before{content:"⌄"}
+body[data-stellar-shared=true] #stellar-account .small-actions button{background:#493329;color:#f1e3cd;border:1px solid #b7976b;min-height:44px}
+body[data-stellar-shared=true] #stellar-account .small-actions button:disabled{opacity:.55}
+body[data-stellar-shared=true][data-account-step=character] #onboarding-progress,
+body[data-stellar-shared=true][data-account-step=character] #account-subtitle{display:none}
+body[data-stellar-shared=true] #create .name-invalid{color:#ffb4a9}
+body[data-stellar-shared=true] #create input[aria-invalid=true]{border-color:#ffb4a9}
+body[data-stellar-shared=true] .stellar-invitation{margin:4px 0 0;padding:4px 0;border:0}
+body[data-stellar-shared=true] .stellar-invitation summary{color:var(--menu-gold);min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+body[data-stellar-shared=true] .stellar-invitation summary::after{content:"⌄"}
+body[data-stellar-shared=true] .stellar-invitation[open] summary::after{content:"⌃"}
+/* Shared HUD grid sets width:100%; the absolute overlay already has two insets. */
+body[data-stellar-shared=true] .stellar-scene-stage .stellar-game-hud{width:auto;max-width:none;min-width:0}
+@media(max-width:899px){
+ body[data-stellar-shared=true][data-account-step=character] .farm-view{height:clamp(200px,31dvh,270px)}
+ body[data-stellar-shared=true][data-account-step=character] .farm-entry{padding:8px 16px calc(112px + env(safe-area-inset-bottom,0px))}
+ body[data-stellar-shared=true][data-account-step=character] .player-account{gap:6px}
+ body[data-stellar-shared=true][data-account-step=character] .account-back{min-height:32px}
+ body[data-stellar-shared=true][data-account-step=character] .account-heading h1{font-size:24px}
+ body[data-stellar-shared=true][data-account-step=character] #create .character-name-help{margin:0;line-height:1.35}
+ body[data-stellar-shared=true][data-account-step=character] .secondary-links{justify-content:center}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:500px){
+ body[data-stellar-shared=true][data-account-step=character] .farm-view{height:100dvh}
+}

@@ -66,6 +66,7 @@ try{
  assert.equal(await fundingPage.locator('#create').isVisible(),false);
  assert.equal(fundingRequests,0);
  missingAccount=true;
+ await fundingPage.locator('#stellar-wallet-settings summary').click();
  await fundingPage.locator('#stellar-refresh').click();
  await fundingPage.locator('#stellar-funding').waitFor({state:'visible'});
  assert.equal(fundingRequests,0);
@@ -117,7 +118,15 @@ try{
    assert.equal(await page.locator('#account-setup .wallet-emblem').count(),1);
    assert.equal(await page.locator('.farm-view #character-stage').count(),1);
    await page.locator('#connect').click();
+   assert.equal(await page.locator('#stellar-wallet-settings').getAttribute('open'),null);
+   assert.equal(await page.locator('#stellar-refresh').isVisible(),false);
+   assert.equal(await page.locator('#referral-code').isVisible(),false);
+   await page.locator('#username').fill('Test 1');
+   assert.equal(await page.locator('#username').getAttribute('aria-invalid'),'true');
+   await page.locator('#create button[type=submit]').click();
+   assert.equal(await page.locator('#stellar-confirm[open]').count(),0);
    await page.locator('#username').fill('demo_'+role.toLowerCase());
+   assert.equal(await page.locator('#username').getAttribute('aria-invalid'),'false');
    assert.equal(await page.locator('#character-stage').isVisible(),true);
    assert.equal(await page.locator('#character-preview-name').textContent(),'demo_'+role.toLowerCase());
    await page.locator('input[name=gender][value=male]').check();

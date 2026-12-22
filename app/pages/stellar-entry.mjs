@@ -47,7 +47,7 @@ async function enterArea(area){
 $('stellar-enter-estate').onclick=()=>void run(()=>enterArea('estate'));
 $('stellar-enter-village').onclick=()=>void run(()=>enterArea('village'));
 window.addEventListener('pagehide',closeEstate);
-const status=text=>{$('stellar-status').textContent=text;};
+const status=text=>{const el=$('stellar-status');el.textContent=text;el.hidden=false;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
 function render(){
   const account=api?.account(),pending=api?.pending();
@@ -69,6 +69,9 @@ function render(){
     $('wallet-mode').hidden=!!account;
     document.querySelector('.account-heading').hidden=!creating;
     $('wallet-safety').hidden=!!account;
+    $('stellar-wallet-settings').hidden=!account;
+    // Routine onboarding instructions are already represented by the heading.
+    $('stellar-status').hidden=creating&&$('stellar-status').textContent==='Create a character to begin.';
   }
   characterStage.sync(creating);
   renderOnboardingPhase(!account?'wallet':pending||!loaded?'loading':creating?'character':!$('stellar-starter').hidden?'profession':'adventure');
@@ -251,7 +254,8 @@ $('stellar-fund').onclick=()=>void run(async()=>{
 $('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect your wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
-  const name=$('username').value.trim();
+  const name=$('username').value;
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){status('Use 3–20 letters, numbers or underscores.');return;}
   if(!await api.read('username_available',[name])){status('Choose another username.');return;}
   const ref=$('stellar-referral').value;
   await submit('Create '+name,ref?'create_character_ref':'create_character',[name,($('stellar-create').elements.gender.value==='female'?'Female':'Male'),...(ref?[Number(ref)]:[])]);

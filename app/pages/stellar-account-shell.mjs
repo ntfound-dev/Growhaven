@@ -24,8 +24,21 @@ export async function mountStellarAccount(){
  for(const lock of profession.querySelectorAll(".role-lock"))lock.remove();
  for(const id of ["pack","property"])$(id).remove();
  $("choose-role").hidden=false;
- const referral=$("referral-code");
- $("referral-field").hidden=false;referral.disabled=false;
+ const name=$("username"),nameHelp=form.querySelector(".character-name-help");
+ form.querySelector('label[for="username"]').textContent=menuText("username");
+ nameHelp.id="stellar-name-help";name.setAttribute("aria-describedby",nameHelp.id);
+ const validateName=()=>{
+  const invalid=name.value.length>0&&!/^[A-Za-z0-9_]{3,20}$/.test(name.value);
+  name.setAttribute("aria-invalid",String(invalid));nameHelp.classList.toggle("name-invalid",invalid);
+  nameHelp.textContent=invalid?(name.value.includes(" ")?"Use an underscore instead of a space.":menuText("nameHelp")):menuText("nameHelp");
+ };
+ name.addEventListener("input",validateName);name.addEventListener("invalid",validateName);
+ nameHelp.setAttribute("aria-live","polite");validateName();
+ const referral=$("referral-code"),referralField=$("referral-field");
+ referralField.hidden=false;referral.disabled=false;
+ const invitation=document.createElement("details"),invitationTitle=document.createElement("summary");
+ invitation.className="stellar-invitation";invitationTitle.textContent=menuText("invite");
+ invitation.append(invitationTitle);referralField.before(invitation);invitation.append(referralField);
  referral.type="number";referral.min="1";referral.max="4294967295";referral.step="1";
  referral.removeAttribute("pattern");referral.placeholder="Invitation code";
  $("referral-help").removeAttribute("data-menu-text");$("referral-help").textContent="Leave blank if you do not have a code.";
@@ -33,17 +46,20 @@ export async function mountStellarAccount(){
  const links=document.querySelector(".farm-entry .secondary-links");
  links.replaceChildren();
  const help=document.createElement("a");help.href="https://lab.stellar.org/account/fund";help.target="_blank";help.rel="noopener noreferrer";help.textContent="Wallet help";links.append(help);
- const guide=document.createElement("a");guide.href="./?network=stellar";guide.textContent="Main menu";links.append(guide);
+ // The account back link is the only main-menu navigation on this screen.
  $("release-label").textContent="Stellar Testnet";
  const account=take("stellar-account"),funding=take("stellar-funding"),pending=take("stellar-pending"),work=take("stellar-work"),confirmation=take("stellar-confirm");
+ const settings=document.createElement("details"),settingsTitle=document.createElement("summary");
+ settings.id="stellar-wallet-settings";settings.className="wallet-details";settings.hidden=true;
+ settingsTitle.textContent=menuText("walletSettings");settings.append(settingsTitle,account);
  // Start with one wallet screen; the controller advances only after a verified read.
  form.hidden=profession.hidden=true;heading.hidden=true;
  root.classList.add("stellar-paper","stellar-shared-account");
- root.replaceChildren(back,wallet,progress,connectPanel,status,account,funding,pending,heading,form,profession,work);
+ root.replaceChildren(back,wallet,progress,connectPanel,status,funding,pending,heading,form,profession,work,settings);
  document.body.append(confirmation);
  document.body.dataset.stellarShared="true";
  const stylesheet=document.createElement("link");stylesheet.rel="stylesheet";stylesheet.href="./styles/stellar-entry.css?v=shared-account1";
- const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css";
+ const overrides=document.createElement("link");overrides.rel="stylesheet";overrides.href="./styles/stellar-shared-account.css?v=compact2";
  const loaded=link=>new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error("Unable to load account styles"));});
  // Use the same two-column HUD disclosure layout in the shared account route.
  const hud=document.createElement("link");hud.rel="stylesheet";hud.href="./styles/hud-disclosure.css";

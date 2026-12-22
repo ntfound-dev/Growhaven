@@ -204,14 +204,14 @@ assert.deepEqual(quickProductionActions('Chef',{facility_slots:1,jobs:{0:{item:'
 console.log('PASS state-bound quick actions and occupied job slots');
 
 import {scopeStellarFacility} from '../../../app/chain/stellar-production-view.mjs';
-const workshop=groupsFor('Craftsman').find(g=>g.id==='workshop');
+const workshopGroup=groupsFor('Craftsman').find(g=>g.id==='workshop');
 const oven=groupsFor('Chef').find(g=>g.id==='oven');
 const drinks=groupsFor('Chef').find(g=>g.id==='drinks');
-const scopedSaw=scopeStellarFacility(workshop,'saw');
+const scopedSaw=scopeStellarFacility(workshopGroup,'saw');
 assert.equal(scopedSaw.label,'Saw table');
 assert.deepEqual(scopedSaw.rows.find(r=>r.operation==='start_job').fields[1].options,['fence','plank']);
-assert.deepEqual(scopeStellarFacility(workshop,'materials').rows,[]);
-const pickup=scopeStellarFacility(workshop,'pickup');
+assert.deepEqual(scopeStellarFacility(workshopGroup,'materials').rows,[]);
+const pickup=scopeStellarFacility(workshopGroup,'pickup');
 assert.deepEqual(pickup.rows.map(r=>r.operation),['collect_job','finish_equipment','finish_fence']);
 assert.equal(productionSlots({facility_slots:1,jobs:{0:{item:'parts',ready:100}}},pickup,{operation:'collect_job'})[0].value,0);
 assert.equal(scopeStellarFacility(oven,'oven').label,'Oven');

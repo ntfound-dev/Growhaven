@@ -98,6 +98,8 @@ export function gameplayProfile(player,role,claimed){
 
 const equipment=new Set("hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine".split(" "));
 const direct={
+ BuyBeehive:"buy_hive",BuyBeeColony:"buy_colony",FinishFarmTool:"finish_equipment",
+ FinishFenceNFT:"finish_fence",RepairFarmTool:"repair_equipment",
  EquipCosmetic:"equip_cosmetic",UnequipCosmetic:"unequip_cosmetic",ResetWardrobe:"reset_wardrobe",
  PlaceLamp:"place_lamp",RemoveLamp:"remove_lamp",
  ExpireOrder:"expire_order",ExpireBarter:"expire_barter",
@@ -117,22 +119,47 @@ const direct={
  AcceptBarter:"accept_barter",CancelBarter:"cancel_barter",QualifyReferral:"qualify_referral",
  ClaimReferralCosmetic:"claim_referral_cosmetic",GatherKitchenWater:"gather_kitchen_water"
 };
-const crops={PlantLandCrop:"Plant",Plant:"Plant",Water:"Water",Harvest:"Harvest",FertilizeWheat:"Fertilize",SprayCrop:"Spray",TreatCrop:"Treat",HarvestWheatWithStraw:"HarvestStraw"};
-const care={FeedLivestock:"Feed",FeedHen:"Feed",WaterLivestock:"Water",CollectHen:"Collect",CollectCow:"Collect",CleanLivestock:"Clean",TreatLivestock:"Treat",CollectAnimalManure:"Manure"};
-const bee={FeedBeeColony:"Feed",WaterBeeColony:"Water",SupplementBeeColony:"Supplement",CleanHive:"Clean",
+const crops={
+ PlantNamedCrop:"Plant",PlantCorn:"Plant",PlantVegetables:"Plant",WaterFarmerCrop:"Water",
+ FertilizeCorn:"Fertilize",FertilizeVegetables:"Fertilize",HarvestCorn:"Harvest",HarvestVegetables:"Harvest",
+ PlantLandCrop:"Plant",Plant:"Plant",Water:"Water",Harvest:"Harvest",FertilizeWheat:"Fertilize",SprayCrop:"Spray",TreatCrop:"Treat",HarvestWheatWithStraw:"HarvestStraw"};
+const care={FeedCow:"Feed",FeedLivestock:"Feed",FeedHen:"Feed",WaterLivestock:"Water",CollectHen:"Collect",CollectCow:"Collect",CleanLivestock:"Clean",TreatLivestock:"Treat",CollectAnimalManure:"Manure"};
+const bee={RenewQueen:"Queen",FeedBeeColony:"Feed",WaterBeeColony:"Water",SupplementBeeColony:"Supplement",CleanHive:"Clean",
  TreatColony:"Treat",SmokeHive:"Smoke",CollectHoney:"Honey",CollectBeeswax:"Wax",ReplaceQueen:"Queen"};
 const recovery={sleep:"Sleep",rest:"Rest",water:"Drink",basicMeal:"EmergencyMeal",bread:"Bread",egg:"Egg",milk:"Milk"};
 export async function stellarCommand(wallet,profile,player,{action,args=[],expectedOwner}){
  const [first,second]=args;
  const role=profile.inventory.role;
  if(!stellarHome(profile))throw Error("Claim your starter pack first");
+ // World.execute accepts one field or job. Never split a mask into separate paid transactions.
+ const batches={
+  PlantBatch:"Plant",WaterBatch:"Water",HarvestBatch:"Harvest",FertilizeWheatBatch:"FertilizeWheat",
+  WaterFarmerBatch:"WaterFarmerCrop",FertilizeFarmerBatch:"FertilizeWheat",HarvestFarmerBatch:"Harvest",
+  PlantLandCropBatch:"PlantLandCrop",PlantFarmerBatch:"PlantNamedCrop",StartRecipeBatch:"StartRecipe",
+  StartCraftBatch:"StartCraft",FinishMealBatch:"FinishMeal",FinishCraftBatch:"FinishCraft"
+ };
+ if(Object.hasOwn(batches,action)){
+  const named=["PlantLandCropBatch","PlantFarmerBatch","StartRecipeBatch","StartCraftBatch"].includes(action);
+  const mask=Number(named?second:first),slot=Math.log2(mask);
+  const limit=["PlantBatch","WaterBatch","HarvestBatch","FertilizeWheatBatch","PlantLandCropBatch"].includes(action)?24:6;
+  if(args.length!==(named?2:1)||!Number.isInteger(slot)||slot<0||slot>=limit)throw Error("Select one slot per Stellar transaction.");
+  return stellarCommand(wallet,profile,player,{action:batches[action],args:named?[slot,first]:[slot]});
+ }
  const requiredRole={
+  BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",
+  FinishFarmTool:"Craftsman",FinishFenceNFT:"Craftsman",
   SetCafeOpen:"Chef",SetCafeMenu:"Chef",QueueCafeNPC:"Chef",ServeCafeTicket:"Chef",
   GatherKitchenWater:"Chef",StartRecipe:"Chef",FinishMeal:"Chef",
   StartCraft:"Craftsman",FinishCraft:"Craftsman",SetWorkshopRepairPrice:"Craftsman",
   ExpandLand:"Farmer",BuyHen:"Rancher",BuyCow:"Rancher",ExpandRanch:"Rancher",BuyHive:"Rancher",BuyColony:"Rancher"
  };
  if(Object.hasOwn(requiredRole,action)&&role!==requiredRole[action])throw Error("Profession required");
+ if(action==="BuyRanchExpansion"){
+  const kinds={coopExpansion:"hen",barnExpansion:"cow",apiaryLand:"beeColony"};
+  if(!Object.hasOwn(kinds,first))throw Error("Unknown ranch expansion");
+  return ["ranch_expand",[kinds[first]]];
+ }
+ if(action==="TransferAsset"&&args.length===2)return ["transfer",[second,first]];
  const listing=/^(List|Cancel|Expire|BuyListed)(Asset|Property|Tool|Vehicle)(Listing)?$/.exec(action);
  if(listing){
   if(listing[1]==="List")return ["list_nft",[first,second,BigInt(args[2])]];
@@ -145,9 +172,12 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
  if(action==="CompleteDaily")return ["complete_daily",[BigInt(first),second]];
  if(action==="ClaimDaily")return ["claim_daily",[BigInt(first)]];
  if(Object.hasOwn(crops,action)&&role==="Farmer"){
-  const plot=profile.business.land[first==="land"?second:first];
+  const slot=["land","commercial","wheat"].includes(first)?second:first;
+  const plot=profile.business.land.find(p=>p.slot===Number(slot));
   if(!plot)throw Error("Field unavailable");
-  const item=action==="PlantLandCrop"?second:plot.item||"wheat";
+  const kind=action.endsWith("Corn")?"corn":action.endsWith("Vegetables")?"vegetables":null;
+  if(kind&&crops[action]!=="Plant"&&plot.item!==kind)throw Error("Crop changed");
+  const item=crops[action]==="Plant"?(kind??(action==="Plant"?"wheat":second)):plot.item||"wheat";
   return plot.slot===0?["crop_action",[crops[action],item]]:["field_action",[plot.slot,crops[action],item]];
  }
  if(Object.hasOwn(bee,action)&&role==="Rancher")return ["bee_action",[first,bee[action]]];

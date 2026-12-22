@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-import {encodeCommand} from '../../../packages/wallet/stellar/codec.mjs';
+import {encodeCommand,encodeRead} from '../../../packages/wallet/stellar/codec.mjs';
 import {createWorldSceneSession} from '../../../app/chain/world-wallet.mjs';
 import {createVillageSession} from '../../../app/chain/village-session.mjs';
 import {stellarHome,stellarCommand} from '../../../app/chain/stellar-gameplay.mjs';
@@ -17,6 +17,15 @@ for(const [role,action,args,operation,values] of [
  ['Craftsman','StartCraft',[0,'parts'],'start_job',[0,'parts']],
  ['Chef','SetCafeOpen',[true],'cafe_open',[true]],
  ['Craftsman','UpgradeFacility',['Craftsman'],'expand_facility',[]],
+ ['Farmer','PlantLandCropBatch',['corn',1],'crop_action',['Plant','corn']],
+ ['Rancher','BuyRanchExpansion',['apiaryLand'],'ranch_expand',['beeColony']],
+ ['Rancher','BuyBeehive',[],'buy_hive',[]],
+ ['Rancher','BuyBeeColony',[],'buy_colony',[]],
+ ['Rancher','RenewQueen',[17],'bee_action',[17,'Queen']],
+ ['Rancher','StartLivestockBreeding',[12,17],'start_breeding',[12,17]],
+ ['Chef','StartRecipeBatch',['bread',2],'start_job',[1,'bread']],
+ ['Craftsman','StartCraftBatch',['parts',4],'start_job',[2,'parts']],
+ ['Craftsman','FinishFarmTool',[0],'finish_equipment',[0]],
  ['Farmer','Recover',['rest'],'recover',['Rest']]
 ]){
  let pending=null,requests=0,approved=0,reads=0,checks=0;
@@ -111,3 +120,21 @@ assert.equal(ranch.cow.breeding.ready,30);
 assert.equal(ranch.cow.capacity,12);
 assert.equal(ranch.cow.animals[0].growth.stage,'juvenile');
 console.log('PASS Stellar services, SDK command encoding, stale claims and account isolation (simulated)');
+owner=actor;
+await assert.rejects(stellarCommand(wallet,profile,player,{action:'WaterBatch',args:[3]}),/one slot/);
+const recipient=sdk.Keypair.random().publicKey();
+const transfer=await stellarCommand(wallet,profile,player,{action:'TransferAsset',args:[8,recipient]});
+const call=encodeCommand(sdk,actor,...transfer);
+assert.equal(call.method,'transfer');
+assert.deepEqual(call.parameters.map(v=>sdk.scValToNative(v)),[actor,recipient,8]);
+assert.throws(()=>encodeCommand(sdk,actor,'transfer',[actor,8]));
+Object.assign(state,{asset:{transferable:true,kind:'land'},owner_of:actor,nft_listing:{price:0,grow_price:0n}});
+assert.match((await reviewStellarAction(wallet,player,'',...transfer)).label,/without payment/);
+state.nft_listing.grow_price=1n;
+await assert.rejects(reviewStellarAction(wallet,player,'',...transfer),/unavailable/);
+assert.equal(encodeRead(sdk,'rank_wins',[actor,'Wealth']).method,'wins');
+assert.equal(encodeRead(sdk,'daily_allocation',[8]).parameters[0].type,'scvU64');
+wallet.marketPage=async()=>({next:5,records:[{give_qty:3,want_qty:2,status:['Open'],deadline:42n}]});
+assert.equal((await services.barters()).rows[0].giveQty,3);
+wallet.marketPage=async()=>{owner=recipient;return {records:[]};};
+await assert.rejects(services.barters(5),/wallet/);

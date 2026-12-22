@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
   for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
     const page=await browser.newPage({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));

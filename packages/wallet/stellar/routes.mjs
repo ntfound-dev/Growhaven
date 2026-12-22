@@ -3,6 +3,7 @@ import { resolveWorldCommand, normalizeWorldResult } from './commands.mjs';
 // Read selectors share identical return shapes; logical API stays stable for clients.
 const READ_SELECTORS=Object.freeze({"coin_issued":{"method":"stat","kind":1},"coin_spent":{"method":"stat","kind":2},"coin_outstanding":{"method":"stat","kind":3},"paid_checkout_enabled":{"method":"stat","kind":4},"commerce_contract":{"method":"contract_addr","kind":1},"rules_contract":{"method":"contract_addr","kind":2},"ranking_contract":{"method":"contract_addr","kind":3},"settlement_contract":{"method":"contract_addr","kind":4}});
 const ROUTES = {
+  ...Object.fromEntries(['crop','meal','tool_role','tool_uses'].map(method=>[method,{domain:'rules',method}])),
   "initial_coin": {"domain":"rules","method":"initial_coin"},
   "npc_remaining": {"domain":"rules","method":"npc_remaining"},
   "fertilizer_limit": {"domain":"rules","method":"fertilizer_limit"},

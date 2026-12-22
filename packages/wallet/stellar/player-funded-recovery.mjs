@@ -71,13 +71,14 @@ export async function verifyPlayerFeeAccount(sdk,rpc,payer,owner){
  const rows=snapshot?.entries??[];
  if(rows.length!==1||!same(rows[0].key,key)||rows[0].val?.type!=='account')fail('Fee account missing');
  const a=rows[0].val.value;
- const thresholds=Array.from(a.thresholds());
- const signers=a.signers();
- if(!same(a.accountId(),key.value.accountId())||a.numSubEntries()!==1||thresholds.length!==4||thresholds.some(x=>x!==1)||
-    signers.length!==1||signers[0].weight()!==1||signers[0].key().switch().name!=='signerKeyTypeEd25519'||
-    hex(signers[0].key().ed25519())!==hex(sdk.StrKey.decodeEd25519PublicKey(owner)))
+ // SDK 17 decodes structs as properties and opaque XDR values as wrappers.
+ const thresholds=Array.from(a.thresholds.value);
+ const signers=a.signers;
+ if(!same(a.accountId,key.value.accountId)||a.numSubEntries!==1||thresholds.length!==4||thresholds.some(x=>x!==1)||
+    signers.length!==1||signers[0].weight!==1||signers[0].key.type!=='signerKeyTypeEd25519'||
+    hex(signers[0].key.value.value)!==hex(sdk.StrKey.decodeEd25519PublicKey(owner)))
   fail('Fee account is not isolated and owner-recoverable');
- return BigInt(a.balance().toString());
+ return BigInt(a.balance.toString());
 }
 
 // Direct RPC submission, no sponsor or relayer. Explicit limits apply to this

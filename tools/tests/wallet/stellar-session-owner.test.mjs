@@ -62,7 +62,7 @@ function fixture(){
    result:{auth:[new x.SorobanAuthorizationEntry({credentials:x.SorobanCredentials.sorobanCredentialsSourceAccount(),
     rootInvocation:new x.SorobanAuthorizedInvocation({function:x.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(tx.operations[0].func.value),subInvocations:[]})})],retval:v.scvU32(1)}}),
   sendTransaction:async tx=>{
-   assert.ok(memory.size===1,'journal must exist before broadcast');
+   assert.ok(memory.has(ownerJournalKey(g)),'journal must exist before broadcast');
    assert.equal(tx.source,g);assert.ok(tx.signatures.some(s=>signer.verify(tx.hash(),s.signature)));
    const call=tx.operations[0].func.value;
    assert.ok(same(call.contractAddress,sdk.Address.fromString(account).toScAddress()));
@@ -111,7 +111,6 @@ for(const [options,mode,pattern] of [[{...approve,confirm:async()=>false},'ok',/
 console.log('Stellar signed owner lifecycle fixture passed');
 
 const {createStellarTransport}=await import('../../../packages/wallet/stellar/transport.mjs');
-const {ownerJournalKey}=await import('../../../packages/wallet/stellar/owner-journal.mjs');
 {
  const {life,state,deps,memory}=fixture();
  const manual=createStellarTransport(deps);await manual.connect();
@@ -154,3 +153,78 @@ console.log('Unified owner journal and bounded expiry checks passed');
  await assert.rejects(life.inspect());assert.equal(life.status().phase,'stopped');
 }
 console.log('Wallet identity failure stops the local session signer');
+
+import {ownerJournalKey} from '../../../packages/wallet/stellar/owner-journal.mjs';
+import {createPlayerSession} from '../../../packages/wallet/stellar/player-session.mjs';
+for(const minutes of [20,30,60]){
+ const {deps,state,confirm}=fixture();
+ assert.throws(()=>createPlayerSession({...deps,activePlayer:()=>g}),/Smart Account/);
+ const init=()=>createPlayerSession({...deps,activePlayer:()=>account});
+ const player=init(),rpc=deps.server;
+ const ledger=rpc.getLedgerEntries,send=rpc.sendTransaction;
+ let payer;
+ const simulate=rpc.simulateTransaction;
+ rpc.getAccount=async id=>new sdk.Account(id,'0');
+ rpc.simulateTransaction=async(tx,opts,mode)=>{
+  const sim=await simulate(tx);
+  if(tx.source===payer){
+   const entry=sim.result.auth[0];
+   sim.result.auth=mode==='enforce'?tx.operations[0].auth:[new x.SorobanAuthorizationEntry({
+    credentials:x.SorobanCredentials.sorobanCredentialsAddressV2(new x.SorobanAddressCredentials({
+     address:sdk.Address.fromString(account).toScAddress(),nonce:x.Int64('42'),signatureExpirationLedger:0,signature:v.scvVoid()
+    })),rootInvocation:entry.rootInvocation})];
+  }
+  return sim;
+ };
+ rpc.sendTransaction=async tx=>{
+  if(tx.source===payer){
+   assert.equal(tx.operations[0].auth[0].credentials.value.signature.type,'scvMap');
+   assert.ok(sdk.Keypair.fromPublicKey(payer).verify(tx.hash(),tx.signatures[0].signature));
+   state.receipt='SUCCESS';
+   return {hash:Buffer.from(tx.hash()).toString('hex'),status:'PENDING'};
+  }
+  if(tx.operations[0].type==='invokeHostFunction')return send(tx);
+  if(tx.operations[0].type==='createAccount')payer=tx.operations[0].destination;
+  else{
+   assert.equal(tx.operations[0].type,'accountMerge');
+   assert.equal(tx.operations[0].destination,g);
+   assert.equal(tx.operations[0].source,payer);
+  }
+  state.receipt='SUCCESS';
+  return {hash:Buffer.from(tx.hash()).toString('hex'),status:'PENDING'};
+ };
+ rpc.getLedgerEntries=async(...keys)=>{
+  if(keys[0].type!=='account')return ledger(...keys);
+  const entry=new x.AccountEntry({accountId:sdk.Keypair.fromPublicKey(payer).xdrPublicKey(),
+   balance:50000000n,seqNum:1n,numSubEntries:1,inflationDest:null,flags:0,homeDomain:'',
+   thresholds:Uint8Array.from([1,1,1,1]),signers:[new x.Signer({
+    key:x.SignerKey.signerKeyTypeEd25519(signer.rawPublicKey()),weight:1})],ext:x.AccountEntryExt.v0()});
+  return {entries:[{key:keys[0],val:x.LedgerEntryData.account(entry)}]};
+ };
+ await assert.rejects(player.lifecycle.start(minutes,2,approve),/Fund/);
+ await player.fund({...approve,depositStroops:50000000n,totalFeeStroops:20000000n});
+ assert.equal(player.playerFeeReady(),false);
+ await player.feeReceipt();
+ assert.equal(player.playerFeeReady(),true);
+ await player.lifecycle.start(minutes,2,approve);
+ confirm();
+ assert.equal((await player.lifecycle.receipt()).status,'ACTIVE');
+ assert.equal(state.minutes,minutes);
+ const prompts=state.prompts;
+ await player.recover(({20:'Rest',30:'Sleep',60:'Drink'})[minutes]);
+ assert.equal((await player.feeReceipt()).status,'SUCCESS');
+ assert.equal(state.prompts,prompts);
+ await assert.rejects(player.recover('Buy'),/Unsupported recovery/);
+ player.stop();
+ const resumed=init();
+ assert.equal(resumed.playerFeeReady(),false);
+ assert.equal((await resumed.lifecycle.inspect()).phase,'requires-revoke');
+ await assert.rejects(resumed.refund(approve),/grant first/);
+ await resumed.lifecycle.end(approve);
+ confirm();
+ assert.equal((await resumed.lifecycle.receipt()).status,'REVOKED');
+ await resumed.refund(approve);
+ await resumed.feeReceipt();
+ assert.equal(resumed.fundedPayer(),null);
+}
+console.log('PASS integrated player funding, 20/30/60 grants, reload, revoke and refund (simulated RPC)');

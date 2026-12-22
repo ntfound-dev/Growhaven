@@ -37,7 +37,8 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
     fail('Invalid session configuration');
   // Session secret lives only in the closure. Never return or persist it.
   let key=sdk.Keypair.random(),phase='awaiting-grant',rule=null,expires=null,busy=false,revision=0;
-  const publicKey=key.publicKey();
+  const publicKey=key.publicKey(),signedNonces=new Set();
+  let limit=0;
   const stop=()=>{revision++;key=null;phase='stopped';};
   function verified(state){
     if(!state||state.networkPassphrase!==network.networkPassphrase||state.world!==network.contracts.world||
@@ -67,7 +68,7 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
     activate:()=>exclusive(async()=>{
       if(phase!=='awaiting-grant')fail('Grant already processed');
       const state=await current(revision);
-      rule=state.rule;expires=state.expires;phase='active';
+      rule=state.rule;expires=state.expires;limit=state.remaining;phase='active';
     }),
     signRecovery:(entry,action)=>exclusive(async()=>{
       if(phase!=='active')fail('Session is not active');
@@ -77,6 +78,10 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
       // The reviewed grant reader supplies this marker only after matching pinned WASM.
       if(state.authFormat!=='oz-0.8')fail('Protocol 30 grant not verified');
       inspectEntry(sdk,entry,account,action);
+      // A second RPC simulation must not re-use an authorization, even before inclusion.
+      const nonce=entry.credentials.value.nonce.toString();
+      if(signedNonces.has(nonce)||signedNonces.size>=limit)fail('Repeated nonce or session signing limit reached');
+      signedNonces.add(nonce);
       const v=sdk.xdr.ScVal,x=sdk.xdr,ids=v.scvVec([v.scvU32(rule)]);
       const signed=await sdk.authorizeEntry(entry,async(_preimage,payload)=>{
         if(!key||revision!==token)fail('Session stopped');
@@ -99,7 +104,7 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
         ])};
       },state.ledger+20,network.networkPassphrase);
       if(!key||revision!==token)fail('Session stopped');
-      // No transaction submission here. A separate sponsor must validate XDR,
+      // No transaction submission here. The fee payer must validate XDR,
       // enforce simulation, reserve fees and sign the exact final envelope.
       return signed;
     }),

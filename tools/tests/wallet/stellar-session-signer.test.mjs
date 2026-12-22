@@ -84,3 +84,10 @@ if(verifiedKitDigest){
   }
   console.log('PASS Smart Account Kit 0.11.1 preimage-v1 parity for all three recovery operations');
 }
+{
+ const {session}=setup();
+ await session.activate();
+ await session.signRecovery(entry(),'Rest');
+ await assert.rejects(session.signRecovery(entry('Sleep'),'Sleep'),/Repeated nonce/);
+ assert.equal(session.status().phase,'stopped');
+}

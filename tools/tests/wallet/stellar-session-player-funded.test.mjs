@@ -82,3 +82,35 @@ console.log('PASS owner funding lifecycle approval, fee cap, signature, journal 
  assert.equal(reopened.pending(),null);
  assert.equal(sends,1);
  console.log('PASS reload receipt reconciliation without fee key, bounded expiry and mismatched hash rejection');
+
+// Round-trip actual SDK 17 ledger XDR. A successful funding receipt must
+// validate the signer and thresholds before clearing the owner's journal.
+const {verifyPlayerFeeAccount}=await import('../../../packages/wallet/stellar/player-funded-recovery.mjs');
+const x=sdk.xdr;
+function accountEntry({key=owner,thresholds=[1,1,1,1]}={}){
+ const account=new x.AccountEntry({
+  accountId:sdk.Keypair.fromPublicKey(fresh.address).xdrPublicKey(),balance:50000000n,seqNum:1n,
+  numSubEntries:1,inflationDest:null,flags:0,homeDomain:'',thresholds:Uint8Array.from(thresholds),
+  signers:[new x.Signer({key:x.SignerKey.signerKeyTypeEd25519(key.rawPublicKey()),weight:1})],
+  ext:x.AccountEntryExt.v0()
+ });
+ return x.LedgerEntryData.fromXDR(x.LedgerEntryData.account(account).toXdr('base64'),'base64');
+}
+let ledgerAccount=accountEntry();
+rpc.getLedgerEntries=async key=>({entries:[{key,val:ledgerAccount}]});
+assert.equal(await verifyPlayerFeeAccount(sdk,rpc,fresh.address,address),50000000n);
+for(const bad of [{key:sdk.Keypair.random()},{thresholds:[1,1,1,2]}]){
+ ledgerAccount=accountEntry(bad);
+ await assert.rejects(verifyPlayerFeeAccount(sdk,rpc,fresh.address,address),/isolated/);
+}
+ledgerAccount=accountEntry();
+rpc.getTransaction=async hash=>({txHash:hash,status:'SUCCESS'});
+await lifecycle.fund(fresh,options);
+assert.equal((await lifecycle.receipt()).status,'SUCCESS');
+assert.equal(reopened.fundedPayer(),fresh.address);
+assert.equal(await reopened.balance(),50000000n);
+await assert.rejects(reopened.fund(fresh,options),/Refund existing/);
+await reopened.refund(reopened.fundedPayer(),{confirm:async fee=>fee.method==='refund',maxFeeStroops:1000n});
+assert.equal((await lifecycle.receipt()).status,'SUCCESS');
+assert.equal(reopened.fundedPayer(),null);
+console.log('PASS SDK 17 fee ledger validation, owner-funded deposit and refund (simulated RPC)');

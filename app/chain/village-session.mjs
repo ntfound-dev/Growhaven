@@ -64,7 +64,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   refresh:(o,a)=>task(async()=>{try{await load(o,a);}finally{await readAppearance();}}),
   readLand:()=>task(async()=>{land=null;if(!fullScene(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
   readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
-  olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
+  olderBarters:()=>task(async()=>{const reader=barterReader??api;if(!reader?.barters||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await reader.barters(data.barters.next)};displayData=data;}),
   submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(fullScene(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
    const buying=command.action==="BuySupply",quantity=command.args?.[1];
    // Re-read before asking the wallet, including trades from other tabs.

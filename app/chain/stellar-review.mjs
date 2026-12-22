@@ -2,6 +2,12 @@ import {stellarServices} from "./stellar-services.mjs";
 import {repairOffer,ingredientView} from './stellar-equipment-view.mjs';
 import {marketCreation,tradeKind,reviewTrade,npcOffer,cafeOffer} from './stellar-market-preflight.mjs';
 export async function reviewStellarAction(api,player,label,operation,args){
+  if(operation==="transfer"){
+    const [to,id]=args,owner=api.account();
+    const asset=await api.read("asset",[id]),holder=await api.read("owner_of",[id]),listing=await api.read("nft_listing",[id]);
+    if(!asset?.transferable||owner!==holder||owner===to||Number(listing?.price??0)>0||BigInt(listing?.grow_price??0)>0n||api.account()!==owner)throw Error("NFT transfer unavailable");
+    label="Transfer "+asset.kind+" NFT #"+id+" to "+to+" without payment";
+  }
   if(operation==="complete_daily"||operation==="claim_daily"){
     const services=stellarServices(api,api.account()),request=await services.daily(player);
     if(!request)throw Error("Daily request unavailable");
@@ -13,16 +19,19 @@ export async function reviewStellarAction(api,player,label,operation,args){
   if(operation==='npc_buy' ||operation==='npc_sell'){
     const offer=npcOffer(operation,args[0],args[1],await api.read('npc_quote',[args[0]]),player);
     if(!offer)throw Error('NPC trade unavailable. Check stock, Coin, warehouse space and quantity.');
+    if(args.slice(2).some((v,i)=>String(v)!==String(offer.args[i+2])))throw Error('Offer changed');
     args=offer.args;label=offer.label;
   }
   if(['cafe_buy','cafe_dine'].includes(operation)){
     const chef=await api.read('player',[args[0]]),offer=cafeOffer(operation,args[0],args[1],chef,api.account(),player);
     if(!offer)throw Error('Meal unavailable. Check the chef’s open menu, stock and your Coin.');
+    if(args.slice(2).some((v,i)=>String(v)!==String(offer.args[i+2])))throw Error('Offer changed');
     args=offer.args;label=offer.label;
   }
   if(operation==='buy_repair'){
     const offer=repairOffer(await api.read('repair_quote',args.slice(0,2)),args[0],args[1],player);
     if(!offer||!offer.affordable)throw Error('No affordable repair offer. Check your equipment and the Craftsman’s service.');
+    if(args.slice(2).some((v,i)=>String(v)!==String(offer.args[i+2])))throw Error('Offer changed');
     args=offer.args;label='Repair NFT #'+args[1]+' · '+offer.price+' Coin · '+offer.uses+' → '+offer.restored+' uses';
   }
   if(['start_job','craft_equipment'].includes(operation)){

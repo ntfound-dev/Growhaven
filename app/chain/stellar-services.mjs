@@ -5,14 +5,30 @@ import {settlementView} from "./stellar-settlement-view.mjs";
 // The transport serializes requests. Never run concurrent reads or reuse an
 // answer after the wallet identity changes.
 export function stellarServices(wallet,account){
+ const verify=()=>{if(!account||wallet.account()!==account||wallet.pending())throw Error("Refresh your wallet");};
+ async function market(kind,before){
+  verify();
+  const page=await wallet.marketPage(kind,before);
+  verify();
+  return page;
+ }
  async function read(operation,args=[]){
-  const verify=()=>{if(!account||wallet.account()!==account||wallet.pending())throw Error("Refresh your wallet");};
   verify();
   const result=await wallet.read(operation,args);
   verify();
   return result;
  }
  return {
+  assetGrade:id=>read("asset_grade",[id]),
+  wins:category=>read("rank_wins",[account,category]),
+  allocation:day=>read("daily_allocation",[BigInt(day)]),
+  stakeAllocation:day=>read("stake_daily_allocation",[BigInt(day)]),
+  stakeEntry:day=>read("stake_daily_entry",[account,BigInt(day)]),
+  conversionQuote:coins=>read("conversion_quote",[account,coins]),
+  async referralDetails(){
+   return {reviewer:await read("referral_reviewer"),evidence:await read("referral_evidence",[account]),
+    review:await read("referral_review",[account]),rewards:await read("referral_rewards",[account])};
+  },
   async weather(){
    const [weather,until]=await read("weather");
    const kind=({Sunny:"sunny",Rain:"rain",HeavyRain:"heavyRain",Drought:"drought"})[weather?.[0]];
@@ -50,7 +66,24 @@ export function stellarServices(wallet,account){
     custody:await read("stake_custody"),position:await read("stake_position",[account]),
     state:await read("conversion_state"),treasury:await read("pack_treasury")});
   },
-  listings:before=>wallet.marketPage("nft",before),
+  listings:before=>market("nft",before),
+  async barters(before){
+   const page=await market("barter",before);
+   return {next:page.next,rows:page.records.map(b=>({...b,giveQty:b.give_qty,wantQty:b.want_qty,
+    status:b.status[0].toUpperCase(),deadline:Number(b.deadline)}))};
+  },
+  async productivePack(pack){
+   return {terms:await read("productive_pack",[pack]),capacity:await read("productive_capacity",[account,pack]),
+    claim:await read("productive_claim",[account])};
+  },
+  cosmeticPack:pack=>read("cosmetic_pack",[pack]),
+  cosmeticSlot:item=>read("cosmetic_slot",[item]),
+  stakePolicy:()=>read("stake_policy"),
+  nftBalance:()=>read("balance",[account]),
+  tokenUri:id=>read("token_uri",[id]),
+  crop:item=>read("crop",[item]),
+  meal:item=>read("meal",[item]),
+  async tool(item){return {role:await read("tool_role",[item]),uses:await read("tool_uses",[item])};},
   async asset(id){
    const asset=await read("asset",[id]);
    if(!asset)return null;

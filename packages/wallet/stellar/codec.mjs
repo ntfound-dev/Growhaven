@@ -10,6 +10,14 @@ const enums=Object.freeze({
   BeeAction:['Feed','Honey','Wax','Water','Supplement','Clean','Smoke','Treat','Queen']
 });
 const READ_TYPES=Object.freeze({
+  productive_pack:['Symbol'],productive_capacity:['Address','Symbol'],productive_claim:['Address'],
+  cosmetic_slot:['Symbol'],cosmetic_pack:['Symbol'],stake_policy:[],stake_eligible:['i128','u64','u64','u64'],
+  initial_coin:[],npc_remaining:['u32'],fertilizer_limit:['Role'],emergency_food:[],
+  crop:['Symbol'],meal:['Symbol'],tool_role:['Symbol'],tool_uses:['Symbol'],
+  balance:['Address'],token_uri:['u32'],name:[],symbol:[],
+  asset_grade:['u32'],rank_wins:['Address','Symbol'],daily_allocation:['u64'],
+  stake_daily_allocation:['u64'],stake_daily_entry:['Address','u64'],conversion_quote:['Address','u32'],
+  referral_evidence:['Address'],referral_review:['Address'],referral_rewards:['Address'],referral_reviewer:[],
   player:['Address'],username_available:['String'],owner_of:['u32'],asset:['u32'],
   nft_listing:['u32'],rank_position:['Address','Symbol','u64'],
   npc_quote:['Symbol'],cafe_price_cap:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
@@ -54,6 +62,13 @@ export function encodeValue(sdk,type,value){
 }
 const DIRECT_WRITES=Object.freeze({expire_order:['u32'],expire_barter:['u32'],expire_nft:['u32','u32']});
 export function encodeCommand(sdk,actor,operation,args){
+  if(operation==='transfer'){
+    if(!Array.isArray(args)||args.length!==2||!sdk.StrKey.isValidEd25519PublicKey(actor)||
+       !sdk.StrKey.isValidEd25519PublicKey(args[0])||actor===args[0])throw new TypeError('Invalid NFT transfer');
+    return {contract:STELLAR_TESTNET.contracts.world,method:operation,parameters:[
+      encodeValue(sdk,'Address',actor),encodeValue(sdk,'Address',args[0]),
+      encodeValue(sdk,'u32',integer(args[1],1n,0xffffffffn))]};
+  }
   if(Object.hasOwn(DIRECT_WRITES,operation)){
     if(!sdk.StrKey.isValidEd25519PublicKey(actor))throw new TypeError('Classic Stellar account required');
     const types=DIRECT_WRITES[operation];if(!Array.isArray(args)||args.length!==types.length)throw new TypeError('Invalid argument count');

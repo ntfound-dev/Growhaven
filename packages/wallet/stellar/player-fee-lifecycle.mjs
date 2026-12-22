@@ -7,6 +7,14 @@ const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('');
 export function createPlayerFeeLifecycle({sdk,wallet,owner,server,storage=globalThis.localStorage,locks=globalThis.navigator?.locks}={}){
  if(!sdk?.StrKey.isValidEd25519PublicKey(owner)||!storage||typeof locks?.request!=='function'||typeof wallet?.signTransaction!=='function')fail('Fee lifecycle dependencies unavailable');
  const rpc=server??new sdk.rpc.Server(network.rpcUrl),key=ownerJournalKey(owner);
+ // Keep only the public refund address once funding is confirmed. The
+ // ephemeral fee key is deliberately unavailable after a reload.
+ const refundKey=key+':fee-payer';
+ function fundedPayer(){
+  const payer=storage.getItem(refundKey);
+  if(payer!=null&&(!sdk.StrKey.isValidEd25519PublicKey(payer)||payer===owner))fail('Invalid stored fee account');
+  return payer??null;
+ }
  const read=()=>readOwnerJournal(storage,owner)?.record;
  const pending=()=>{const row=read();return ['player-fee','player-recovery'].includes(row?.kind)?row:null;};
  const lock=fn=>locks.request(key,{mode:'exclusive',ifAvailable:true},l=>{if(!l)fail('Another wallet request in progress');return fn();});
@@ -41,8 +49,18 @@ export function createPlayerFeeLifecycle({sdk,wallet,owner,server,storage=global
   return Object.freeze({...row,status:response.status});
  }
  return Object.freeze({
-  pending,
+  pending,fundedPayer,
+  async balance(){
+   await identity();
+   const payer=fundedPayer();
+   if(!payer)fail('No funded fee account');
+   const balance=await verifyPlayerFeeAccount(sdk,rpc,payer,owner);
+   await identity();
+   if(fundedPayer()!==payer)fail('Fee account changed');
+   return balance;
+  },
   fund:(feeAccount,options={})=>lock(async()=>{
+   if(fundedPayer())fail('Refund existing fee account before funding another');
    if(feeAccount?.owner!==owner||typeof feeAccount?.prepareFunding!=='function')fail('Invalid fee account');
    return submit('fund',feeAccount.address,source=>feeAccount.prepareFunding(source,options),options);
   }),
@@ -59,6 +77,10 @@ export function createPlayerFeeLifecycle({sdk,wallet,owner,server,storage=global
    if(r.status==='NOT_FOUND'&&!expiredWithoutInclusion(row,r))return {...row,status:'pending'};
    if(r.status==='SUCCESS'&&row.kind==='player-fee'&&row.method==='fund')await verifyPlayerFeeAccount(sdk,rpc,row.payer,owner);
    await identity();
+   if(r.status==='SUCCESS'&&row.kind==='player-fee'){
+    if(row.method==='fund')storage.setItem(refundKey,row.payer);
+    if(row.method==='refund'&&fundedPayer()===row.payer)storage.removeItem(refundKey);
+   }
    storage.removeItem(key);
    return Object.freeze({...row,status:r.status==='NOT_FOUND'?'EXPIRED':r.status});
   })

@@ -26,3 +26,9 @@ import {readMarketPage} from './market-page.mjs';
 export function readPublicOrders(){
  return readMarketPage(sdk,new sdk.rpc.Server(STELLAR_TESTNET.rpcUrl),'order');
 }
+
+// Explicit opt-in for provisioned Smart Account players only.
+import {createPlayerSession} from './player-session.mjs';
+export function createStellarPlayerSession(options){
+ return createPlayerSession({wallet:{getAddress,getNetworkDetails,signTransaction},...options,sdk});
+}

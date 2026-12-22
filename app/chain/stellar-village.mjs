@@ -61,8 +61,7 @@ export function stellarVillageAdapter(load=async()=>{
     current.nextOrder=orders.next;
    }catch{current.orderError="Requests unavailable";}
    try{
-    const page=await wallet.marketPage("barter");
-    current.barters={rows:page.records.map(b=>({...b,giveQty:b.give_qty,wantQty:b.want_qty,status:b.status[0].toUpperCase(),deadline:Number(b.deadline)}))};
+    current.barters=await services().barters();
    }catch{current.barterError="Barters unavailable";}
   }
   if(current.estateServices){
@@ -106,7 +105,7 @@ export function stellarVillageAdapter(load=async()=>{
     ...record,deadline:Number(record.deadline),status:record.status[0]
    }))};
   }},
-  wallet:{resume,weather:async()=>services().weather(),field:async index=>services().field(current.business.land[index]),wardrobe:account=>{
+  wallet:{resume,barters:before=>services().barters(before),weather:async()=>services().weather(),field:async index=>services().field(current.business.land[index]),wardrobe:account=>{
    if(current?.account!==account)throw Error("Refresh your profile");
    return services().wardrobe(player.character_nft);
   },connect:async()=>{location.assign(stellarAccount);return unavailable();},
@@ -115,6 +114,9 @@ export function stellarVillageAdapter(load=async()=>{
     if(!current||current.account!==account||wallet.account()!==account||recovery())throw Error("Refresh your wallet first");
     const [operation,args,label]=await stellarCommand(wallet,current,player,command);
     const reviewed=await reviewStellarAction(wallet,player,label??command.action+" "+args.join(" "),operation,args);
+    if(wallet.account()!==account||current?.account!==account||recovery())throw Error("Refresh your wallet first");
+    if(["npc_buy","npc_sell"].includes(operation)&&command.expectedPrice!=null&&
+       Number(command.expectedPrice)!==reviewed.args[2])throw Error("NPC price changed");
     const result=await wallet.submit(operation,reviewed.args,{maxFeeStroops,confirm:fee=>confirm(reviewed.label,fee)});
     return {...result,state:"hash"};
    },

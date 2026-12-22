@@ -50,8 +50,11 @@ def value(snapshot, requested):
     if len(rows) != 1:
         raise Denied("missing grant ledger entry")
     row = rows[0]
-    if row.live_until_ledger is None or row.live_until_ledger < snapshot.latest_ledger:
-        raise Denied("archived grant entry")
+    # Leave enough ledger lifetime for the bounded signed-authorization window.
+    # Missing/archived or near-archive entries require explicit owner maintenance;
+    # the sponsor never implicitly pays for restoration or TTL extension.
+    if type(row.live_until_ledger) is not int or row.live_until_ledger < snapshot.latest_ledger + 30:
+        raise Denied("grant entry archived or near archive")
     data = xdr.LedgerEntryData.from_xdr(row.xdr)
     if data.type != xdr.LedgerEntryType.CONTRACT_DATA:
         raise Denied("unexpected ledger data")

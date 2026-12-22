@@ -156,3 +156,51 @@ fn protocol30_auth_digest_vector() {
     }.digest(&e);
     std::println!("OZ08_DIGEST_VECTOR={:?}", digest.to_array());
 }
+
+
+#[test]
+fn expired_session_signature_cannot_survive_owner_rotation() {
+    let e = Env::default();
+    e.ledger().with_mut(|l| { l.timestamp = 100; l.sequence_number = 10; });
+    e.mock_all_auths();
+    let owner = Address::generate(&e);
+    let policy = e.register(SessionPolicy, ());
+    let verifier = e.register(SessionVerifier, ());
+    let account = e.register(SessionAccount, (owner, policy, verifier.clone()));
+    let client = SessionAccountClient::new(&e, &account);
+    let target = Address::from_string(&String::from_str(&e, WORLD));
+    e.register_at(&target, WorldProbe, ());
+    let probe = WorldProbeClient::new(&e, &target);
+    let old_key = SigningKey::from_bytes(&[31;32]);
+    let next_key = SigningKey::from_bytes(&[32;32]);
+    let public = BytesN::from_array(&e, old_key.verifying_key().as_bytes());
+    let new_public = BytesN::from_array(&e, next_key.verifying_key().as_bytes());
+    let signer = Signer::External(verifier.clone(), Bytes::from(public.clone()));
+    let next_signer = Signer::External(verifier, Bytes::from(new_public.clone()));
+    let old_rule = client.grant(&public, &20, &5);
+    let variant: Vec<Val> = vec![&e, symbol_short!("Drink").into_val(&e)];
+    let args: Vec<Val> = vec![&e, variant.into_val(&e)];
+    e.ledger().set_timestamp(1299);
+    e.set_auths(&[signed_entry(&e,&account,&target,&signer,&old_key,old_rule,20,3073,&args)]);
+    probe.execute(&account,&3073,&args);
+    assert_eq!(probe.count(),1);
+    // Signature's ledger window remains valid, but policy time is expired.
+    e.ledger().set_timestamp(1300);
+    let obsolete = signed_entry(&e,&account,&target,&signer,&old_key,old_rule,21,3073,&args);
+    e.set_auths(&[obsolete.clone()]);
+    assert!(probe.try_execute(&account,&3073,&args).is_err());
+    assert!(client.try_end_session().is_err());
+    e.mock_all_auths();
+    client.end_session();
+    assert_eq!(client.active_session(),None);
+    assert!(client.try_grant(&public,&30,&5).is_err());
+    let new_rule=client.grant(&new_public,&60,&5);
+    assert!(new_rule>old_rule);
+    e.set_auths(&[obsolete]);
+    assert!(probe.try_execute(&account,&3073,&args).is_err());
+    e.set_auths(&[signed_entry(&e,&account,&target,&signer,&old_key,new_rule,22,3073,&args)]);
+    assert!(probe.try_execute(&account,&3073,&args).is_err());
+    e.set_auths(&[signed_entry(&e,&account,&target,&next_signer,&next_key,new_rule,23,3073,&args)]);
+    probe.execute(&account,&3073,&args);
+    assert_eq!(probe.count(),2);
+}

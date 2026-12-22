@@ -37,3 +37,26 @@ const row={kind:'player-recovery',owner:address,account:smart,payer:payer.addres
 const storage={getItem:k=>k===ownerJournalKey(address)?JSON.stringify(row):null};
 assert.equal(readOwnerJournal(storage,address,smart).record.kind,'player-recovery');
 console.log('PASS isolated player funding, owner refund envelope, fee key disposal and shared receipt journal');
+
+const {createPlayerFeeLifecycle}=await import('../../../packages/wallet/stellar/player-fee-lifecycle.mjs');
+const slots=new Map(),store={getItem:k=>slots.get(k)??null,setItem:(k,v)=>slots.set(k,v),removeItem:k=>slots.delete(k)};
+const locks={request:async(k,opts,fn)=>fn({})};
+const fresh=createPlayerFeeAccount({sdk,owner:address});
+let sends=0;
+const wallet={getAddress:async()=>({address}),getNetworkDetails:async()=>({networkPassphrase:network.networkPassphrase}),signTransaction:async xdr=>{
+ const tx=sdk.TransactionBuilder.fromXdr(xdr,network.networkPassphrase);tx.sign(owner);
+ return {signedTxXdr:tx.toXdr(),signerAddress:address};
+}};
+const rpc={getNetwork:async()=>({passphrase:network.networkPassphrase}),getLatestLedger:async()=>({sequence:100}),getAccount:async()=>source(),sendTransaction:async tx=>{sends++;return {hash:tx.hash().toString('hex'),status:'PENDING'};}};
+const lifecycle=createPlayerFeeLifecycle({sdk,wallet,owner:address,server:rpc,storage:store,locks});
+const options={depositStroops:50000000n,maxFeeStroops:1000n,confirm:async()=>true};
+await assert.rejects(()=>lifecycle.fund(fresh,{...options,confirm:async()=>false}),/cancelled/);
+assert.equal(sends,0);
+await assert.rejects(()=>lifecycle.fund(fresh,{...options,maxFeeStroops:1n}),/limit/);
+const submitted=await lifecycle.fund(fresh,options);
+assert.equal(submitted.status,'PENDING');assert.equal(lifecycle.pending().payer,fresh.address);
+await assert.rejects(()=>lifecycle.fund(fresh,options),/previous/);
+assert.equal(sends,1);
+rpc.getTransaction=async hash=>({txHash:hash,status:'FAILED'});
+assert.equal((await lifecycle.receipt()).status,'FAILED');assert.equal(lifecycle.pending(),null);
+console.log('PASS owner funding lifecycle approval, fee cap, signature, journal and duplicate prevention');

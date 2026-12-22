@@ -13,7 +13,7 @@ import {quickProductionActions} from '../chain/stellar-production-view.mjs';
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
 const characterStage=mountCharacterStage({root:$('character-stage'),form:$('stellar-create')});
-let selectedProfession=null;
+let selectedProfession=null,needsFunding=false;
 const roles=['Farmer','Rancher','Chef','Craftsman'];
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null,confirmedAccount=null,estateAccount=null;
 const settlement=mountStellarSettlement($('stellar-settlement'),{account:()=>api?.account(),read:readFacility});
@@ -55,6 +55,7 @@ function render(){
   $('stellar-account').hidden=!account;
   $('stellar-address').textContent=account??'';
   $('stellar-pending').hidden=!pending;
+  $('stellar-funding').hidden=!account||!needsFunding||!!pending;
   if(pending)$('stellar-tx').href='https://stellar.expert/explorer/testnet/tx/'+pending.hash;
   $('stellar-create').hidden=!account||!loaded||player!==null||!!pending;
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
@@ -133,7 +134,19 @@ async function refresh(){
   const account=api.account();
   if(!account)throw Error('Connect wallet');
   // A null chain result is distinct from a read failure. Never offer creation after an RPC error.
-  const p=await api.read('player',[account]);
+  needsFunding=false;
+  let p;
+  try{p=await api.read('player',[account]);}
+  catch(error){
+    // Distinguish a missing test account from RPC errors; never enable creation on a failed read.
+    let response;
+    try{response=await fetch('https://horizon-testnet.stellar.org/accounts/'+encodeURIComponent(account),{cache:'no-store',signal:AbortSignal.timeout(8000)});}catch{throw error;}
+    if(api.account()!==account)throw Error('Wallet account changed during refresh');
+    if(response.status!==404)throw error;
+    const problem=await response.json().catch(()=>null);
+    if(problem?.status!==404||!String(problem.type??'').endsWith('/not_found'))throw error;
+    needsFunding=true;status('Activate your wallet with free test XLM to continue.');return;
+  }
   if(p!==null&&(typeof p!=='object'||typeof p.username!=='string'||!Array.isArray(p.role)||!Array.isArray(p.starter)))throw Error('Unexpected player state');
   if(validRole(p)&&p.starter?.[0]==='Claimed'){
     try{cosmetics=projectStellarWardrobe(await api.read('wardrobe',[account]));}catch{cosmetics=null;}
@@ -215,9 +228,18 @@ async function submit(label,operation,args){
   loaded=false;player=null;render();
   await receipt();
 }
-$('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;trade.clear();await api.connect();await refresh();});
+$('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;needsFunding=false;trade.clear();await api.connect();await refresh();});
 $('stellar-refresh').onclick=()=>void run(refresh);
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
+$('stellar-fund').onclick=()=>void run(async()=>{
+  const account=api.account();
+  if(!account||!needsFunding||api.pending()||!/^G[A-Z2-7]{55}$/.test(account))return;
+  status('Requesting free test XLM…');
+  try{await fetch('https://friendbot.stellar.org/?addr='+encodeURIComponent(account),{cache:'no-store',signal:AbortSignal.timeout(20000)});}
+  catch{status('Funding could not be confirmed. Open the funding page or refresh your wallet.');return;}
+  if(api.account()!==account)throw Error('Wallet account changed during funding');
+  await refresh();
+});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();needsFunding=false;trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('username').value.trim();

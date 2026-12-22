@@ -10,6 +10,13 @@ const cap=n=>typeof n==='bigint'&&n>0n&&n<=100000000n;
 const xlm=n=>(n/10000000n).toString()+'.'+(n%10000000n).toString().padStart(7,'0');
 const sequence=n=>BigInt(n.sequenceNumber());
 const canonicalAction=a=>['Rest','Sleep','Drink'].includes(a);
+// Testnet candidate: two account reserve units plus one recovery signer.
+// This is a configured floor, not a live network reserve quote.
+export const PLAYER_FEE_RESERVE_STROOPS=15000000n;
+export function spendablePlayerFeeBalance(balance){
+ if(typeof balance!=='bigint'||balance<0n)fail('Invalid fee account balance');
+ return balance>PLAYER_FEE_RESERVE_STROOPS?balance-PLAYER_FEE_RESERVE_STROOPS:0n;
+}
 
 // The owner signs this funding envelope explicitly. The new fee account's
 // master key is memory-only; the owner's G key is its independent recovery
@@ -22,7 +29,7 @@ export function createPlayerFeeAccount({sdk,owner}={}){
  return Object.freeze({
   address,owner,
   prepareFunding(source,{depositStroops}={}){
-   if(source.accountId()!==owner||!cap(depositStroops))fail('Invalid player funding');
+   if(source.accountId()!==owner||!cap(depositStroops)||depositStroops<=PLAYER_FEE_RESERVE_STROOPS)fail('Invalid player funding');
    const tx=new sdk.TransactionBuilder(source,{fee:'100',networkPassphrase:network.networkPassphrase})
     .addOperation(sdk.Operation.createAccount({destination:address,startingBalance:xlm(depositStroops)}))
     .addOperation(sdk.Operation.setOptions({source:address,masterWeight:1,lowThreshold:1,medThreshold:1,highThreshold:1,signer:{ed25519PublicKey:owner,weight:1}}))
@@ -112,9 +119,12 @@ export function createPlayerFundedRecovery({sdk,lifecycle,feeAccount,owner,accou
    checkActive();
    const tx=build([entry]),enforced=simulation(await rpc.simulateTransaction(tx,undefined,'enforce'));
    const prepared=sdk.rpc.assembleTransaction(tx,enforced).build(),fee=BigInt(prepared.fee);
-   if(fee<=0n||fee>maxFeeStroops||fee>remaining||fee>balance)fail('Player fee budget exceeded');
+   if(fee<=0n||fee>maxFeeStroops||fee>remaining||fee>spendablePlayerFeeBalance(balance))fail('Player fee budget exceeded');
    await identity();checkActive();
    if(sequence(await rpc.getAccount(payer))!==seq)fail('Fee source sequence changed');
+   const currentBalance=await verifyPlayerFeeAccount(sdk,rpc,payer,owner);
+   if(fee>spendablePlayerFeeBalance(currentBalance))fail('Fee account reserve would be consumed');
+   checkActive();
    const final=feeAccount.signRecoveryEnvelope(prepared,account,action,entry,maxFeeStroops);
    const row={kind:'player-recovery',owner,account,payer,world:network.contracts.world,action,
     hash:hex(final.hash()),simulatedLedger:positiveInteger(enforced.latestLedger),maxTime:positiveInteger(final.timeBounds?.maxTime),feeStroops:fee.toString()};

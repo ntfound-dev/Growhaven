@@ -125,7 +125,7 @@ const terrain=createWorldGround(T,scene,renderer);
 const woodland=mountWoodland(T,scene,25,"farmer");
 function applyLandscape(role){const p=landscapeProfile(role);atmosphere.setRole(p.id);woodland.setRole(p.id);terrain.material.color.setHex(p.grass);renderer.domElement.dataset.landscape=p.id;}
 applyLandscape("farmer");
-const roadSurface=createWorldRoads(T,scene,renderer,ROADS);
+const roadSurface=createWorldRoads(T,scene,renderer,ROADS),dirt=roadSurface.material.map;
 let roadSignature="";
 function currentFarmPlots(profile){return v012Mode&&singleStarterPlot(profile)?FIELD_SLOTS.filter((_,i)=>farmlandVisible(profile,i,fieldView.beds[i])):null;}
 function currentWorkspaceRoads(profile){return workspaceRoads(activeWorkspace,ROADS,currentFarmPlots(profile));}

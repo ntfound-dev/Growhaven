@@ -18,6 +18,9 @@ from stellar_sdk.soroban_rpc import AuthMode
 from deploy_lab_testnet import ROOT, WASM, RPC, PASSPHRASE, NET, cli, read_limits, deployed_hash
 from world_session_smoke import delegated_owner
 from session_xdr import WORLD
+from deploy_testnet import verify_core, view, strkey
+from oz_relayer import RelayerEnvelopeSigner
+from sponsor_registry import HASHES
 
 CAP = 10 * 10**7
 
@@ -47,22 +50,24 @@ def append_record(path, row):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--owner", required=True, type=alias)
-    p.add_argument("--sponsor", required=True, type=alias)
+    p.add_argument("--core-manifest", required=True, type=Path)
+    p.add_argument("--wasm-dir", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--submit", action="store_true", help="Explicitly authorize a fresh disposable Testnet deployment")
     args = p.parse_args()
-    p.error('Protocol 30 provisioning disabled pending new reviewed WASM hashes and delegated-owner verification')
     if not args.submit:
         p.error("Review the lab README and use --submit only for disposable Testnet identities")
     out = args.output.resolve()
     if out == ROOT or ROOT in out.parents:
         p.error("Use a private directory outside the repository")
-    if args.owner == args.sponsor:
-        p.error("Use distinct owner and sponsor aliases")
-    if RPC != "https://soroban-testnet.stellar.org" or not re.search(r"\b26\.0\.0\b", cli("--version")):
+    if RPC != "https://soroban-testnet.stellar.org" or not re.search(r"\b30\.0\.1\b", cli("--version")):
         raise RuntimeError("Reviewed Testnet CLI required")
     limits = read_limits()
-    owner, sponsor = [cli("keys", "address", name) for name in (args.owner,args.sponsor)]
+    owner = cli("keys", "address", args.owner)
+    strkey(owner,48)
+    remote = RelayerEnvelopeSigner.from_environment()
+    remote.assert_ready()
+    sponsor = remote.public_key
     if owner == sponsor:
         raise RuntimeError("Owner and sponsor must be different accounts")
     # Confirm both identities are funded on Testnet before planning writes.
@@ -71,11 +76,15 @@ def main():
             raise RuntimeError("Wrong RPC network")
         rpc.load_account(owner)
         rpc.load_account(sponsor)
+    core = json.loads(args.core_manifest.read_text())
+    if core.get("network") != PASSPHRASE or core.get("rpc") != RPC or core.get("core_verified") is not True or core["contracts"]["world"]["id"] != WORLD:
+        raise RuntimeError("Pinned verified Testnet core manifest required")
+    verify_core(args.owner, core)
     artifacts = {}
     for name,(file,size,digest) in WASM.items():
-        path = Path(__file__).resolve().parent/"target/wasm32v1-none/release"/file
+        path = args.wasm_dir / file
         data = path.read_bytes()
-        if (len(data)!=size or size>limits["contract_max_size_bytes"] or
+        if (digest != HASHES[name] or data[:8]!=b"\x00asm\x01\x00\x00\x00" or len(data)!=size or size>limits["contract_max_size_bytes"] or
                 hashlib.sha256(data).hexdigest()!=digest):
             raise RuntimeError("Reviewed WASM mismatch: "+name)
         artifacts[name]=path
@@ -87,7 +96,9 @@ def main():
     for name in WASM:
         salts[name]=secrets.token_hex(32)
         ids[name]=cli("contract","id","wasm","--source-account",args.owner,*NET,"--salt",salts[name])
-    private_json(out/"plan.json",{"network":PASSPHRASE,"owner":owner,"sponsor":sponsor,"contracts":ids,"salts":salts})
+    if len(set(ids.values()))!=3 or any(deployed_hash(cid) is not None for cid in ids.values()):
+        raise RuntimeError("Predicted contract already exists; do not replace it")
+    private_json(out/"plan.json",{"network":PASSPHRASE,"owner":owner,"sponsor":sponsor,"contracts":ids,"salts":salts,"world":WORLD,"hashes":HASHES})
     for name,(_,_,digest) in WASM.items():
         append_record(journal,{"contract":name,"id":ids[name],"status":"submitting"})
         actual=cli("contract","upload","--wasm",artifacts[name],"--source-account",args.owner,*NET)
@@ -99,6 +110,8 @@ def main():
             raise RuntimeError("Deployment verification failed")
         append_record(journal,{"contract":name,"id":actual,"status":"verified"})
     account=ids["account"]
+    if view(args.owner,account,"owner") != owner or view(args.owner,account,"active_session") is not None:
+        raise RuntimeError("Unexpected account owner or active session")
     # Disposable CLI owner only. The secret is used locally in memory and
     # never exported into the browser, output files or command arguments.
     owner_key=Keypair.from_secret(cli("keys","secret",args.owner))
@@ -140,11 +153,18 @@ def main():
         submit("create test farmer",1025,[scval.to_string("sa_"+secrets.token_hex(4)),variant("Female")])
         submit("claim starter",1281,[variant("Farmer")])
         submit("plant wheat",2049,[variant("Plant"),scval.to_symbol("wheat")])
+        read=rpc.simulate_transaction(build("player",[scval.to_address(account)]))
+        if read.error or read.restore_preamble or not read.results or scval.to_native(xdr.SCVal.from_xdr(read.results[0].xdr)) is None:
+            raise RuntimeError("Test farmer not confirmed")
     del owner_key
     token=secrets.token_urlsafe(32)
-    config={"owner":owner,"account":account,"policy":ids["policy"],"verifier":ids["verifier"],
+    config={"schema":1,"network":PASSPHRASE,"world":WORLD,"hashes":HASHES,"owner":owner,"account":account,"policy":ids["policy"],"verifier":ids["verifier"],
             "sponsor":sponsor,"journal":str(out/"budget.sqlite"),"global_cap":2*CAP,
             "tx_cap":CAP,"session_cap":2*CAP,"access_sha256":hashlib.sha256(token.encode()).hexdigest()}
+    # Initialize the durable budget exactly once, before publishing config.
+    from sponsor_budget import BudgetJournal
+    BudgetJournal(config["journal"],config["global_cap"])
+    os.chmod(config["journal"],0o600)
     private_json(out/"lab-config.json",config)
     private_json(out/"access-token.json",{"token":token})
     print("Disposable Testnet account provisioned. Private config and access token are in",out)

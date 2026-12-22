@@ -21,7 +21,7 @@ Build all three WASMs with CLI 30.0.1 as in [Protocol 30 CI](../../.github/workf
 
 ## Current Protocol 30 source
 
-The Rust workspace, browser signer and Python codec now use SDK 30 and the pinned local OpenZeppelin 0.8 port. From repository root run `bash contracts/stellar/tools/prepare_protocol30.sh`, then generate the session workspace lockfile, run native tests and build with Stellar CLI 30.0.1. Older deployment notes below are historical. Live provisioning, sponsor service and session deployment are deliberately blocked until a fresh reviewed WASM manifest and delegated-owner proof are available. The new signer requires a trusted `oz-0.8` grant marker; the existing release reader does not provide it. No public Auto-sign is enabled. Historical deployment CI is pinned to its previous source and manual only.
+The Rust workspace, browser signer and Python codec now use SDK 30 and the pinned local OpenZeppelin 0.8 port. From repository root run `bash contracts/stellar/tools/prepare_protocol30.sh`, then generate the session workspace lockfile, run native tests and build with Stellar CLI 30.0.1. Older deployment notes below are historical. The historical provisioning block has been superseded by the private Protocol 30 candidate below; public deployment remains blocked. The reviewed reader supplies the `oz-0.8` grant marker. No public Auto-sign is enabled. Historical deployment CI is pinned to its previous source and manual only.
 
 Experimental, separate workspace. Disposable Testnet deployments and real World recovery through the sponsor API have been verified; not wired to the production wallet or gameplay. Uses the OpenZeppelin Policy trait from stellar-accounts 0.7.3 and Soroban SDK 26.1.0. The 0.7.3 baseline includes a security fix for delegated signers; do not use earlier accounts releases. Review later advisories before deployment.
 
@@ -74,7 +74,7 @@ python3 -m pip install stellar-sdk==17.0.2
 node labs/stellar-session-policy/build_wallet_lab.mjs
 ```
 
-Create a private operator JSON config outside the repository with keys `account`, `owner`, `policy`, `verifier`, `journal` (persistent absolute SQLite path), `global_cap`, `tx_cap`, `session_cap` (integer stroops), and `access_sha256` (SHA-256 hex of a randomly generated URL-safe 32-byte token). Set `GH_STELLAR_SPONSOR_SECRET` securely in the process environment, never in the config, repository, browser or logs. Run:
+Historical manual configuration (superseded by the generated config below): keys `account`, `owner`, `policy`, `verifier`, `journal` (persistent absolute SQLite path), `global_cap`, `tx_cap`, `session_cap` (integer stroops), and `access_sha256` (SHA-256 hex of a randomly generated URL-safe 32-byte token). The candidate now requires a private OpenZeppelin Relayer; the local sponsor-secret mode is removed. Run:
 
 ```sh
 python3 labs/stellar-session-policy/serve_wallet_lab.py --config /private/lab-config.json
@@ -86,12 +86,15 @@ Open http://127.0.0.1:8787/ in a supported desktop wallet browser; enter the ope
 
 The account constructor requires owner authorization. An arbitrary wallet public address is not enough. The optional local provisioning command uses two distinct, funded disposable Stellar CLI aliases and the exact reviewed WASM artifacts. It creates a new smart account and a test farmer (including starter and wheat), then generates private lab configuration and a random access token outside the repository. It never migrates an existing player. The matching disposable owner must also be available in Varial for the physical test; do not share any secret with ChatGPT, the repo, or the sponsor service.
 
-Build the reviewed session WASM using the pinned Stellar CLI 26.0.0 and the same dependency resolution as the Policy Lab workflow. Then run:
+Use the pinned reviewed Protocol 30 session artifact from run 50722754721 and core manifest from 50720407858. Install CLI 30.0.1 and Python SDK 17.0.2. Configure the dedicated, funded private Testnet Relayer using the environment described in [Relayer setup](relayer/README.md). Then run:
 
 ```sh
 stellar keys generate lab-owner --network testnet --fund
-stellar keys generate lab-sponsor --network testnet --fund
-python3 labs/stellar-session-policy/provision_wallet_lab.py --owner lab-owner --sponsor lab-sponsor --output "$HOME/growhaven-wallet-lab" --submit
+python3 labs/stellar-session-policy/provision_wallet_lab.py --owner lab-owner --core-manifest /private/core/manifest.json --wasm-dir /private/session-wasm --output "$HOME/growhaven-wallet-lab" --submit
 ```
 
-The command asks for explicit Testnet confirmation, requires a new private directory, records each submission before broadcast, and never automatically retries uncertain results. CLI contract uploads/deployments use the CLI's fees; World setup transactions have a 10 test XLM per-transaction ceiling. The runner checks that the sponsor key matches the configured sponsor. Use the generated lab-config.json with the local runner and enter the generated access token only in the local page. Physical wallet testing and this new provisioning command remain unverified; CI performs syntax and help checks only, no additional deployment.
+The command asks for explicit Testnet confirmation, requires a new private directory, records each submission before broadcast, and never automatically retries uncertain results. CLI contract uploads/deployments use the CLI's fees; World setup transactions have a 10 test XLM per-transaction ceiling. The runner verifies all three deployed instance hashes and owner bindings, requires the original durable budget journal, and uses only the configured private Relayer. Use the generated lab-config.json with the local runner and enter the generated access token only in the local page. Physical wallet testing and this new provisioning command remain unverified; CI performs syntax and help checks only, no additional deployment.
+
+### Protocol 30 private candidate status
+
+AS-05 and AS-06 passed automated CI (50935672241, 50936175154). The operator-only provisioner and loopback server now use the same pinned code hashes and delegated owner format as the signed Protocol 30 proof. This is a candidate for an explicit physical-wallet trial, not an open public sponsor. No private deployment or real wallet acceptance has been executed in this revision. Existing G-account characters remain separate and no migration is performed. Keep all retained owner keys and Relayer credentials private.

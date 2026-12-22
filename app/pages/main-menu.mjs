@@ -12,6 +12,27 @@ applyMotion();
 setting.addEventListener("change",()=>{paused=setting.checked;try{localStorage.setItem("growhaven-menu-motion",paused?"reduced":"full");}catch{/* storage blocked */}setting.checked=reduced();applyMotion();});
 motion.addEventListener("change",()=>{setting.checked=reduced();applyMotion();});
 mountMenuLanguage();
+// Network selection stays on the same Growhaven landing page.
+// The existing account controllers remain isolated until their full migration.
+const networkPicker=$("menu-network");
+const stellarSelected=!!networkPicker&&params.get("network")==="stellar";
+if(networkPicker){
+ document.body.dataset.network=stellarSelected?"stellar":"gno";
+ menu.querySelector("[data-network-label]").textContent=stellarSelected?"Stellar Testnet":"Onyx Testnet";
+ for(const option of networkPicker.querySelectorAll("[data-network-choice]")){
+  const selected=option.dataset.networkChoice===document.body.dataset.network;
+  if(selected)option.setAttribute("data-current-network","true");else option.removeAttribute("data-current-network");
+  option.querySelector(".network-picker-current").hidden=!selected;
+  option.addEventListener("click",event=>{if(selected){event.preventDefault();networkPicker.close();}});
+ }
+ if(stellarSelected){
+  for(const link of menu.querySelectorAll('a[href="#account-setup"]'))link.href="./stellar.html";
+  $("menu-village").href="./stellar.html";
+  homeNetworkLinks();
+ }
+}
+function homeNetworkLinks(){menu.querySelector('[data-dock="home"]').href="./?network=stellar";}
+
 const slides=[...carousel.children];
 let active=0;
 function paint(index){active=index;dots.forEach((dot,i)=>{if(i===index)dot.setAttribute("aria-current","true");else dot.removeAttribute("aria-current");});$("menu-prev").disabled=index===0;$("menu-next").disabled=index===slides.length-1;}
@@ -38,6 +59,7 @@ function syncLandscape(){
 }
 document.addEventListener("growhaven-account-stage",syncLandscape);
 async function route(){
+ if(stellarSelected&&accountRoute()){location.replace("./stellar.html");return;}
  const account=accountRoute();menu.hidden=account;shell.hidden=!account;
  document.body.classList.toggle("menu-active",!account);document.body.classList.toggle("account-active",account);
  syncLandscape();document.dispatchEvent(new Event("growhaven-account-view"));

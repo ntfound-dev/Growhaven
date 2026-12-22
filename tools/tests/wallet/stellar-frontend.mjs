@@ -48,7 +48,7 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  // Ensure production build includes the real lazy bundle and the network selector.
  assert.ok((await readFile(resolve(root,'app/assets/stellar-wallet.mjs'))).length>1000);
- assert.match(await readFile(resolve(root,'app/index.html'),'utf8'),/href="\.\/stellar\.html"/);
+ assert.match(await readFile(resolve(root,'app/index.html'),'utf8'),/data-network-choice="stellar"/);
  // Funding is opt-in. A failed RPC read alone must not open registration or trigger Friendbot.
  const fundingPage=await browser.newPage({viewport:{width:390,height:844}});
  await fundingPage.addInitScript(()=>{window.testUnfunded=true;});
@@ -89,7 +89,20 @@ try{
   await picker.locator('.network-picker-close').click();
   await picker.waitFor({state:'hidden'});
   await networkPage.locator('[data-menu-dialog=menu-network]').click();
-  await picker.locator('a[href="./stellar.html"]').click();
+  await picker.locator('[data-network-choice=stellar]').click();
+  await networkPage.waitForURL('**/app/?network=stellar');
+  await networkPage.locator('#main-menu').waitFor({state:'visible'});
+  assert.equal(await networkPage.locator('[data-network-label]').textContent(),'Stellar Testnet');
+  assert.equal(await networkPage.locator('[data-dock=home]').getAttribute('href'),'./?network=stellar');
+  await networkPage.locator('[data-menu-dialog=menu-network]').click();
+  assert.equal(await picker.locator('[data-current-network=true]').getAttribute('data-network-choice'),'stellar');
+  await picker.locator('[data-network-choice=gno]').click();
+  await networkPage.waitForURL('**/app/');
+  assert.equal(await networkPage.locator('[data-network-label]').textContent(),'Onyx Testnet');
+  await networkPage.locator('[data-menu-dialog=menu-network]').click();
+  await picker.locator('[data-network-choice=stellar]').click();
+  await networkPage.waitForURL('**/app/?network=stellar');
+  await networkPage.locator('#menu-play').click();
   await networkPage.waitForURL('**/app/stellar.html');
   await networkPage.close();
   for(const [role,action] of [['Farmer','Plant wheat'],['Rancher','Water hen'],['Chef','Bake bread'],['Craftsman','Craft parts']]){

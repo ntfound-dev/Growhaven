@@ -97,12 +97,14 @@ class SponsorEngine:
             raise Denied("recorded authorization stale")
         return {"authorization": entry.to_xdr(), "ledger": sim.latest_ledger}
 
+    def allow_request(self, account, route):
+        return self._journal.allow_ingress(account, route, time.time_ns()//1_000_000)
+
     def submit(self, account, signed_entry, *, tracked=False):
         """Accept only one signed authorization, never a client fee/envelope."""
         if not isinstance(signed_entry, str) or not 0 < len(signed_entry) <= 16384:
             raise Denied("invalid authorization size")
-        if self._journal.pending_submission(self.sponsor):
-            raise Denied("sponsor has unresolved submission")
+        generation = self._journal.preparation_generation(self.sponsor)
         latest, closed = self._ledger()
         grant = self._grant(account, closed)
         try:
@@ -142,8 +144,13 @@ class SponsorEngine:
         max_time=conditions.time_bounds.max_time
         if not closed2<max_time<=closed2+150:
             raise Denied("invalid transaction expiry")
+        # Re-read source sequence immediately before the atomic reservation.
+        # A concurrent worker finishing a transaction after this read changes
+        # the generation; the reservation then rejects without charging fees.
+        if self._server.load_account(self.sponsor).sequence + 1 != final.transaction.sequence:
+            raise Denied("sponsor sequence changed during preparation")
         self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor,
-                              request_id=request_id,bounds=(sim.latest_ledger,max_time))
+                              request_id=request_id,bounds=(sim.latest_ledger,max_time),generation=generation)
         if self._envelope_signer is None:
             final.sign(self._key)
         else:

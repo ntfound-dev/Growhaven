@@ -9,7 +9,7 @@ class ApiTests(unittest.TestCase):
     def test_auth_scope_and_routes(self):
         token="a"*43
         calls=[]
-        engine=SimpleNamespace(prepare=lambda a,v: calls.append((a,v)) or {"authorization":"test"},
+        engine=SimpleNamespace(allow_request=lambda a,p:True,prepare=lambda a,v: calls.append((a,v)) or {"authorization":"test"},
             submit=lambda a,v,tracked: {"request_id":"b"*64},receipt_request=lambda a,v,cancel_unsubmitted=False: {"status":"CANCELLED" if cancel_unsubmitted else "UNKNOWN"})
         registry=SimpleNamespace(bindings={"account":1},enroll=lambda *a:None)
         def send(path,body,auth):

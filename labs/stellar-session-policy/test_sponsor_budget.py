@@ -90,6 +90,33 @@ class BudgetTests(unittest.TestCase):
             self.reserve(1, time=-1)
         self.assertEqual(self.j.spent(self.s), 0)
 
+    def test_generation_rejects_stale_preparation_after_receipt(self):
+        sponsor="G"+"A"*55
+        other=BudgetJournal(self.path,1000)
+        epoch=self.j.preparation_generation(sponsor)
+        other.reserve(self.s,h("a"),h("b"),50,100,sponsor=sponsor,generation=epoch)
+        with self.assertRaises(Denied):
+            self.j.preparation_generation(sponsor)
+        other.finish_submission(sponsor,h("b"),"SUCCESS")
+        self.assertEqual(self.j.preparation_generation(sponsor),epoch+1)
+        with self.assertRaises(Denied):
+            self.j.reserve(self.s,h("c"),h("d"),50,101,sponsor=sponsor,generation=epoch)
+        self.assertEqual(self.j.spent(self.s),50)
+        self.j.reserve(self.s,h("c"),h("d"),50,101,sponsor=sponsor,generation=epoch+1)
+        self.assertEqual(self.j.spent(self.s),100)
+
+    def test_shared_ingress_throttle(self):
+        account="C"+"A"*55
+        other=BudgetJournal(self.path,1000)
+        self.assertTrue(self.j.allow_ingress(account,"/prepare",1000))
+        self.assertFalse(other.allow_ingress(account,"/prepare",1499))
+        self.assertFalse(other.allow_ingress(account,"/prepare",999))
+        self.assertTrue(other.allow_ingress(account,"/receipt",1000))
+        self.assertTrue(other.allow_ingress(account,"/prepare",1500))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results=list(pool.map(lambda _:BudgetJournal(self.path,1000).allow_ingress(account,"/submit",2000),range(8)))
+        self.assertEqual(sum(results),1)
+
 
 if __name__ == "__main__":
     unittest.main()

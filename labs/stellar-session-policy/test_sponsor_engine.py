@@ -190,6 +190,34 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.journal.spent(self.grant.session_id()),100)
         self.assertEqual(self.rpc.sends,1)
 
+    def test_sequence_change_before_reservation_does_not_charge(self):
+        reads=[]
+        def changed(account):
+            reads.append(account)
+            return Account(account,1 if len(reads)==1 else 2)
+        self.rpc.load_account=changed
+        with self.assertRaisesRegex(Denied,"sequence changed"):
+            self.engine.submit(self.account,self.entry())
+        self.assertEqual(self.journal.spent(self.grant.session_id()),0)
+        self.assertEqual(self.rpc.sends,0)
+        self.assertIsNone(self.journal.pending_submission(self.key.public_key))
+
+    def test_worker_completion_during_preparation_rejects_epoch(self):
+        import hashlib
+        h=lambda s:hashlib.sha256(s.encode()).hexdigest()
+        original=self.rpc.prepare_transaction
+        def race(tx,sim):
+            other=BudgetJournal(Path(self.temp.name)/"budget.sqlite",1000)
+            other.reserve(self.grant.session_id(),h("other"),h("body"),50,self.rpc.closed,
+                          sponsor=self.key.public_key,generation=0)
+            other.finish_submission(self.key.public_key,h("body"),"SUCCESS")
+            return original(tx,sim)
+        self.rpc.prepare_transaction=race
+        with self.assertRaisesRegex(Denied,"generation changed"):
+            self.engine.submit(self.account,self.entry())
+        self.assertEqual(self.journal.spent(self.grant.session_id()),50)
+        self.assertEqual(self.rpc.sends,0)
+
 
 if __name__ == "__main__":
     unittest.main()

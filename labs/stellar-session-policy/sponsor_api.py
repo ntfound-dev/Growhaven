@@ -8,7 +8,6 @@ import hashlib
 import hmac
 import json
 import re
-import time
 from sponsor_budget import Denied, amount
 
 MAX_BODY=20000
@@ -25,7 +24,6 @@ def create_app(engine, registry, access, tx_cap, session_cap):
         account not in registry.bindings or not isinstance(d,str) or not DIGEST.fullmatch(d)
         for account,d in access.items()) or len(set(access.values()))!=len(access):
         raise Denied("invalid sponsor API config")
-    last={}
     def app(env, start_response):
         def respond(code, data):
             raw=json.dumps(data,separators=(",",":")).encode()
@@ -44,12 +42,9 @@ def create_app(engine, registry, access, tx_cap, session_cap):
         account=next((a for a,d in access.items() if hmac.compare_digest(digest,d)),None)
         if account is None:
             return respond("401 Unauthorized",{"error":"unauthorized"})
-        # Local single-worker lab rate limit. Deployment needs shared ingress limits.
-        now=time.monotonic()
-        if now-last.get((account,path),-1e9)<0.5:
-            return respond("429 Too Many Requests",{"error":"rate limited"})
-        last[(account,path)]=now
         try:
+            if not engine.allow_request(account,path):
+                return respond("429 Too Many Requests",{"error":"rate limited"})
             n=int(env.get("CONTENT_LENGTH",""))
             if not 0<n<=MAX_BODY or env.get("CONTENT_TYPE","").split(";")[0]!="application/json":
                 raise ValueError()

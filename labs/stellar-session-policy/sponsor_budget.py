@@ -64,6 +64,11 @@ class BudgetJournal:
             db.execute("""CREATE TABLE IF NOT EXISTS cancelled_requests (
                 account TEXT NOT NULL, request_id TEXT NOT NULL,
                 PRIMARY KEY(account,request_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS sponsor_generation (
+                sponsor TEXT PRIMARY KEY, generation INTEGER NOT NULL DEFAULT 0)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS ingress_limits (
+                account TEXT NOT NULL, route TEXT NOT NULL, last_ms INTEGER NOT NULL,
+                PRIMARY KEY(account,route))""")
             db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
             if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
                 raise Denied("journal cap mismatch")
@@ -102,7 +107,7 @@ class BudgetJournal:
             if db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (session,)).rowcount != 1:
                 raise Denied("unknown session")
 
-    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None, request_id=None, bounds=None):
+    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None, request_id=None, bounds=None, generation=None):
         """Return only for a NEW committed reservation; duplicates never reauthorize.
 
         intent binds the verified authorization (including network and nonce).
@@ -125,7 +130,13 @@ class BudgetJournal:
                 raise Denied("request requires sponsor")
         if sponsor is not None and (not isinstance(sponsor, str) or re.fullmatch(r'G[A-Z2-7]{55}', sponsor) is None):
             raise Denied('invalid sponsor identity')
+        if generation is not None and (sponsor is None or type(generation) is not int or generation<0):
+            raise Denied("invalid sponsor generation")
         with self._transaction() as db:
+            if generation is not None:
+                row=db.execute("SELECT generation FROM sponsor_generation WHERE sponsor=?", (sponsor,)).fetchone()
+                if generation != (row[0] if row else 0):
+                    raise Denied("sponsor sequence generation changed")
             if sponsor is not None and db.execute('SELECT 1 FROM sponsor_pending WHERE sponsor=?', (sponsor,)).fetchone():
                 raise Denied('sponsor has unresolved submission')
             row = db.execute("SELECT expires,tx_cap,cap,spent,revoked FROM sessions WHERE id=?",
@@ -181,6 +192,8 @@ class BudgetJournal:
                           (sponsor, envelope)).rowcount != 1:
                 raise Denied("pending submission mismatch")
             db.execute("UPDATE request_receipts SET status=? WHERE envelope=?", (status,envelope))
+            db.execute("""INSERT INTO sponsor_generation(sponsor,generation) VALUES (?,1)
+                ON CONFLICT(sponsor) DO UPDATE SET generation=generation+1""", (sponsor,))
 
     def enroll_verified(self, session, account, expires, tx_cap, session_cap):
         """Operator-only enrollment after independent on-chain verification."""
@@ -244,3 +257,27 @@ class BudgetJournal:
                           (account,request_id)).fetchone():
                 return (None,"CANCELLED")
             return None
+
+
+    def preparation_generation(self, sponsor):
+        """Snapshot the durable sequence epoch before reading the sponsor account."""
+        if not isinstance(sponsor,str) or re.fullmatch(r"G[A-Z2-7]{55}", sponsor) is None:
+            raise Denied("invalid sponsor identity")
+        with self._transaction() as db:
+            if db.execute("SELECT 1 FROM sponsor_pending WHERE sponsor=?", (sponsor,)).fetchone():
+                raise Denied("sponsor has unresolved submission")
+            row=db.execute("SELECT generation FROM sponsor_generation WHERE sponsor=?", (sponsor,)).fetchone()
+            return row[0] if row else 0
+
+    def allow_ingress(self, account, route, now_ms):
+        """Shared authenticated per-account/per-route throttle; no in-memory worker bypass."""
+        if not isinstance(account,str) or re.fullmatch(r"C[A-Z2-7]{55}", account) is None or route not in ("/prepare","/submit","/receipt"):
+            raise Denied("invalid ingress scope")
+        timestamp(now_ms)
+        with self._transaction() as db:
+            row=db.execute("SELECT last_ms FROM ingress_limits WHERE account=? AND route=?", (account,route)).fetchone()
+            if row is not None and now_ms-row[0]<500:
+                return False
+            db.execute("""INSERT INTO ingress_limits(account,route,last_ms) VALUES (?,?,?)
+                ON CONFLICT(account,route) DO UPDATE SET last_ms=excluded.last_ms""", (account,route,now_ms))
+            return True

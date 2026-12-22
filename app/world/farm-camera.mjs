@@ -1,13 +1,12 @@
 import {cameraHit} from "./rooms.mjs";
 import {treeGrowth} from "./nature.mjs";
 import {fadeSceneObject,canopyOccludes} from "./occlusion-fade.mjs";
-import {orbitHeight,skyLookLift} from "../ui/camera-gestures.mjs";
+import {farmCameraOrbit,skyLookLift} from "../ui/camera-gestures.mjs";
 import {approach} from "../ui/controls.mjs";
 
 // Follow camera, building cutaways and tree occlusion share a single frame update.
 export function updateFarmCamera({camera,player,body,seatScene,sleepScene=null,currentRoom,camZoom,angle,pitch=0,desired,focus,houses,forest,woodTrees,state,dt}){
- const portrait=camera.aspect<.8,baseDist=(currentRoom?6.0:portrait?9.8:8.8)*camZoom,baseHeight=(currentRoom?6.8:portrait?7.6:6.2)*camZoom;
- const {distance:dist,height}=orbitHeight(baseDist,baseHeight,pitch,!!currentRoom);
+ const {distance:dist,height}=farmCameraOrbit({portrait:camera.aspect<.8,indoors:!!currentRoom,zoom:camZoom,pitch});
  const viewX=player.position.x+((seatScene||sleepScene)?body.position.x:0),viewZ=player.position.z+((seatScene||sleepScene)?body.position.z:0);
  desired.set(viewX+Math.sin(angle)*dist,height,viewZ+Math.cos(angle)*dist);
  for(const h of houses){

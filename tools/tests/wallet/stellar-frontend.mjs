@@ -154,6 +154,11 @@ try{
    assert.equal(await page.locator('#stellar-role').textContent(),role);
    await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});
    assert.equal(await page.locator('#stellar-game-menu').isVisible(),false);
+   assert.equal(await page.locator('.shared-game-hud .stat').count(),3);
+   assert.equal(await page.locator('.hud-side-right [data-estate-hud]').count(),1);
+   assert.equal(await page.locator('.hud-side-left #stellar-location-readout').count(),1);
+   assert.equal(await page.locator('#pad .axis').count(),2);
+   assert.equal(await page.locator('#pad #knob').count(),1);
    assert.equal(await page.locator('#stellar-facilities').isVisible(),false);
    assert.equal(await page.locator('#stellar-order').isVisible(),false);
    const menu=async id=>{if(!await page.locator('#stellar-game-menu').isVisible())await page.locator('#stellar-hud-menu').click();await page.locator('[data-game-menu='+id+']').click();};
@@ -196,7 +201,7 @@ try{
      await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="0"]').waitFor();
      await closeMenu();console.log('PASS opt-in anonymous Stellar peer rendering and removal');
     }
-    assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
+    assert.equal(await page.locator('[data-estate-hud] .stat b').first().textContent(),'20');
     assert.equal(await page.locator('[data-estate-hud] img[data-hud-art=coins]').count(),1);
     assert.equal(await page.locator('.stellar-game-hud').evaluate(el=>getComputedStyle(el).display),'grid');
     const hudLayout=await page.evaluate(()=>{
@@ -205,13 +210,13 @@ try{
       const res=document.querySelector('[data-estate-hud]').getBoundingClientRect();
       const analog=document.querySelector('[data-stick]').getBoundingClientRect();
       const inside=r=>r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1;
-      return {inside:[tools,res,analog].every(inside),separate:res.right<=tools.left+1||res.bottom<=tools.top||tools.bottom<=res.top,below:analog.top>=tools.bottom};
+      return {inside:[tools,res,analog].every(inside),separate:res.bottom<=tools.top+1||tools.bottom<=res.top,below:analog.top>=tools.bottom};
     });
     assert.deepEqual(hudLayout,{inside:true,separate:true,below:true});
     await page.locator('#stellar-right-toggle').click();assert.equal(await page.locator('#stellar-hud-tools').isVisible(),false);
     await page.locator('#stellar-right-toggle').click();assert.equal(await page.locator('#stellar-hud-tools').isVisible(),true);
-    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('[data-estate-hud]').isVisible(),false);
-    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('[data-estate-hud]').isVisible(),true);
+    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('#stellar-location-readout').isVisible(),false);assert.equal(await page.locator('[data-estate-hud]').isVisible(),true);
+    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('#stellar-location-readout').isVisible(),true);
     await page.locator('.estate-navigation summary').click();
     await page.locator('[data-estate-map] select').selectOption('home');
     assert.ok((await page.locator('[data-estate-map] polyline').getAttribute('points')).length>4);

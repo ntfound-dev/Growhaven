@@ -62,8 +62,13 @@ const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-w
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').setAttribute('aria-label',value?'Reduce view':'Expand view');$('stellar-expand-estate').querySelector('span').textContent=value?'Reduce':'View';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
 // Same disclosure controller as Gno; independent Stellar view preferences.
-installHudVisibility(document,$('stellar-left-toggle'),{key:'growhaven:stellar:hud:left',targets:[$('estate-resource-hud'),$('stellar-hud-left-actions')],label:'player HUD',defaultOpen:true});
-installHudVisibility(document,$('stellar-right-toggle'),{key:'growhaven:stellar:hud:right',targets:[$('stellar-hud-tools')],label:'world tools',defaultOpen:true,onChange:open=>{if(!open)$('stellar-estate').querySelector('.estate-navigation').open=false;}});
+installHudVisibility(document,$('stellar-left-toggle'),{key:'growhaven:stellar:hud:left',targets:[$('stellar-location-readout'),$('stellar-hud-left-actions')],label:'location and menu',defaultOpen:true});
+installHudVisibility(document,$('stellar-right-toggle'),{key:'growhaven:stellar:hud:right',targets:[$('estate-resource-hud'),$('stellar-hud-tools')],label:'resources and game tools',defaultOpen:true,onChange:open=>{if(!open)$('stellar-estate').querySelector('.estate-navigation').open=false;}});
+$('estate-resource-hud').setAttribute('role','button');
+$('estate-resource-hud').tabIndex=0;
+$('estate-resource-hud').setAttribute('aria-label','Open shared bag');
+$('estate-resource-hud').onclick=()=>showPlayerMenu('supplies');
+$('estate-resource-hud').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPlayerMenu('supplies');}};
 $('stellar-hud-menu').onclick=()=>{if(shared){if(drawer.hidden)showPlayerMenu();else hidePlayerMenu();}else{expandEstate(false);$('stellar-player-name').scrollIntoView({block:'start'});}};
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateAccount=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=()=>{hidePlayerMenu();closeEstate();render();};

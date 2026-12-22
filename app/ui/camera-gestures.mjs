@@ -1,5 +1,8 @@
 // Orbit elevation is bounded so the camera cannot pass under the ground.
 export function clampCameraPitch(value){return Math.max(-.42,Math.min(.52,value));}
+export function farmCameraOrbit({portrait=false,indoors=false,zoom=1,pitch=0}={}){
+ return orbitHeight((indoors?6.0:portrait?9.8:8.8)*zoom,(indoors?6.8:portrait?7.6:6.2)*zoom,pitch,indoors);
+}
 export function orbitHeight(distance,height,pitch=0,indoors=false){
  if(pitch===0)return {distance,height};
  const radius=Math.hypot(distance,height),base=Math.atan2(height,distance);

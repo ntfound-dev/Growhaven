@@ -1,0 +1,35 @@
+/* Shared gameplay primitives for the canonical farm HUD and Stellar adapter.
+   No network-specific balances, wallet calls or controls in this stylesheet. */
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .brand{position:static;inset:auto;display:block;width:fit-content;max-width:100%;min-width:0;padding:5px 7px;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood);text-shadow:none}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .brand .mark{display:none}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .brand strong{display:block;font:700 15px/1.2 var(--paper-display);color:var(--paper-on-wood);white-space:normal;text-shadow:none}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .brand small{display:block;font:650 9px/1.2 var(--paper-body);color:var(--paper-paper);letter-spacing:1px;text-transform:uppercase;overflow-wrap:anywhere}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stats{display:flex;align-items:center;justify-self:end;width:max-content;max-width:100%;min-width:0;min-height:44px;padding:4px 5px;gap:0;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood);font-variant-numeric:tabular-nums;pointer-events:auto;cursor:pointer}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat{display:flex;align-items:center;min-width:0;padding:0 4px;gap:3px;border-right:1px solid #fff6e433}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat:last-child{border:0}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat>div{min-width:0}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat b{display:block;font:700 16px/1 var(--paper-body);color:var(--paper-on-wood);overflow-wrap:anywhere}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat small{display:block;font:400 10px/1.2 var(--paper-body);color:var(--paper-paper)}
+:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat .hud-resource-art{display:block;flex:none;width:24px;height:24px;object-fit:contain;pointer-events:none}
+.shared-game-hud #stellar-location-readout{grid-area:readout}
+.shared-game-hud #stellar-hud-left-actions,.shared-game-hud #stellar-hud-tools{grid-area:actions}
+.shared-game-hud #stellar-hud-tools{display:flex;gap:4px;align-items:center;justify-self:end}
+.shared-game-hud :is(.stellar-hud-button,.farm-hud-disclosure){background:var(--paper-wood);color:var(--paper-on-wood);border-color:var(--paper-ink);box-shadow:none}
+:is(body.full-world,body[data-stellar-playing=true]) #pad{position:relative;width:clamp(94px,29vw,120px);height:clamp(94px,29vw,120px);display:grid;place-items:center;border-radius:50%;background:#263d3047;border:1.5px solid #fafbe395;box-shadow:inset 0 0 0 9px #263d301f,0 5px 18px #10231823;touch-action:none;pointer-events:auto}
+:is(body.full-world,body[data-stellar-playing=true]) #pad.held{background:#263d3070}
+:is(body.full-world,body[data-stellar-playing=true]) #pad .axis{position:absolute;pointer-events:none;background:#fff3;border-radius:3px}
+:is(body.full-world,body[data-stellar-playing=true]) #pad .axis.a{height:1px;width:78%}
+:is(body.full-world,body[data-stellar-playing=true]) #pad .axis.b{width:1px;height:78%}
+:is(body.full-world,body[data-stellar-playing=true]) #knob{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#e8efd6,#a8bc91);border:2px solid #fff9;box-shadow:0 4px 12px #18342450;pointer-events:none;position:relative}
+.shared-game-hud button[hidden],.shared-game-hud [hidden]{display:none!important}
+body[data-stellar-playing=true] .stellar-scene-stage .estate-interaction p{background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px}
+body[data-stellar-playing=true] .stellar-scene-stage .estate-interaction button:disabled{background:var(--paper-chip);color:var(--paper-muted);border-color:var(--paper-line);opacity:1}
+@media(max-width:600px),(pointer:coarse){
+ :is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stats{display:grid;grid-template-columns:repeat(3,minmax(0,auto));padding:4px 3px}
+ :is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat{padding:0 3px;gap:3px}
+ :is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat b{font-size:clamp(11px,3.4vw,14px)}
+ :is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat small{font-size:9px}
+ :is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat .hud-resource-art{width:clamp(12px,4.5vw,19px);height:clamp(12px,4.5vw,19px)}
+}
+@media(max-width:350px){:is(#farm-hud-dock .game-hud-row,.shared-game-hud) .stat{padding:0 1px;gap:2px}}
+@media(max-height:480px) and (orientation:landscape){:is(body.full-world,body[data-stellar-playing=true]) #pad{width:90px;height:90px}}

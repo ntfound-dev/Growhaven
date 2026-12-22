@@ -1,4 +1,4 @@
-import {renderResourceMetrics} from '../world/profession-resources.mjs';
+import {farmResources,professionResources,renderResourceMetrics} from '../world/profession-resources.mjs';
 import {estateRoute,stellarHud} from '../chain/stellar-estate-view.mjs';
 const svgNS='http://www.w3.org/2000/svg';
 function svg(tag,attrs){const el=document.createElementNS(svgNS,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));return el;}
@@ -6,7 +6,17 @@ function node(tag,text){const el=document.createElement(tag);if(text!==undefined
 // Navigation has no wallet privileges and cannot submit, move, or change the player.
 export function mountStellarEstateHud(root,stations,obstacles=[]){
  const panel=root.querySelector('[data-estate-hud]'),map=root.querySelector('[data-estate-map]');
- const heading=node('strong'),metrics=node('div');metrics.className='estate-metrics';panel.replaceChildren(heading,metrics);
+ const heading=root.querySelector('#stellar-location'),cells=panel.querySelectorAll('.stat');
+ // The actual three resource cells are supplied by the same play.html HUD.
+ // Replace decorative fallback SVGs with the same item artwork renderer.
+ for(const cell of cells){const icon=node('img');icon.className='hud-resource-art';icon.alt='';icon.setAttribute('aria-hidden','true');cell.querySelector('svg')?.replaceWith(icon);}
+ function resources(view){
+  if(!view)return [];
+  const raw=stellarHud(view),value=label=>raw.find(([name])=>name===label)?.[1]??0;
+  if(view.role==='Farmer')return farmResources('starter',{claimed:true,coins:view.coin},{seeds:value('Seeds'),crops:value('Harvest')});
+  const stock={eggs:0,milk:0,wood:0,...view.stock,coins:view.coin};
+  return professionResources(view.role,true,stock).map(row=>({...row,value:row.value==='—'?'0':row.value}));
+ }
  const select=node('select');select.setAttribute('aria-label','Navigate to facility');const blank=node('option','Choose destination');blank.value='';select.append(blank);
  for(const station of stations){const option=node('option',station.label);option.value=station.id;select.append(option);}
  const info=node('p','Choose a destination. Walk using the analog or keyboard.');info.className='estate-route-text';info.setAttribute('aria-live','polite');
@@ -26,5 +36,5 @@ export function mountStellarEstateHud(root,stations,obstacles=[]){
   const message=room?'Inside '+room+'. Walk through the door to resume outdoor navigation.':!station?'Choose a destination. Walk using the analog or keyboard.':near===target?'You have arrived at '+station.label+'. Select Interact.':route.length?'Follow the highlighted path to '+station.label+'.':'No clear path. Move onto the road.';
   if(message!==lastInfo){lastInfo=message;info.textContent=message;}
  }
- return {update,setView(view){heading.textContent=view?view.username+' · '+view.role:'';const rows=stellarHud(view).map(([label,value])=>({label,value:String(value),art:({Coin:'coins',Seeds:'seed',Harvest:'wheat',Eggs:'eggs',Milk:'milk',Meals:'bread',Materials:'wood'})[label]}));const signature=rows.map(row=>row.label).join('|');if(metrics.dataset.signature!==signature){metrics.dataset.signature=signature;metrics.replaceChildren();for(const row of rows){const item=node('span');if(row.art){const img=node('img');img.className='hud-resource-art';img.alt='';img.setAttribute('aria-hidden','true');item.append(img);}item.append(node('small'),node('b'));metrics.append(item);}}renderResourceMetrics(metrics.children,rows);},dispose(){select.onchange=null;panel.replaceChildren();map.replaceChildren();}};
+ return {update,setView(view){if(heading)heading.textContent=root.dataset.area==='village'?'Public Village':({Farmer:'Your farm',Rancher:'Your ranch',Chef:'Your kitchen',Craftsman:'Your workshop'})[view?.role]??'Your home';renderResourceMetrics(cells,resources(view));},dispose(){select.onchange=null;map.replaceChildren();}};
 }

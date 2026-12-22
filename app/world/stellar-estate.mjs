@@ -7,6 +7,7 @@ import {attachCosmeticRig} from '../player/cosmetic-rig-v015.mjs';
 import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
+import {farmCameraOrbit} from '../ui/camera-gestures.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
 import {projectStellarEstate,cropStage,estateStations,stellarVillageStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
 import {buildStellarCottage} from './stellar-cottage.mjs';
@@ -114,10 +115,10 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
  const stage=root.querySelector('.stellar-scene-stage');
  renderer.domElement.tabIndex=0;stage.prepend(renderer.domElement);
- const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
+ const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('#knob')??joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
  let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
- const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;knob.style.transform='translate('+x*22+'px,'+y*22+'px)';};
- const reset=()=>{pointer=null;x=y=0;knob.style.transform='';};
+ const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;const travel=Math.max(0,(r.width-knob.offsetWidth)/2);knob.style.transform='translate('+x*travel+'px,'+y*travel+'px)';joystick.classList.add('held');};
+ const reset=()=>{pointer=null;x=y=0;knob.style.transform='';joystick.classList.remove('held');};
  joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
  const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||root.dataset.menuOpen==='true'||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
@@ -144,7 +145,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
   root.dataset.workProp=workMotion.update(active,workTime,near,speed,view);
   for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);apiary?.update(now/1000,active,workTime/1.8);
   if(presence.active()){void presence.tick(avatar.position,now);peers.tick(now,dt);}
-  camera.position.set(avatar.position.x,indoor?8:11,avatar.position.z+(indoor?8:13));camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
+  const orbit=farmCameraOrbit({portrait:camera.aspect<.8,indoors:!!indoor});camera.position.set(avatar.position.x,orbit.height,avatar.position.z+orbit.distance);camera.lookAt(avatar.position.x,1,avatar.position.z-1);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);

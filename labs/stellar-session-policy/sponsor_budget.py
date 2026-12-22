@@ -7,6 +7,7 @@ failed, pending and unknown submissions may still incur network fees.
 from contextlib import closing, contextmanager
 import re
 import sqlite3
+from pathlib import Path
 
 MAX_AMOUNT = 10**12  # Lab arithmetic bound, not a production fee recommendation.
 
@@ -34,12 +35,51 @@ def timestamp(value):
 
 
 class BudgetJournal:
-    def __init__(self, path, global_cap):
+    def __init__(self, path, global_cap, *, bound_id=None, reopen=False):
         if str(path) in ("", ":memory:"):
             raise Denied("persistent journal required")
         self.path = path
+        self.bound_id = digest(bound_id) if bound_id is not None else None
         global_cap = amount(global_cap)
+        if reopen and self.bound_id is None:
+            raise Denied("bound journal identity required")
+        if self.bound_id is not None:
+            path = Path(path)
+            if path.is_symlink():
+                raise Denied("journal symlink refused")
+            if reopen:
+                if not path.is_file():
+                    raise Denied("bound journal missing")
+            else:
+                # Never overwrite or adopt an existing budget file.
+                with path.open("xb"):
+                    pass
+            self.path = path.resolve()
         with self._transaction() as db:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if reopen:
+                required = {"budget","sessions","reservations","sponsor_pending","session_owners",
+                            "request_receipts","submission_bounds","cancelled_requests","sponsor_generation",
+                            "ingress_limits","journal_identity"}
+                if not required.issubset(tables):
+                    raise Denied("bound journal schema missing; do not initialize")
+                if db.execute("SELECT id FROM journal_identity").fetchall() != [(self.bound_id,)]:
+                    raise Denied("bound journal identity mismatch")
+                budget = db.execute("SELECT cap,spent FROM budget WHERE id=1").fetchone()
+                reserved = db.execute("SELECT COALESCE(SUM(fee),0) FROM reservations").fetchone()[0]
+                if budget != (global_cap,reserved) or not 0 <= reserved <= global_cap:
+                    raise Denied("bound journal budget mismatch")
+                if db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("""
+                    SELECT 1 FROM sessions s WHERE s.spent !=
+                    (SELECT COALESCE(SUM(r.fee),0) FROM reservations r WHERE r.session=s.id)
+                    OR s.spent<0 OR s.spent>s.cap LIMIT 1""").fetchone():
+                    raise Denied("bound journal session accounting mismatch")
+                return
+            if "journal_identity" in tables:
+                raise Denied("bound journal requires explicit reopen")
+            if self.bound_id is not None:
+                db.execute("CREATE TABLE journal_identity (id TEXT PRIMARY KEY)")
+                db.execute("INSERT INTO journal_identity VALUES (?)", (self.bound_id,))
             db.execute("""CREATE TABLE IF NOT EXISTS budget (
                 id INTEGER PRIMARY KEY CHECK(id=1), cap INTEGER NOT NULL,
                 spent INTEGER NOT NULL)""")
@@ -76,7 +116,8 @@ class BudgetJournal:
     @contextmanager
     def _transaction(self):
         # A write lock covers all checks and mutations across threads/processes.
-        with closing(sqlite3.connect(self.path, timeout=10, isolation_level=None)) as db:
+        target = self.path.as_uri() + "?mode=rw" if self.bound_id is not None else self.path
+        with closing(sqlite3.connect(target, uri=self.bound_id is not None, timeout=10, isolation_level=None)) as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")

@@ -133,6 +133,14 @@ jobs:
           assert.equal(Buffer.from(sdk.hash(preimage.toXdr())).toString('hex'),JSON.parse(readFileSync('digest-vector.json','utf8')).digest);
           console.log('JavaScript digest matches Rust and Python');
           JS
+      - name: Verify operator lab startup and bound journal (offline)
+        if: matrix.workspace == 'labs/stellar-session-policy'
+        working-directory: labs/stellar-session-policy
+        run: |
+          python3 -m py_compile provision_wallet_lab.py serve_wallet_lab.py
+          python3 provision_wallet_lab.py --help
+          python3 serve_wallet_lab.py --help
+          python3 -m unittest -v test_wallet_lab_config
       - name: Install pinned Stellar CLI 30.0.1
         env:
           GH_TOKEN: ${{ github.token }}

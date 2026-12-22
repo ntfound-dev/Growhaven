@@ -2,6 +2,7 @@
 A retained private Testnet Relayer is required. No local sponsor secret fallback.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -18,6 +19,12 @@ from stellar_sdk import scval
 CAP = 100_000_000
 
 
+def journal_identity(cfg):
+    fields = ("schema","network","world","owner","sponsor","account","policy","verifier",
+              "global_cap","session_cap","tx_cap","journal_id")
+    return hashlib.sha256(json.dumps({k:cfg[k] for k in fields},sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
 def validate_config(cfg, directory):
     if cfg.get("schema") != 1 or cfg.get("network") != NETWORK or cfg.get("world") != WORLD or cfg.get("hashes") != HASHES:
         raise ValueError("Reviewed Protocol 30 configuration required")
@@ -31,8 +38,8 @@ def validate_config(cfg, directory):
         amount(cfg[k])
     if not cfg["tx_cap"] <= CAP or not cfg["tx_cap"] <= cfg["session_cap"] <= cfg["global_cap"] <= 2*CAP:
         raise ValueError("Lab fee limits exceeded")
-    if not re.fullmatch(r"[0-9a-f]{64}",cfg["access_sha256"]):
-        raise ValueError("Invalid access digest")
+    if not re.fullmatch(r"[0-9a-f]{64}",cfg["access_sha256"]) or not re.fullmatch(r"[0-9a-f]{64}",cfg["journal_id"]):
+        raise ValueError("Invalid access digest or journal identity")
     journal=Path(cfg["journal"])
     if not journal.is_absolute() or journal.resolve().parent != directory.resolve() or journal.name != "budget.sqlite" or journal.is_symlink():
         raise ValueError("Journal must remain in the private config directory")
@@ -62,6 +69,7 @@ def main():
     p.add_argument("--config",required=True,type=Path)
     p.add_argument("--assets",default="session-lab-results/browser")
     p.add_argument("--port",type=int,default=8787)
+    p.add_argument("--check",action="store_true",help="Validate private configuration and live dependencies without serving")
     args=p.parse_args()
     config_path=args.config.resolve()
     cfg=json.loads(config_path.read_text())
@@ -74,7 +82,7 @@ def main():
     assets=Path(args.assets).resolve()
     files={"/":("index.html","text/html"),"/wallet-lab.mjs":("wallet-lab.mjs","text/javascript"),
            "/shared.css":("shared.css","text/css")}
-    content={path:((assets/name).read_bytes(),kind) for path,(name,kind) in files.items()}
+    content={} if args.check else {path:((assets/name).read_bytes(),kind) for path,(name,kind) in files.items()}
     content["/config"]=(json.dumps({"account":account,"owner":binding.owner,"policy":binding.policy,
                                    "verifier":binding.verifier}).encode(),"application/json")
     with SorobanServer(RPC) as rpc:
@@ -83,7 +91,10 @@ def main():
         # A prior config must never silently start a new empty sponsor budget.
         if not journal_path.is_file():
             raise ValueError("Private budget journal missing; do not reset it")
-        journal=BudgetJournal(journal_path,cfg["global_cap"])
+        journal=BudgetJournal(journal_path,cfg["global_cap"],bound_id=journal_identity(cfg),reopen=True)
+        if args.check:
+            print("PASS private Testnet account, Relayer and bound sponsor journal; no listener or transaction.",flush=True)
+            return
         registry=VerifiedRegistry(rpc,journal,{account:binding})
         engine=SponsorEngine(rpc,Keypair.from_public_key(remote.public_key),journal,registry,envelope_signer=remote)
         api=create_app(engine,registry,{account:cfg["access_sha256"]},cfg["tx_cap"],cfg["session_cap"])

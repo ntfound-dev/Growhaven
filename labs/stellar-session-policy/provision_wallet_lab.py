@@ -158,12 +158,13 @@ def main():
             raise RuntimeError("Test farmer not confirmed")
     del owner_key
     token=secrets.token_urlsafe(32)
-    config={"schema":1,"network":PASSPHRASE,"world":WORLD,"hashes":HASHES,"owner":owner,"account":account,"policy":ids["policy"],"verifier":ids["verifier"],
+    config={"schema":1,"journal_id":secrets.token_hex(32),"network":PASSPHRASE,"world":WORLD,"hashes":HASHES,"owner":owner,"account":account,"policy":ids["policy"],"verifier":ids["verifier"],
             "sponsor":sponsor,"journal":str(out/"budget.sqlite"),"global_cap":2*CAP,
             "tx_cap":CAP,"session_cap":2*CAP,"access_sha256":hashlib.sha256(token.encode()).hexdigest()}
     # Initialize the durable budget exactly once, before publishing config.
     from sponsor_budget import BudgetJournal
-    BudgetJournal(config["journal"],config["global_cap"])
+    from serve_wallet_lab import journal_identity
+    BudgetJournal(config["journal"],config["global_cap"],bound_id=journal_identity(config))
     os.chmod(config["journal"],0o600)
     private_json(out/"lab-config.json",config)
     private_json(out/"access-token.json",{"token":token})

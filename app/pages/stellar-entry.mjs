@@ -88,10 +88,12 @@ function render(){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>void run(()=>submit(label,operation,args));panel.append(button);
     }
   }
-  for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
+  for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))if(!control.closest('.character-preview-actions'))control.disabled=busy||!available;
+  if(busy||!available)for(const control of document.querySelectorAll('.character-preview-actions button'))control.disabled=true;
   $('stellar-connect').disabled=busy||!available;
   $('stellar-confirm-profession').disabled=busy||!available||!selectedProfession;
   characterStage.sync(creating);
+  if(busy||!available)for(const control of document.querySelectorAll('.character-preview-actions button'))control.disabled=true;
   const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!loaded||!!pending||!$('stellar-estate').dataset.near;
   settlement.setContext(account&&loaded&&role&&!pending?account:null);settlement.setBusy(busy||!available||!!pending);
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);

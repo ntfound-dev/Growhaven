@@ -70,16 +70,24 @@ try{
    const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('Browser:',m.text());});
    await page.goto(origin+'/app/stellar.html');
    await page.locator('#stellar-connect').click();
-   await page.locator('#stellar-name').fill('demo_'+role.toLowerCase());
-   await page.locator('#stellar-create button').click();
+   await page.locator('#username').fill('demo_'+role.toLowerCase());
+   assert.equal(await page.locator('#character-stage').isVisible(),true);
+   assert.equal(await page.locator('#character-preview-name').textContent(),'demo_'+role.toLowerCase());
+   await page.locator('input[name=gender][value=male]').check();
+   assert.equal(await page.locator('input[name=gender][value=male]').isChecked(),true);
+   await page.locator('#stellar-create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=cancel]').click();
-   await page.locator('#stellar-create button').click();
+   await page.locator('#stellar-create button[type=submit]').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('[data-role="'+role+'"]').click();
+   assert.equal(await page.locator('#profession-detail-title').textContent(),role);
+   assert.equal(await page.locator('[data-role="'+role+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('#stellar-confirm[open]').count(),0);
+   await page.locator('#stellar-confirm-profession').click();
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
-   await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Verify settlement status'}).click();await page.locator('[data-settlement-status]').getByText('Verified disabled configuration',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
+   await page.locator('#stellar-settlement summary').click();await page.getByRole('button',{name:'Check availability'}).click();await page.locator('[data-settlement-status]').getByText('Verified disabled configuration',{exact:false}).waitFor();await page.locator('#stellar-settlement summary').click();
    const panel=page.locator('#stellar-facilities');
    await panel.locator('[data-facility=market]').click();await panel.getByRole('button',{name:'Buy from NPC',exact:true}).click();const npcItem=panel.getByRole('combobox',{name:'Item',exact:true});await npcItem.waitFor({state:'visible'});assert.equal(await npcItem.inputValue(),'seed');assert.equal(await npcItem.locator('option[value="cornSeed"]').count(),1);await panel.getByRole('button',{name:'Review transaction'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm button[value=cancel]').click();
    const facility={Farmer:'field',Rancher:'barn',Chef:'oven',Craftsman:'workshop'}[role];
@@ -100,7 +108,7 @@ try{
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
    assert.ok(await page.locator('#stellar-trade .chef-tile').count()>0);
    assert.equal(await page.locator('[data-trade-result] .game-primary').textContent(),'Accept request');
-   await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Trade record ID').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();
+   await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Listing number').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).click();await page.locator('#stellar-confirm[open]').waitFor();assert.match(await page.locator('#stellar-confirm-text').textContent(),/4 Coin/);await page.locator('#stellar-confirm').getByRole('button',{name:'Cancel',exact:true}).click();await page.getByLabel('Trade type').selectOption('order');
    await page.locator('#stellar-trade summary').click();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.

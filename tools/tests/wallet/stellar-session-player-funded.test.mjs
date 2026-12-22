@@ -60,3 +60,25 @@ assert.equal(sends,1);
 rpc.getTransaction=async hash=>({txHash:hash,status:'FAILED'});
 assert.equal((await lifecycle.receipt()).status,'FAILED');assert.equal(lifecycle.pending(),null);
 console.log('PASS owner funding lifecycle approval, fee cap, signature, journal and duplicate prevention');
+
+ // A reload loses the ephemeral fee key, but must not lose receipt recovery.
+ store.setItem(ownerJournalKey(address),JSON.stringify(row));
+ const reopened=createPlayerFeeLifecycle({sdk,wallet,owner:address,server:rpc,storage:store,locks});
+ assert.equal(reopened.pending().kind,'player-recovery');
+ rpc.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND',oldestLedger:90,latestLedger:110,latestLedgerCloseTime:999});
+ assert.equal((await reopened.receipt()).status,'pending');
+ assert.equal(reopened.pending().hash,row.hash);
+ rpc.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND',oldestLedger:101,latestLedger:120,latestLedgerCloseTime:1001});
+ assert.equal((await reopened.receipt()).status,'pending');
+ rpc.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND',oldestLedger:90,latestLedger:120,latestLedgerCloseTime:1001});
+ assert.equal((await reopened.receipt()).status,'EXPIRED');
+ assert.equal(reopened.pending(),null);
+ store.setItem(ownerJournalKey(address),JSON.stringify(row));
+ rpc.getTransaction=async()=>({txHash:'b'.repeat(64),status:'SUCCESS'});
+ await assert.rejects(()=>reopened.receipt(),/Unexpected receipt/);
+ assert.equal(reopened.pending().hash,row.hash);
+ rpc.getTransaction=async hash=>({txHash:hash,status:'SUCCESS'});
+ assert.equal((await reopened.receipt()).status,'SUCCESS');
+ assert.equal(reopened.pending(),null);
+ assert.equal(sends,1);
+ console.log('PASS reload receipt reconciliation without fee key, bounded expiry and mismatched hash rejection');

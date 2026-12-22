@@ -17,7 +17,8 @@ import {buildQuestBoard} from '../village/quest-boards.mjs';
 import {buildPortalSign,buildRoadLantern,mountNightLighting} from './night-lighting.mjs';
 import {treeKind,buildTreeTrunk,buildCanopy} from './vegetation.mjs';
 import {makeAtmosphere} from './sky-panorama.mjs';
-import {meadowColors,turfTexture} from './environment.mjs';
+import {createWorldVisuals,createWorldGround,createWorldRoads} from './world-visuals.mjs';
+import {landscapeProfile} from './landscape-profile.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
 import {buildStellarWorkMotion} from '../player/stellar-work-motion.mjs';
@@ -27,18 +28,24 @@ import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
 export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area='estate',onFacility,verifyChat,onLost=()=>{}}){
- const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
- const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);const hemisphere=new T.HemisphereLight(0xffe7c0,0x68765d,2.5);scene.add(hemisphere);const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
- const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
+ const mobile=matchMedia('(pointer: coarse)').matches;
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(1);
+ const scene=new T.Scene();
+ const {camera,hemisphere,sun,resizeCamera}=createWorldVisuals(T,scene,renderer,{mobile});
+ // Preserve the existing low-cost mobile render budget until device benchmarks pass.
+ if(mobile)sun.shadow.mapSize.set(512,512);
+ const {box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
  const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
- const ground=new T.Mesh(meadowColors(T,new T.PlaneGeometry(85,85,24,24)),new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:0x91a968,vertexColors:true,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
- box(scene,0,.015,0,4,.04,68,0xc9ae82);
  const village=area==='village';root.dataset.area=area;
+ const ground=createWorldGround(T,scene,renderer);
+ ground.material.color.setHex(landscapeProfile(village?'village':role.toLowerCase()).grass);
  const stations=village?stellarVillageStations(groupsFor(role,'village')):estateStations(groupsFor(role)),obstacles=[],cropNodes=[],boards=[],interiors=new Map();let barn=null,apiary=null;
+ // Same continuous, textured road renderer as Gno. Existing layout and collision
+ // remain unchanged while the per-profession layout migration is tested.
+ createWorldRoads(T,scene,renderer,[{x:0,z:0,w:4,d:68},...stations.filter(s=>Math.abs(s.x)>0).map(s=>({x:s.x/2,z:s.approachZ,w:Math.abs(s.x)+.1,d:2}))]);
  const food=createFarmFoodModels({T,box,ball,mesh});
  const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
-  box(scene,s.x/2,.015,s.approachZ,Math.abs(s.x),.05,2,0xc9ae82);
   let building=group(s.x,s.z);
   // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
   if(s.id==='return-estate'){
@@ -123,7 +130,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||root.dataset.menuOpen==='true'||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
- function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);resizeCamera(w,h);}
  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
  function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();if(presence.active())presence.stop();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}

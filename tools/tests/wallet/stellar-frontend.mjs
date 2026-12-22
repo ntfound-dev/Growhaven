@@ -159,6 +159,7 @@ try{
    assert.equal(await page.locator('.hud-side-left #stellar-location-readout').count(),1);
    assert.equal(await page.locator('#pad .axis').count(),2);
    assert.equal(await page.locator('#pad #knob').count(),1);
+   assert.equal(await page.locator('#stellar-estate canvas').getAttribute('data-world-visuals'),'shared');
    assert.equal(await page.locator('#stellar-facilities').isVisible(),false);
    assert.equal(await page.locator('#stellar-order').isVisible(),false);
    const menu=async id=>{if(!await page.locator('#stellar-game-menu').isVisible())await page.locator('#stellar-hud-menu').click();await page.locator('[data-game-menu='+id+']').click();};

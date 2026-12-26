@@ -158,7 +158,20 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
  if(action==="EquipProfessionalTool")return ["equip_tool",[first]];
  if(action==="UnequipProfessionalTool")return ["unequip_tool",[first]];
  if(action==="RenameCharacter")return ["rename_character",[first]];
- const closed=["DiscardStock","RecoverCapital","Leisure","SetVisitPermission","PlaceDecoration","PlaceDecorationAt","RemoveDecoration","CompleteSeasonalQuest","CraftVehicle","RepairVehicle","ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
+ if(action==="DiscardStock")return ["discard_stock",[first,second]];
+ if(action==="RecoverCapital")return ["recover_capital",[]];
+ if(action==="CompleteSeasonalQuest")return ["complete_season",[]];
+ if(action==="Leisure")return ["leisure",[first]];
+ if(action==="SetVisitPermission")return ["set_visit",[Boolean(first)]];
+ if(action==="PlaceDecoration"||action==="PlaceDecorationAt"){
+  if(first==="fence")throw Error("Place fence NFTs with the existing fence controls.");
+  return ["place_furniture",[action==="PlaceDecorationAt"?Number(second):0,true]];
+ }
+ if(action==="RemoveDecoration"){
+  if(first==="fence")throw Error("Remove fence NFTs with the existing fence controls.");
+  return ["place_furniture",[0,false]];
+ }
+ const closed=["CraftVehicle","RepairVehicle","ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
  if(closed.includes(action))throw Error("This action stays closed on the current Stellar candidate.");
  const requiredRole={
   BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",

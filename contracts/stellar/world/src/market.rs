@@ -1,6 +1,6 @@
 //! World escrow remains authoritative. Commerce owns order/barter state machines.
 use crate::{player::{active,read,save,consume,credit,check_capacity,credit_coin}, production::recipe, Player, Role, RoleState, WorldError};
-use soroban_sdk::{contracttype,contractclient,Address,Env,Symbol};
+use soroban_sdk::{contracttype,contractclient,Address,Env,Symbol,Val,Vec};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub enum MarketStatus { Open, Accepted, Completed, Cancelled, Expired }
@@ -37,6 +37,7 @@ pub trait CommerceInterface{
     fn change_order(e:Env,id:u32,action:OrderAction)->Result<Order,WorldError>;
     fn create_barter(e:Env,maker:Address,give:Symbol,want:Symbol,give_qty:u32,want_qty:u32,ttl:u64)->Result<u32,WorldError>;
     fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,WorldError>;
+    fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:Player,other:Option<Player>)->Result<(Player,Option<Player>,u32),WorldError>;
 }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]

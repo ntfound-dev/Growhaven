@@ -316,11 +316,32 @@ pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
     p.coin=next;Ok(())
 }
 
-pub(crate) fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}
+pub fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}
 
 pub fn commerce_stock(e:&Env,owner:&Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{
     crate::market::address(e).require_auth();
     let mut p=read(e,owner).ok_or(WorldError::MissingCharacter)?;
     if take{consume(&mut p,item,n)?;}else{credit(&mut p,item,n)?;}
     save(e,owner,&p);Ok(())
+}
+pub fn commit(e:&Env,owner:&Address,next:&Player)->Result<(),WorldError>{
+    let prev=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    if prev.id!=next.id||prev.character_nft!=next.character_nft||prev.property_nft!=next.property_nft||prev.property_id!=next.property_id||prev.role!=next.role||prev.username!=next.username{return Err(WorldError::Unavailable);}
+    save(e,owner,next);Ok(())
+}
+pub fn commerce_save(e:&Env,owner:&Address,next:&Player)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    commit(e,owner,next)
+}
+pub fn commerce_pay(e:&Env,buyer:&Address,to:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::checkout::pay(e,buyer,to,amount)
+}
+pub fn commerce_hold(e:&Env,buyer:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::staking::client(e).hold(buyer,&amount);Ok(())
+}
+pub fn commerce_payout(e:&Env,to:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::staking::client(e).payout(to,&amount);Ok(())
 }

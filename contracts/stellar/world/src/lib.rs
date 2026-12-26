@@ -87,6 +87,12 @@ impl World {
     // Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
     pub fn execute(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,opcode,args)}
     pub fn commerce_stock(env:Env,owner:Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{player::commerce_stock(&env,&owner,item,n,take)}
+    pub fn commerce_save(env:Env,owner:Address,player:Player)->Result<(),WorldError>{player::commerce_save(&env,&owner,&player)}
+    pub fn commerce_pay(env:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>{player::commerce_pay(&env,&buyer,&to,amount)}
+    pub fn commerce_hold(env:Env,buyer:Address,amount:i128)->Result<(),WorldError>{player::commerce_hold(&env,&buyer,amount)}
+    pub fn commerce_payout(env:Env,to:Address,amount:i128)->Result<(),WorldError>{player::commerce_payout(&env,&to,amount)}
+    pub fn wood_ready(env:Env,owner:Address)->u64{crate::equipment::wood_ready(&env,&owner)}
+    pub fn farm_count(env:Env)->u32{player::farm_count(&env)}
     // Binds trusted module addresses at deployment. Version/back-reference checks are not a substitute for verifying deployed WASM hashes.
     pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }

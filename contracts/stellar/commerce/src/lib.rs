@@ -2,6 +2,8 @@
 //! Order/barter records and transition validation. No access to Coin or assets.
 use soroban_sdk::{contract,contractimpl,contracterror,contracttype,contractevent,Address,Env,Symbol,TryFromVal,IntoVal,Val,Vec};
 mod play;
+mod model;
+mod cafe;
 const MAX_BALANCE:u32=1_000_000_000;
 #[contracterror]
 #[derive(Clone,Copy,Debug,Eq,PartialEq,PartialOrd,Ord)]
@@ -121,7 +123,7 @@ impl Commerce{
         e.storage().instance().set(&Binding::CommerceWorld,&bound);
     }
     pub fn world(e:Env)->Address{world(&e)}
-    pub fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<u32,MarketError>{play::execute(&e,actor,opcode,args)}
+    pub fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:model::Player,other:Option<model::Player>)->Result<(model::Player,Option<model::Player>,u32),MarketError>{play::execute(&e,actor,opcode,args,player,other)}
     pub fn version(_e:Env)->u32{1}
     pub fn order(e:Env,id:u32)->Option<Order>{order(&e,id)}
     pub fn barter(e:Env,id:u32)->Option<Barter>{barter(&e,id)}

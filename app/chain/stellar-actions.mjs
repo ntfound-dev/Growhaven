@@ -99,12 +99,18 @@ export const groups=[
   read('daily_request','Today’s request'),row('complete_daily','Complete daily request',u('Day from request',0),t('Requested item','wheat')),
   read('daily_entry','Check daily reward',u('Day',0)),row('claim_daily','Claim daily reward',u('Day',0)),
   read('rank_position','Your rank',choose('Category','Wealth'),u('Period',0)),read('leaderboard','Wealth leaderboard',choose('Category','Wealth'),u('Period',0),n('Offset'),n('Limit',10)),
-  read('referral','Your referral code'),read('referral_history','Your invitations',n('Cursor'),n('Limit',10))
+  read('referral','Your referral code'),read('referral_history','Your invitations',n('Cursor'),n('Limit',10)),
+  row('complete_season','Complete seasonal quest')
  ]),
  group('warehouse','Warehouse',null,[
   row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),
   row('repair_equipment','Repair owned equipment',id('Tool NFT ID')),
-  row('rename_character','Rename character',{label:'Username',type:'String',value:''})
+  row('rename_character','Rename character',{label:'Username',type:'String',value:''}),
+  row('discard_stock','Discard stock',t('Item','wheat'),n('Quantity',1)),
+  row('recover_capital','Recover one seed'),
+  row('leisure','Leisure recovery',choose('Activity','townFeed relax')),
+  row('set_visit','Allow village visits',b('Allowed')),
+  row('place_furniture','Place or remove furniture',n('Slot',0),b('Place'))
  ])
 ];
 export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).map(g=>{

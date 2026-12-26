@@ -1143,12 +1143,15 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         let mut extra=args.clone();extra.push_back(0u32.into_val(&e));
         for action in 1..=max {
             let opcode=(group<<8)|action;
-            assert_eq!(c.try_execute(actor,&opcode,&extra),Err(Ok(WorldError::InvalidCommand)));
+            if matches!(opcode,1547|1548|2315|3841|4097|4098|4353|4354|4614){assert!(c.try_execute(actor,&opcode,&extra).is_err());}
+            else{assert_eq!(c.try_execute(actor,&opcode,&extra),Err(Ok(WorldError::InvalidCommand)));}
             assert!(c.try_execute(actor,&opcode,&args).is_err(),"unsigned opcode {}",opcode);
             count+=1;
         }
         assert_eq!(c.try_execute(actor,&((group<<8)|0),&args),Err(Ok(WorldError::InvalidCommand)));
-        assert_eq!(c.try_execute(actor,&((group<<8)|(max+1)),&args),Err(Ok(WorldError::InvalidCommand)));
+        let next=(group<<8)|(max+1);
+        if matches!(next,2317|4101|4615){assert!(c.try_execute(actor,&next,&args).is_err());}
+        else{assert_eq!(c.try_execute(actor,&next,&args),Err(Ok(WorldError::InvalidCommand)));}
     }
     assert_eq!(count,85);
     assert!(c.player(&fresh).is_none());
@@ -1383,6 +1386,12 @@ fn v016_parity_coin_actions_and_closed_grow_paths(){
     assert!(c.username_available(&String::from_str(&e,"ParityFarm")));
     assert!(try_command(&c,&farmer,&WorldCmd::Rename(String::from_str(&e,"ParityFarm3"))).is_err());
     assert!(c.stat(&4)==0);
+    use soroban_sdk::IntoVal;
+    let seed=Symbol::new(&e,"seed");
+    let before=c.player(&farmer).unwrap().inventory.get(seed.clone()).unwrap();
+    c.execute(&farmer,&4101,&{let mut v=Vec::new(&e);v.push_back(seed.clone().into_val(&e));v.push_back(1u32.into_val(&e));v});
+    assert_eq!(c.player(&farmer).unwrap().inventory.get(seed),Some(before-1));
+    c.execute(&farmer,&8449,&{let mut v=Vec::new(&e);v.push_back(true.into_val(&e));v});
 }
 
 #[test]

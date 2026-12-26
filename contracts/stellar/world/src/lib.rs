@@ -86,6 +86,7 @@ pub struct World;
 impl World {
     // Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
     pub fn execute(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,opcode,args)}
+    pub fn commerce_stock(env:Env,owner:Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{player::commerce_stock(&env,&owner,item,n,take)}
     // Binds trusted module addresses at deployment. Version/back-reference checks are not a substitute for verifying deployed WASM hashes.
     pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }

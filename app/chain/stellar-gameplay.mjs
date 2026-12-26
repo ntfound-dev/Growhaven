@@ -157,6 +157,9 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
  if(action==="GatherWood")return ["gather_wood",[]];
  if(action==="EquipProfessionalTool")return ["equip_tool",[first]];
  if(action==="UnequipProfessionalTool")return ["unequip_tool",[first]];
+ if(action==="RenameCharacter")return ["rename_character",[first]];
+ const closed=["DiscardStock","RecoverCapital","Leisure","SetVisitPermission","PlaceDecoration","PlaceDecorationAt","RemoveDecoration","CompleteSeasonalQuest","CraftVehicle","RepairVehicle","ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
+ if(closed.includes(action))throw Error("This action stays closed on the current Stellar candidate.");
  const requiredRole={
   BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",
   FinishFarmTool:"Craftsman",FinishFenceNFT:"Craftsman",

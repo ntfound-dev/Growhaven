@@ -794,6 +794,15 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
     ],
     "result": "Done",
     "group": 31
+  },
+  "rename_character": {
+    "opcode": 8193,
+    "arity": 2,
+    "types": [
+      "String"
+    ],
+    "result": "Done",
+    "group": 32
   }
 }).map(([name,route])=>[name,Object.freeze({...route,types:Object.freeze(route.types)})])));
 

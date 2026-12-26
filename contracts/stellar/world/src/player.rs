@@ -86,6 +86,7 @@ enum Key {
     PropertyCount,
     Issued,
     Spent,
+    RenamedAt(Address),
 }
 
 #[contracterror]
@@ -156,6 +157,20 @@ fn canonical_name(e: &Env, value: &String) -> Result<String, WorldError> {
 
 pub fn available(e: &Env, username: &String) -> bool {
     canonical_name(e, username).is_ok_and(|name| get::<Address>(e, &Key::Name(name)).is_none())
+}
+pub fn rename(e:&Env,owner:&Address,username:String)->Result<(),WorldError>{
+    owner.require_auth();
+    let mut p=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    let next=canonical_name(e,&username)?;
+    if !available(e,&username)||canonical_name(e,&p.username)?==next{return Err(WorldError::UsernameTaken);}
+    let key=Key::RenamedAt(owner.clone());
+    let renamed=e.storage().persistent().get::<_,u64>(&key).unwrap_or(0);
+    if renamed!=0&&e.ledger().timestamp()<renamed+30*86400{return Err(WorldError::Cooldown);}
+    e.storage().persistent().remove(&Key::Name(canonical_name(e,&p.username)?));
+    set(e,&Key::Name(next),owner);
+    p.username=username;write_player(e,owner,&p);
+    e.storage().persistent().set(&key,&e.ledger().timestamp());
+    Ok(())
 }
 
 // Centralize the large Player XDR decoder; avoid repeated LLVM inlining into handlers.
@@ -302,3 +317,10 @@ pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
 }
 
 pub(crate) fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}
+
+pub fn commerce_stock(e:&Env,owner:&Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    let mut p=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    if take{consume(&mut p,item,n)?;}else{credit(&mut p,item,n)?;}
+    save(e,owner,&p);Ok(())
+}

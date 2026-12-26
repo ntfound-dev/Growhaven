@@ -39,6 +39,9 @@ pub trait CommerceInterface{
     fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,WorldError>;
 }
 #[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct Vehicle{pub id:u32,pub uses:u32}
+#[contracttype]
 #[derive(Clone)]
 enum Binding{WorldCommerce}
 pub(crate) fn initialize(e:&Env,a:Address){
@@ -49,14 +52,14 @@ pub(crate) fn initialize(e:&Env,a:Address){
 pub fn address(e:&Env)->Address{
     e.storage().instance().get(&Binding::WorldCommerce).unwrap_or_else(||soroban_sdk::panic_with_error!(e,WorldError::Unavailable))
 }
-fn client(e:&Env)->CommerceClient<'_>{CommerceClient::new(e,&address(e))}
+pub(crate) fn client(e:&Env)->CommerceClient<'_>{CommerceClient::new(e,&address(e))}
 fn sub(a:u32,b:u32)->Result<u32,WorldError>{a.checked_sub(b).ok_or(WorldError::Arithmetic)}
 fn add(a:u32,b:u32)->Result<u32,WorldError>{a.checked_add(b).ok_or(WorldError::Arithmetic)}
 fn participant(e:&Env,a:&Address)->Result<Player,WorldError>{
     let p=read(e,a).ok_or(WorldError::MissingCharacter)?;
     if p.property_id==0||p.role==RoleState::Unselected{return Err(WorldError::WrongRole);}Ok(p)
 }
-fn valid_item(e:&Env,item:&Symbol)->bool{
+pub(crate) fn valid_item(e:&Env,item:&Symbol)->bool{
     if *item==Symbol::new(e,"fence"){return false;}
     // Commodity allowlist only; no NFT/tool listing, seeds or arbitrary symbols.
     let names=["wheat","corn","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","parts","furniture","stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","poultryFeed","cattleFeed","water","animalMedicine","pesticide","cropMedicine","henManure","cowManure","straw","hay","sugarSyrup","honey","beeswax","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"];

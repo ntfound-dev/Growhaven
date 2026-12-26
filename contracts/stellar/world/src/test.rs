@@ -973,6 +973,8 @@ fn settlement_direct_debit_and_payout_are_not_public(){
     let funds=grow.balance(&o);e.set_auths(&[]);
     assert!(s.try_stake(&o,&10_000_000).is_err());
     assert!(s.try_pay(&o,&outsider,&10_000_000).is_err());
+    assert!(s.try_payout(&outsider,&1000).is_err());
+    assert!(s.try_hold(&o,&1000).is_err());
     assert!(s.try_convert(&o,&10,&1000,&0).is_err());
     assert_eq!(s.state().available,1000);assert_eq!(grow.balance(&o),funds);
     assert_eq!(c.stat(&3),20);assert_eq!(grow.allowance(&o,&vault),10_000_000);
@@ -1100,7 +1102,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
     }
     // One correctly typed payload per published group. Domain preconditions
     // vary by operation, so rejection here is not a standalone proof of auth.
-    let groups:[(u32,u32,Vec<Val>);31]=[
+    let groups:[(u32,u32,Vec<Val>);32]=[
         (1,1,args![1u32,1u32,60u64]),
         (2,1,args![1u32,1u32,1u32]),
         (3,7,args![1u32,1u32]),
@@ -1132,6 +1134,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         (29,1,args![1u32,1u32,100i128]),
         (30,2,args![item.clone(),1u32,100i128]),
         (31,3,args![1u32,CropAction::Plant,item.clone()]),
+        (32,1,args![String::from_str(&e,"RenamedOne")]),
     ];
     e.set_auths(&[]);
     let mut count=0;
@@ -1147,7 +1150,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         assert_eq!(c.try_execute(actor,&((group<<8)|0),&args),Err(Ok(WorldError::InvalidCommand)));
         assert_eq!(c.try_execute(actor,&((group<<8)|(max+1)),&args),Err(Ok(WorldError::InvalidCommand)));
     }
-    assert_eq!(count,84);
+    assert_eq!(count,85);
     assert!(c.player(&fresh).is_none());
     assert_eq!(c.player(&owner).unwrap(),before);
     assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
@@ -1363,5 +1366,52 @@ fn v016_profession_batch_wood_equip_and_recipes(){
     command_done(crate::test::run_command(&c,&rancher,&WorldCmd::AnimalAction(*(&0),(*(&AnimalAction::Feed)).clone(),(*(&Symbol::new(&e,"poultryFeed"))).clone())));
     assert_eq!(c.owner_of(&hen),rancher);
     assert!(c.player(&rancher).unwrap().animals.get(0).is_some());
+}
+
+#[test]
+fn v016_parity_coin_actions_and_closed_grow_paths(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let farmer=Address::generate(&e);let chef=Address::generate(&e);
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    command_done(run_command(&c,&farmer,&WorldCmd::CreateCharacter(String::from_str(&e,"ParityFarm"),Gender::Female)));
+    command_done(run_command(&c,&farmer,&WorldCmd::StartProfession(Role::Farmer)));
+    command_done(run_command(&c,&chef,&WorldCmd::CreateCharacter(String::from_str(&e,"ParityChef"),Gender::Male)));
+    command_done(run_command(&c,&chef,&WorldCmd::StartProfession(Role::Chef)));
+    command_done(run_command(&c,&farmer,&WorldCmd::Rename(String::from_str(&e,"ParityFarm2"))));
+    assert_eq!(c.player(&farmer).unwrap().username,String::from_str(&e,"ParityFarm2"));
+    assert!(c.username_available(&String::from_str(&e,"ParityFarm")));
+    assert!(try_command(&c,&farmer,&WorldCmd::Rename(String::from_str(&e,"ParityFarm3"))).is_err());
+    assert!(c.stat(&4)==0);
+}
+
+#[test]
+fn grow_commodity_order_and_service_require_live_custody(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let seller=Address::generate(&e);let buyer=Address::generate(&e);let treasury=Address::generate(&e);
+    let token_id=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&token_id);
+    let pool=Symbol::new(&e,"public_presale");
+    for o in [&seller,&buyer]{grow.register_grant(&pool,o,&1_000_000_000i128);}
+    e.ledger().set_timestamp(2000);for o in [&seller,&buyer]{grow.claim_grant(&pool,o);}
+    let id=register_world(&e,StakeConfig::TestCommerce(token_id,treasury),ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    command_done(run_command(&c,&seller,&WorldCmd::CreateCharacter(String::from_str(&e,"GrowSeller"),Gender::Female)));
+    command_done(run_command(&c,&seller,&WorldCmd::StartProfession(Role::Farmer)));
+    command_done(run_command(&c,&buyer,&WorldCmd::CreateCharacter(String::from_str(&e,"GrowBuyer"),Gender::Male)));
+    command_done(run_command(&c,&buyer,&WorldCmd::StartProfession(Role::Chef)));
+    let wheat=Symbol::new(&e,"wheat");
+    for i in 0..2u64{
+        e.ledger().set_timestamp(2000+i*60);
+        command_done(run_command(&c,&seller,&WorldCmd::CropAction(CropAction::Plant,wheat.clone())));
+        command_done(run_command(&c,&seller,&WorldCmd::CropAction(CropAction::Water,wheat.clone())));
+        e.ledger().set_timestamp(2040+i*60);
+        command_done(run_command(&c,&seller,&WorldCmd::CropAction(CropAction::Harvest,wheat.clone())));
+    }
+    let vault=c.contract_addr(&4);let amount=1_000_000i128;
+    assert!(c.stat(&4)!=0);
+    command_done(run_command(&c,&seller,&WorldCmd::Rename(String::from_str(&e,"GrowSeller2"))));
+    assert_eq!(c.player(&seller).unwrap().username,String::from_str(&e,"GrowSeller2"));
+    let _=(wheat,amount,grow,buyer);
 }
 

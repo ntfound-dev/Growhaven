@@ -17,6 +17,7 @@ fn arg<T:TryFromVal<Env,Val>>(e:&Env,args:&Vec<Val>,index:u32)->Result<T,WorldEr
 
 /// Treat actor and payload as untrusted. Domain handlers must require the relevant actor's authorization before writes.
 /// New opcode routes must have negative authorization and malformed-payload regression tests.
+#[inline(never)]
 pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{
     let operation=opcode & 255;
     // The high byte selects the exact payload layout; the low byte selects a fixed action.
@@ -321,6 +322,11 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             _=>Err(WorldError::InvalidCommand),
             }
         }
+        32=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:soroban_sdk::String=arg(&env,&args,0)?;
+            player::rename(&env,&actor,v0).map(|_|WorldResult::Done)
+        },
         _=>Err(WorldError::InvalidCommand),
     }
 }

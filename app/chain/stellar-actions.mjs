@@ -101,7 +101,11 @@ export const groups=[
   read('rank_position','Your rank',choose('Category','Wealth'),u('Period',0)),read('leaderboard','Wealth leaderboard',choose('Category','Wealth'),u('Period',0),n('Offset'),n('Limit',10)),
   read('referral','Your referral code'),read('referral_history','Your invitations',n('Cursor'),n('Limit',10))
  ]),
- group('warehouse','Warehouse',null,[row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),row('repair_equipment','Repair owned equipment',id('Tool NFT ID'))])
+ group('warehouse','Warehouse',null,[
+  row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),
+  row('repair_equipment','Repair owned equipment',id('Tool NFT ID')),
+  row('rename_character','Rename character',{label:'Username',type:'String',value:''})
+ ])
 ];
 export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).map(g=>{
  if(g.id==='home'&&!['Chef','Craftsman'].includes(role))return {...g,rows:g.rows.filter(r=>r.operation!=='expand_facility')};

@@ -43,6 +43,35 @@ A Farmer can sell wheat to a Chef, a Rancher supplies eggs and milk, and a Chef 
 
 Watch your energy, hunger, thirst and happiness. Working uses these needs. Rest and water help recovery; emergency food can help when very hungry but does not replace a normal meal. Equipment wears out and animals and crops need care. Reserve some Coin for your next production cycle instead of spending everything on upgrades.
 
+
+### Farming in practice: plant, water and harvest
+
+These screenshots follow one wheat cycle on FARMLAND NFT #7, from planting a seed to collecting the harvest.
+
+**Step 1 — Plant.** Plant a seed on an empty plot and confirm the transaction.
+
+![Confirm action dialog for planting wheat, showing the estimated network fee before the wallet approval](assets/farming-step-1-plant.webp)
+
+*Step 1: Plant a seed on an empty plot and confirm the transaction.*
+
+**Step 2 — Growing.** The crop starts growing: green sprouts appear with the growth timer, alongside the separate **Water** and **Fertilize** care buttons.
+
+![FARMLAND NFT #7 with green sprouts, the Field 1 Wheat growth timer, and separate Fertilize and Water buttons](assets/farming-step-2-growing.webp)
+
+*Step 2: The crop starts growing — green sprouts appear with the growth timer, alongside the separate Water and Fertilize care buttons.*
+
+**Step 3 — Watered and ready.** After watering and finishing growth, the plot status becomes **Ready** with the **Harvest** button.
+
+![FARMLAND NFT #7 with mature wheat, the Field 1 status showing Ready, and the Harvest button](assets/farming-step-3-watered-ready.webp)
+
+*Step 3: After watering and finishing growth, the plot status becomes Ready with the Harvest button.*
+
+**Step 4 — Harvest.** Harvest collects the crop into your inventory (Crops counter updates) and frees the plot.
+
+![FARMLAND NFT #7 after harvest, with an empty plot, the Crops counter at 2, and Wheat (11) in the inventory](assets/farming-step-4-harvest.webp)
+
+*Step 4: Harvest collects the crop into your inventory (Crops counter updates) and frees the plot.*
+
 ## Money in Growhaven
 
 | Currency | Use |

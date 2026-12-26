@@ -50,4 +50,21 @@ impl Settlement{
     pub fn fund(e:Env,sponsor:Address,amount:i128)->Result<(),WorldError>{conversion::fund(&e,&sponsor,amount)}
     pub fn convert(e:Env,owner:Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>{conversion::convert(&e,&owner,coins,expected,seq)}
     pub fn pay(e:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>{pay(&e,&buyer,&to,amount)}
+    // World-only escrow deposit. Destination is the vault, never a player payout.
+    pub fn hold(e:Env,buyer:Address,amount:i128)->Result<(),WorldError>{
+        world(&e).require_auth();
+        if amount<=0||buyer==e.current_contract_address()||buyer==world(&e){return Err(WorldError::Unavailable);}
+        let c=staking::custody(&e).ok_or(WorldError::Unavailable)?;
+        let vault=e.current_contract_address();
+        let t=token::TokenClient::new(&e,&c.token);
+        if t.allowance(&buyer,&vault)!=amount||t.balance(&buyer)<amount{return Err(WorldError::Unavailable);}
+        t.transfer_from(&vault,&buyer,&vault,&amount);Ok(())
+    }
+    // World-only custody release for GROW escrow refunds and seller settlement.
+    pub fn payout(e:Env,to:Address,amount:i128)->Result<(),WorldError>{
+        world(&e).require_auth();
+        if amount<=0||to==e.current_contract_address()||to==world(&e){return Err(WorldError::Unavailable);}
+        let c=staking::custody(&e).ok_or(WorldError::Unavailable)?;
+        token::TokenClient::new(&e,&c.token).transfer(&e.current_contract_address(),&to,&amount);Ok(())
+    }
 }

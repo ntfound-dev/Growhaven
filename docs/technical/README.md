@@ -8,6 +8,8 @@ Network-specific engineering references are separated by ecosystem.
 ## Shared references
 
 - [UI design](design.md)
+- [Kesetaraan Gno V0.1.6 dan Stellar](growhaven-v016-stellar-parity.md)
+- [Backlog implementasi kesetaraan](growhaven-v016-implementation-backlog.md)
 - [Android architecture proposal](android.md) — not implemented.
 - [Privacy](../privacy.md)
 - [Historical evidence archive](../teknis/legacy/README.md) — retained at its original path for existing evidence and license links.

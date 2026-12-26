@@ -1,6 +1,6 @@
 //! World escrow remains authoritative. Commerce owns order/barter state machines.
 use crate::{player::{active,read,save,consume,credit,check_capacity,credit_coin}, production::recipe, Player, Role, RoleState, WorldError};
-use soroban_sdk::{contracttype,contractclient,Address,Env,Symbol};
+use soroban_sdk::{contracttype,contractclient,Address,Env,Symbol,Val,Vec};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub enum MarketStatus { Open, Accepted, Completed, Cancelled, Expired }
@@ -37,7 +37,11 @@ pub trait CommerceInterface{
     fn change_order(e:Env,id:u32,action:OrderAction)->Result<Order,WorldError>;
     fn create_barter(e:Env,maker:Address,give:Symbol,want:Symbol,give_qty:u32,want_qty:u32,ttl:u64)->Result<u32,WorldError>;
     fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,WorldError>;
+    fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:Player,other:Option<Player>)->Result<(Player,Option<Player>,u32),WorldError>;
 }
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct Vehicle{pub id:u32,pub uses:u32}
 #[contracttype]
 #[derive(Clone)]
 enum Binding{WorldCommerce}
@@ -49,14 +53,14 @@ pub(crate) fn initialize(e:&Env,a:Address){
 pub fn address(e:&Env)->Address{
     e.storage().instance().get(&Binding::WorldCommerce).unwrap_or_else(||soroban_sdk::panic_with_error!(e,WorldError::Unavailable))
 }
-fn client(e:&Env)->CommerceClient<'_>{CommerceClient::new(e,&address(e))}
+pub(crate) fn client(e:&Env)->CommerceClient<'_>{CommerceClient::new(e,&address(e))}
 fn sub(a:u32,b:u32)->Result<u32,WorldError>{a.checked_sub(b).ok_or(WorldError::Arithmetic)}
 fn add(a:u32,b:u32)->Result<u32,WorldError>{a.checked_add(b).ok_or(WorldError::Arithmetic)}
 fn participant(e:&Env,a:&Address)->Result<Player,WorldError>{
     let p=read(e,a).ok_or(WorldError::MissingCharacter)?;
     if p.property_id==0||p.role==RoleState::Unselected{return Err(WorldError::WrongRole);}Ok(p)
 }
-fn valid_item(e:&Env,item:&Symbol)->bool{
+pub(crate) fn valid_item(e:&Env,item:&Symbol)->bool{
     if *item==Symbol::new(e,"fence"){return false;}
     // Commodity allowlist only; no NFT/tool listing, seeds or arbitrary symbols.
     let names=["wheat","corn","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","parts","furniture","stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","poultryFeed","cattleFeed","water","animalMedicine","pesticide","cropMedicine","henManure","cowManure","straw","hay","sugarSyrup","honey","beeswax","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"];

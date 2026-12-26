@@ -35,6 +35,8 @@ pub(crate) enum OpU32{
     FinishFence = 17,
     RemoveLamp = 18,
     SetRepairPrice = 19,
+    EquipTool = 20,
+    UnequipTool = 21,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -58,6 +60,11 @@ pub(crate) enum OpEmpty{
     ResetWardrobe = 9,
     QualifyReferral = 10,
     GatherKitchenWater = 11,
+    GatherWood = 12,
+    RecoverCapital = 13,
+    CompleteSeason = 14,
+    CraftVehicle = 15,
+    RepairVehicle = 16,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -74,6 +81,7 @@ pub(crate) enum OpSymU32{
     CafeQueue = 2,
     StartFeed = 3,
     RefillTrough = 4,
+    DiscardStock = 5,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -92,6 +100,7 @@ pub(crate) enum OpSym{
     FinishBreeding = 4,
     ClaimReferralCosmetic = 5,
     EatMeal = 6,
+    Leisure = 7,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -147,6 +156,19 @@ pub(crate) enum WorldCmd{
     U32I128U64(OpU32I128U64,u32,i128,u64),
     BuyGrowNft(u32,u32,i128),
     SymU32I128(OpSymU32I128,Symbol,u32,i128),
+    FieldBatch(u32,CropAction,Symbol),
+    StartJobBatch(u32,Symbol),
+    FinishJobBatch(u32),
+    Rename(String),
+    Visit(bool),
+    Furniture(u32,bool),
+    ListGrowCommodity(Symbol,u32,i128,u64),
+    BuyGrowCommodity(u32,Address,Symbol,u32,i128,u64),
+    GrowU32(u32,u32),
+    CreateGrowOrder(Symbol,u32,i128,u64,bool),
+    SetGrowOffer(Symbol,i128,u64),
+    BuyGrowCafe(Address,Symbol,bool,i128,u64,u64),
+    BuyGrowRepair(Address,u32,i128,u64,u64),
 }
 
 
@@ -183,6 +205,19 @@ pub(crate) fn encode(e:&Env,cmd:WorldCmd)->(u32,Vec<Val>){
         WorldCmd::U32I128U64(op,v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7168+(op as u32)},
         WorldCmd::BuyGrowNft(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7425},
         WorldCmd::SymU32I128(op,v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7680+(op as u32)},
+        WorldCmd::FieldBatch(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7937},
+        WorldCmd::StartJobBatch(v0,v1)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));7938},
+        WorldCmd::FinishJobBatch(v0)=>{args.push_back(v0.into_val(e));7939},
+        WorldCmd::Rename(v0)=>{args.push_back(v0.into_val(e));8193},
+        WorldCmd::Visit(v0)=>{args.push_back(v0.into_val(e));8449},
+        WorldCmd::Furniture(v0,v1)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));8705},
+        WorldCmd::ListGrowCommodity(v0,v1,v2,v3)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));8961},
+        WorldCmd::BuyGrowCommodity(v0,v1,v2,v3,v4,v5)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));args.push_back(v5.into_val(e));9217},
+        WorldCmd::GrowU32(op,v0)=>{args.push_back(v0.into_val(e));9472+op},
+        WorldCmd::CreateGrowOrder(v0,v1,v2,v3,v4)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));9729},
+        WorldCmd::SetGrowOffer(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));9985},
+        WorldCmd::BuyGrowCafe(v0,v1,v2,v3,v4,v5)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));args.push_back(v5.into_val(e));10241},
+        WorldCmd::BuyGrowRepair(v0,v1,v2,v3,v4)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));10497},
     };
     (opcode,args)
 }

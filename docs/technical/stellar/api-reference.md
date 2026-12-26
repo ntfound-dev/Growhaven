@@ -86,6 +86,12 @@ Every row below takes the actor address separately as the first argument of exec
 | `buy_grow_nft` (disabled) | 7425 | `token_id: u32`, `nonce: u32`, `amount: i128` | `Done` | Disabled: purchase NFT against matching token quote. |
 | `buy_cosmetic_pack` (disabled) | 7681 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase cosmetic pack with matching version and amount. |
 | `buy_productive_pack` (disabled) | 7682 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase productive pack subject to capacity and role. |
+| `gather_wood` | 2316 | — | `Done` | Craftsman gathers 2 wood if capacity and cooldown allow. |
+| `equip_tool` | 1556 | `token_id: u32` | `Done` | Equip an owned professional tool NFT. |
+| `unequip_tool` | 1557 | `token_id: u32` | `Done` | Unequip an owned professional tool before listing or transfer. |
+| `field_batch` | 7937 | `mask: u32`, `action: CropAction`, `crop: Symbol` | `Done` | Apply one crop action to at most three selected plots atomically. |
+| `start_job_batch` | 7938 | `mask: u32`, `item: Symbol` | `Done` | Start the same non-NFT recipe on at most three idle slots. |
+| `finish_job_batch` | 7939 | `mask: u32` | `Done` | Collect at most three ready non-NFT, non-fence jobs atomically. |
 
 Reference generated from the pinned [command route map](../../../packages/wallet/stellar/commands.mjs). Check [codec](../../../packages/wallet/stellar/codec.mjs) for enum variants and argument encoding. The contract dispatcher validates exact argument count and type; no public generic setter.
 

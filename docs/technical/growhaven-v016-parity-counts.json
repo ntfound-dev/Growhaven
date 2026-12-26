@@ -1,0 +1,35 @@
+{
+  "baseline": "6ad63e7e8e75c5ad07b07e1536f1a4b84fdcab52",
+  "v016_exports": 483,
+  "realm": 212,
+  "no_realm": 271,
+  "assembled_exports": 483,
+  "assembled_match": true,
+  "v013_callbacks": 8,
+  "opcodes": 78,
+  "partial": 128,
+  "no_direct": 60,
+  "blocked": 11,
+  "categories": {
+    "Gameplay aktif": 111,
+    "Gameplay bersyarat": 57,
+    "Getter atau query": 271,
+    "Sudah tercakup oleh implementasi alternatif Stellar": 18,
+    "Sengaja dinonaktifkan": 7,
+    "Legacy": 13,
+    "Administratif": 6
+  },
+  "recipes": 53,
+  "chef_recipes": 24,
+  "craftsman_recipes": 29,
+  "missing_stellar_recipes": [
+    "anvil",
+    "hammer",
+    "saw",
+    "tool"
+  ],
+  "crops": 14,
+  "starter_roles": 4,
+  "breeding_rows": 2,
+  "csv_header_fix": "BOM UTF-8 and single header retained; no duplicated header rows were present after extraction."
+}

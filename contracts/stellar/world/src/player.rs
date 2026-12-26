@@ -86,6 +86,7 @@ enum Key {
     PropertyCount,
     Issued,
     Spent,
+    RenamedAt(Address),
 }
 
 #[contracterror]
@@ -156,6 +157,20 @@ fn canonical_name(e: &Env, value: &String) -> Result<String, WorldError> {
 
 pub fn available(e: &Env, username: &String) -> bool {
     canonical_name(e, username).is_ok_and(|name| get::<Address>(e, &Key::Name(name)).is_none())
+}
+pub fn rename(e:&Env,owner:&Address,username:String)->Result<(),WorldError>{
+    owner.require_auth();
+    let mut p=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    let next=canonical_name(e,&username)?;
+    if !available(e,&username)||canonical_name(e,&p.username)?==next{return Err(WorldError::UsernameTaken);}
+    let key=Key::RenamedAt(owner.clone());
+    let renamed=e.storage().persistent().get::<_,u64>(&key).unwrap_or(0);
+    if renamed!=0&&e.ledger().timestamp()<renamed+30*86400{return Err(WorldError::Cooldown);}
+    e.storage().persistent().remove(&Key::Name(canonical_name(e,&p.username)?));
+    set(e,&Key::Name(next),owner);
+    p.username=username;write_player(e,owner,&p);
+    e.storage().persistent().set(&key,&e.ledger().timestamp());
+    Ok(())
 }
 
 // Centralize the large Player XDR decoder; avoid repeated LLVM inlining into handlers.
@@ -235,6 +250,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
         let id=assets::mint(e,owner,AssetClass::Tool,tool.clone())?;
         p.tool_nfts.set(tool.clone(),id);
         p.tool_charges.set(tool,10);
+        crate::equipment::set_equipped_id(e,id,true)?;
     }
     if role == Role::Rancher {
         for (slot,kind) in [(0u32,"hen"),(1u32,"cow")] {
@@ -300,4 +316,32 @@ pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
     p.coin=next;Ok(())
 }
 
-pub(crate) fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}
+pub fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}
+
+pub fn commerce_stock(e:&Env,owner:&Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    let mut p=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    if take{consume(&mut p,item,n)?;}else{credit(&mut p,item,n)?;}
+    save(e,owner,&p);Ok(())
+}
+pub fn commit(e:&Env,owner:&Address,next:&Player)->Result<(),WorldError>{
+    let prev=read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    if prev.id!=next.id||prev.character_nft!=next.character_nft||prev.property_nft!=next.property_nft||prev.property_id!=next.property_id||prev.role!=next.role||prev.username!=next.username{return Err(WorldError::Unavailable);}
+    save(e,owner,next);Ok(())
+}
+pub fn commerce_save(e:&Env,owner:&Address,next:&Player)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    commit(e,owner,next)
+}
+pub fn commerce_pay(e:&Env,buyer:&Address,to:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::checkout::pay(e,buyer,to,amount)
+}
+pub fn commerce_hold(e:&Env,buyer:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::staking::client(e).hold(buyer,&amount);Ok(())
+}
+pub fn commerce_payout(e:&Env,to:&Address,amount:i128)->Result<(),WorldError>{
+    crate::market::address(e).require_auth();
+    crate::staking::client(e).payout(to,&amount);Ok(())
+}

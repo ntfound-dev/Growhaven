@@ -17,7 +17,24 @@ fn arg<T:TryFromVal<Env,Val>>(e:&Env,args:&Vec<Val>,index:u32)->Result<T,WorldEr
 
 /// Treat actor and payload as untrusted. Domain handlers must require the relevant actor's authorization before writes.
 /// New opcode routes must have negative authorization and malformed-payload regression tests.
+#[inline(never)]
 pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{
+    if opcode>>8>=33||matches!(opcode,1547|1548|2315|2317|2318|2319|2320|3841|4097|4098|4101|4353|4354|4614|4615){
+        actor.require_auth();
+        let player=crate::player::read(&env,&actor).ok_or(WorldError::MissingCharacter)?;
+        let other=if opcode==4353||opcode==4354{
+            let chef:Address=arg(&env,&args,0)?;
+            crate::player::read(&env,&chef)
+        }else{None};
+        let (next,peer,n)=crate::market::client(&env).execute(&actor,&opcode,&args,&player,&other);
+        if opcode==1547&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
+        if opcode==2318&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
+        crate::player::commit(&env,&actor,&next)?;
+        if let (Some(chef),Some(saved))=(if opcode==4353||opcode==4354{Some(arg::<Address>(&env,&args,0)?)}else{None},peer){
+            crate::player::commit(&env,&chef,&saved)?;
+        }
+        return Ok(if n==0{WorldResult::Done}else{WorldResult::Number(n)});
+    }
     let operation=opcode & 255;
     // The high byte selects the exact payload layout; the low byte selects a fixed action.
     // Reject unknown opcodes and malformed payloads before any domain write.
@@ -63,7 +80,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             player::start(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done)
         },
         6=>{
-            if args.len()!=1||operation==0||operation>19{return Err(WorldError::InvalidCommand);}
+            if args.len()!=1||operation==0||operation>21{return Err(WorldError::InvalidCommand);}
             let v0:u32=arg(&env,&args,0)?;
             match operation{
             1=>economy::buy_seed(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
@@ -76,8 +93,8 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             8=>market::cancel_barter(&env,&actor,v0).map(|_|WorldResult::Done),
             9=>equipment::finish(&env,&actor,v0).map(WorldResult::Number),
             10=>equipment::repair(&env,&actor,v0).map(WorldResult::Number),
-            11=>cafe::serve(&env,&actor,v0).map(|_|WorldResult::Done),
-            12=>cafe::cancel(&env,&actor,v0).map(|_|WorldResult::Done),
+            11=>Err(WorldError::InvalidCommand),
+            12=>Err(WorldError::InvalidCommand),
             13=>apiary::unassign(&env,&actor,v0).map(|_|WorldResult::Done),
             14=>apiary::water(&env,&actor,v0).map(|_|WorldResult::Done),
             15=>social::equip(&env,&actor,v0).map(|_|WorldResult::Done),
@@ -85,6 +102,8 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             17=>fixtures::finish_fence(&env,&actor,v0).map(WorldResult::Number),
             18=>fixtures::remove(&env,&actor,v0).map(|_|WorldResult::Done),
             19=>equipment::set_price(&env,&actor,v0).map(|_|WorldResult::Done),
+            20=>equipment::set_equip(&env,&actor,v0,true).map(|_|WorldResult::Done),
+            21=>equipment::set_equip(&env,&actor,v0,false).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -106,7 +125,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             production::crop_action(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done)
         },
         9=>{
-            if args.len()!=0||operation==0||operation>11{return Err(WorldError::InvalidCommand);}
+            if args.len()!=0||operation==0||operation>12{return Err(WorldError::InvalidCommand);}
             match operation{
             1=>production::refill(&env, &actor).map(|_| ()).map(|_|WorldResult::Done),
             2=>estate::warehouse(&env,&actor).map(WorldResult::Number),
@@ -118,7 +137,8 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             8=>processing::collect(&env,&actor,true).map(|_|WorldResult::Done),
             9=>social::reset(&env,&actor).map(|_|WorldResult::Done),
             10=>social::qualify(&env,&actor).map(|_|WorldResult::Done),
-            11=>cafe::gather_water(&env,&actor).map(|_|WorldResult::Done),
+            11=>Err(WorldError::InvalidCommand),
+            12=>production::gather_wood(&env,&actor).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -165,15 +185,15 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
         15=>{
             if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
             let v0:bool=arg(&env,&args,0)?;
-            cafe::open(&env,&actor,v0).map(|_|WorldResult::Done)
+            Err(WorldError::InvalidCommand)
         },
         16=>{
             if args.len()!=2||operation==0||operation>4{return Err(WorldError::InvalidCommand);}
             let v0:Symbol=arg(&env,&args,0)?;
             let v1:u32=arg(&env,&args,1)?;
             match operation{
-            1=>cafe::menu(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            2=>cafe::queue(&env,&actor,v0,v1).map(WorldResult::Number),
+            1=>Err(WorldError::InvalidCommand),
+            2=>Err(WorldError::InvalidCommand),
             3=>processing::feed(&env,&actor,v0,v1).map(|_|WorldResult::Done),
             4=>equipment::refill(&env,&actor,v0,v1).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
@@ -185,8 +205,8 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             let v1:Symbol=arg(&env,&args,1)?;
             let v2:u32=arg(&env,&args,2)?;
             match operation{
-            1=>cafe::buy(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
-            2=>cafe::dine(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
+            1=>Err(WorldError::InvalidCommand),
+            2=>Err(WorldError::InvalidCommand),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -199,7 +219,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             3=>ranch::buy_male(&env,&actor,v0).map(WorldResult::Number),
             4=>ranch::finish_breeding(&env,&actor,v0).map(WorldResult::Number),
             5=>social::claim_cosmetic(&env,&actor,v0).map(WorldResult::Number),
-            6=>cafe::eat(&env,&actor,v0).map(|_| ()).map(|_|WorldResult::Done),
+            6=>Err(WorldError::InvalidCommand),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -293,6 +313,35 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             2=>checkout::productive(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
         }
+        },
+        31=>{
+            if operation==0||operation>3{return Err(WorldError::InvalidCommand);}
+            match operation{
+            1=>{
+                if args.len()!=3{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                let v1:CropAction=arg(&env,&args,1)?;
+                let v2:Symbol=arg(&env,&args,2)?;
+                production::field_batch(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done)
+            }
+            2=>{
+                if args.len()!=2{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                let v1:Symbol=arg(&env,&args,1)?;
+                production::start_job_batch(&env,&actor,v0,v1).map(|_|WorldResult::Done)
+            }
+            3=>{
+                if args.len()!=1{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                production::finish_job_batch(&env,&actor,v0).map(|_|WorldResult::Done)
+            }
+            _=>Err(WorldError::InvalidCommand),
+            }
+        }
+        32=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:soroban_sdk::String=arg(&env,&args,0)?;
+            player::rename(&env,&actor,v0).map(|_|WorldResult::Done)
         },
         _=>Err(WorldError::InvalidCommand),
     }

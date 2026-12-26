@@ -86,6 +86,13 @@ pub struct World;
 impl World {
     // Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
     pub fn execute(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,opcode,args)}
+    pub fn commerce_stock(env:Env,owner:Address,item:Symbol,n:u32,take:bool)->Result<(),WorldError>{player::commerce_stock(&env,&owner,item,n,take)}
+    pub fn commerce_save(env:Env,owner:Address,player:Player)->Result<(),WorldError>{player::commerce_save(&env,&owner,&player)}
+    pub fn commerce_pay(env:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>{player::commerce_pay(&env,&buyer,&to,amount)}
+    pub fn commerce_hold(env:Env,buyer:Address,amount:i128)->Result<(),WorldError>{player::commerce_hold(&env,&buyer,amount)}
+    pub fn commerce_payout(env:Env,to:Address,amount:i128)->Result<(),WorldError>{player::commerce_payout(&env,&to,amount)}
+    pub fn wood_ready(env:Env,owner:Address)->u64{crate::equipment::wood_ready(&env,&owner)}
+    pub fn farm_count(env:Env)->u32{player::farm_count(&env)}
     // Binds trusted module addresses at deployment. Version/back-reference checks are not a substitute for verifying deployed WASM hashes.
     pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
@@ -130,6 +137,7 @@ impl World {
     pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
     pub fn repair_quote(env:Env,maker:Address,id:u32)->Option<RepairQuote>{equipment::quote(&env,&maker,id)}
     pub fn cafe_seats(env:Env,owner:Address)->u32{player::read(&env,&owner).map(|p|cafe::seats(&env,&p)).unwrap_or(0)}
+    pub fn tool_equipped(env:Env,owner:Address)->soroban_sdk::Map<Symbol,bool>{equipment::flags(&env,&owner)}
     pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
     pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}

@@ -739,6 +739,122 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
     ],
     "result": "Done",
     "group": 30
+  },
+  "gather_wood": {
+    "opcode": 2316,
+    "arity": 1,
+    "types": [],
+    "result": "Done",
+    "group": 9
+  },
+  "equip_tool": {
+    "opcode": 1556,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 6
+  },
+  "unequip_tool": {
+    "opcode": 1557,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 6
+  },
+  "field_batch": {
+    "opcode": 7937,
+    "arity": 4,
+    "types": [
+      "u32",
+      "CropAction",
+      "Symbol"
+    ],
+    "result": "Done",
+    "group": 31
+  },
+  "start_job_batch": {
+    "opcode": 7938,
+    "arity": 3,
+    "types": [
+      "u32",
+      "Symbol"
+    ],
+    "result": "Done",
+    "group": 31
+  },
+  "finish_job_batch": {
+    "opcode": 7939,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 31
+  },
+  "rename_character": {
+    "opcode": 8193,
+    "arity": 2,
+    "types": [
+      "String"
+    ],
+    "result": "Done",
+    "group": 32
+  },
+  "discard_stock": {
+    "opcode": 4101,
+    "arity": 3,
+    "types": [
+      "Symbol",
+      "u32"
+    ],
+    "result": "Done",
+    "group": 16
+  },
+  "recover_capital": {
+    "opcode": 2317,
+    "arity": 1,
+    "types": [],
+    "result": "Done",
+    "group": 9
+  },
+  "complete_season": {
+    "opcode": 2318,
+    "arity": 1,
+    "types": [],
+    "result": "Done",
+    "group": 9
+  },
+  "leisure": {
+    "opcode": 4615,
+    "arity": 2,
+    "types": [
+      "Symbol"
+    ],
+    "result": "Done",
+    "group": 18
+  },
+  "set_visit": {
+    "opcode": 8449,
+    "arity": 2,
+    "types": [
+      "bool"
+    ],
+    "result": "Done",
+    "group": 33
+  },
+  "place_furniture": {
+    "opcode": 8705,
+    "arity": 3,
+    "types": [
+      "u32",
+      "bool"
+    ],
+    "result": "Done",
+    "group": 34
   }
 }).map(([name,route])=>[name,Object.freeze({...route,types:Object.freeze(route.types)})])));
 

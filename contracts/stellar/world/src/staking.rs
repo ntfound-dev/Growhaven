@@ -27,6 +27,8 @@ pub trait SettlementInterface{
     fn fund(e:Env,sponsor:Address,amount:i128)->Result<(),WorldError>;
     fn convert(e:Env,owner:Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>;
     fn pay(e:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>;
+    fn hold(e:Env,buyer:Address,amount:i128)->Result<(),WorldError>;
+    fn payout(e:Env,to:Address,amount:i128)->Result<(),WorldError>;
 }
 #[contracttype]
 #[derive(Clone)]

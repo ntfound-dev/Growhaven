@@ -111,6 +111,26 @@ export const groups=[
   row('leisure','Leisure recovery',choose('Activity','townFeed relax')),
   row('set_visit','Allow village visits',b('Allowed')),
   row('place_furniture','Place or remove furniture',n('Slot',0),b('Place'))
+ ]),
+ group('vehicles','Farm cart',null,[
+  row('craft_vehicle','Craft farm cart'),row('repair_vehicle','Repair farm cart'),
+  read('vehicle','Inspect farm cart')
+ ]),
+ group('grow','GROW market',null,[
+  row('list_grow_commodity','List goods for GROW',t('Item','wheat'),n('Quantity',1),{label:'GROW amount',type:'i128',value:1000000},u('Duration in seconds')),
+  row('buy_grow_commodity','Buy listed goods',id('Listing ID'),a('Seller address'),t('Item','wheat'),n('Quantity',1),{label:'GROW amount',type:'i128',value:1000000},u('Deadline',0)),
+  row('cancel_grow_commodity','Cancel goods listing',id('Listing ID')),row('expire_grow_commodity','Expire goods listing',id('Listing ID')),
+  row('create_grow_order','Post GROW order',t('Item','wheat'),n('Quantity',1),{label:'GROW amount',type:'i128',value:1000000},u('Duration in seconds'),b('Workshop order')),
+  row('accept_grow_order','Accept GROW order',id('Order ID')),row('deliver_grow_order','Deliver GROW order',id('Order ID')),
+  row('release_grow_order','Release GROW order',id('Order ID')),row('cancel_grow_order','Cancel GROW order',id('Order ID')),
+  row('expire_grow_order','Expire GROW order',id('Order ID')),
+  row('set_grow_offer','Publish GROW service offer',t('Item','bread'),{label:'GROW amount',type:'i128',value:1000000},u('Duration in seconds')),
+  row('buy_grow_cafe','Buy GROW meal',a('Chef address'),choose('Meal',meals),b('Dine in'),{label:'GROW amount',type:'i128',value:1000000},u('Deadline',0),{label:'Revision',type:'u64',value:1}),
+  row('buy_grow_repair','Buy GROW repair',a('Craftsman address'),id('Tool NFT ID'),n('Quoted uses',1),{label:'GROW amount',type:'i128',value:1000000},u('Deadline',0),{label:'Revision',type:'u64',value:1}),
+  row('list_grow_nft','List NFT for GROW',id('NFT ID'),{label:'GROW amount',type:'i128',value:1000000},u('Duration in seconds')),
+  row('buy_grow_nft','Buy GROW NFT',id('NFT ID'),n('Listing nonce'),{label:'GROW amount',type:'i128',value:1000000}),
+  read('grow_listing','Inspect GROW listing',id('Listing ID')),read('grow_order','Inspect GROW order',id('Order ID')),
+  read('grow_offer','Inspect GROW offer',a('Provider address'),t('Item','bread'))
  ])
 ];
 export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).map(g=>{
@@ -118,5 +138,5 @@ export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).
  if(g.id==='equipment')return {...g,rows:g.rows.filter(r=>r.operation!=='install_workshop'||['Chef','Rancher'].includes(role)).map(r=>r.operation==='install_workshop'?{...r,fields:[choose('Fixture',role==='Chef'?'cafeTable':'henTrough cowTrough'),r.fields[1]]}:r)};
  return g;
 });
-export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history','tool_equipped']);
-export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];
+export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history','tool_equipped','vehicle']);
+export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];

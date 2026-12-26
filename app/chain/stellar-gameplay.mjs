@@ -171,7 +171,32 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
   if(first==="fence")throw Error("Remove fence NFTs with the existing fence controls.");
   return ["place_furniture",[0,false]];
  }
- const closed=["CraftVehicle","RepairVehicle","ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
+ if(action==="CraftVehicle")return ["craft_vehicle",[]];
+ if(action==="RepairVehicle")return ["repair_vehicle",[]];
+ if(action==="ListCommodity")return ["list_grow_commodity",[first,second,BigInt(args[2]),BigInt(args[3])]];
+ if(action==="BuyCommodity")return ["buy_grow_commodity",[first,second,args[2],args[3],BigInt(args[4]),BigInt(args[5])]];
+ if(action==="CancelCommodity")return ["cancel_grow_commodity",[first]];
+ if(action==="ExpireCommodity")return ["expire_grow_commodity",[first]];
+ if(action==="CreateGrowOrder")return ["create_grow_order",[first,second,BigInt(args[2]),BigInt(args[3]),args[4]==="true"||args[4]===true]];
+ if(action==="AcceptGrowOrder")return ["accept_grow_order",[first]];
+ if(action==="DeliverGrowOrder")return ["deliver_grow_order",[first]];
+ if(action==="ReleaseGrowOrder")return ["release_grow_order",[first]];
+ if(action==="CancelGrowOrder")return ["cancel_grow_order",[first]];
+ if(action==="ExpireGrowOrder")return ["expire_grow_order",[first]];
+ if(action==="SetGrowCafeMenu")return ["set_grow_offer",[first,BigInt(second),BigInt(args[2])]];
+ if(action==="SetGrowRepairOffer")return ["set_grow_offer",["repair",BigInt(first),BigInt(second)]];
+ if(action==="BuyGrowCafeMeal")return ["buy_grow_cafe",[first,second,args[2]==="true"||args[2]===true,BigInt(args[3]),BigInt(args[4]),BigInt(args[5])]];
+ if(action==="BuyGrowRepair"){
+  const uses=typeof args[2]==="string"&&args[2].includes(",")?Number(String(args[2]).split(",")[1]):args[2];
+  const amount=args[3]??args[2],deadline=args[4]??args[3],revision=args[5]??args[4];
+  return ["buy_grow_repair",[first,second,uses,BigInt(amount),BigInt(deadline),BigInt(revision)]];
+ }
+ if(action==="ListNFT"){
+  const token=args.length>=4?second:first,amount=args.length>=4?args[2]:second,ttl=args.length>=4?args[3]:args[2];
+  return ["list_grow_nft",[token,BigInt(amount),BigInt(ttl)]];
+ }
+ if(action==="BuyNFT")return ["buy_grow_nft",[args.length>=4?args[2]:first,args.length>=4?args[3]:second,BigInt(args.length>=4?args[5]??args[2]:args[2])]];
+ const closed=["ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
  if(closed.includes(action))throw Error("This action stays closed on the current Stellar candidate.");
  const requiredRole={
   BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",

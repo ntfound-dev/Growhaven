@@ -4,13 +4,13 @@ use crate::WorldError;
 use soroban_sdk::{contracttype,contractevent,Address,Env,token,TryFromVal,IntoVal,Val};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address),TestCommerce(Address,Address)}
+pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address),TestCommerce(Address,Address),TokenTreasury(Address,Address)}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub balance:i128,pub surplus:i128}
+pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub orders:i128,pub balance:i128,pub surplus:i128}
 #[contracttype]
 #[derive(Clone)]
 enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled,StakeTreasury}
@@ -21,7 +21,7 @@ fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persis
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
 pub fn initialize(e:&Env,c:StakeConfig){
     let enabled=matches!(&c,StakeConfig::TestSettlement(_)|StakeConfig::TestCommerce(_,_));
-    match c{StakeConfig::Disabled=>{},StakeConfig::Token(a)|StakeConfig::TestSettlement(a)=>{if a==e.current_contract_address()||a==crate::world(e){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);set(e,&Key::StakeConversionEnabled,&enabled);},StakeConfig::TestCommerce(a,t)=>{if a==t||a==e.current_contract_address()||t==e.current_contract_address()||a==crate::world(e)||t==crate::world(e){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}t.require_auth();set(e,&Key::StakeToken,&a);set(e,&Key::StakeTreasury,&t);set(e,&Key::StakeConversionEnabled,&enabled);}}
+    match c{StakeConfig::Disabled=>{},StakeConfig::Token(a)|StakeConfig::TestSettlement(a)=>{if a==e.current_contract_address()||a==crate::world(e){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);set(e,&Key::StakeConversionEnabled,&enabled);},StakeConfig::TestCommerce(a,t)|StakeConfig::TokenTreasury(a,t)=>{if a==t||a==e.current_contract_address()||t==e.current_contract_address()||a==crate::world(e)||t==crate::world(e){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}t.require_auth();set(e,&Key::StakeToken,&a);set(e,&Key::StakeTreasury,&t);set(e,&Key::StakeConversionEnabled,&enabled);}}
 }
 pub(crate) fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
 fn principal(e:&Env)->i128{get(e,&Key::StakePrincipal).unwrap_or(0)}
@@ -29,8 +29,9 @@ pub fn position(e:&Env,o:&Address)->Option<StakePosition>{get(e,&Key::StakePosit
 /// Solvency invariant: token balance covers nonnegative staking principal plus conversion liabilities.
 pub fn custody(e:&Env)->Option<StakeCustody>{
     let a=address(e)?;let p=principal(e);let b=token::TokenClient::new(e,&a).balance(&e.current_contract_address());
-    let conversion=crate::conversion::state(e).available;let liability=p.checked_add(conversion)?;
-    if p<0||conversion<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,balance:b,surplus:b-liability})
+    let conversion=crate::conversion::state(e).available;let orders=e.storage().instance().get::<_,i128>(&crate::Binding::OrderLiability).unwrap_or(0);
+    let liability=p.checked_add(conversion)?.checked_add(orders)?;
+    if p<0||conversion<0||orders<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,orders,balance:b,surplus:b-liability})
 }
 /// Bound-World-only deposit, using an exact SEP-41 allowance and a single position per owner.
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{

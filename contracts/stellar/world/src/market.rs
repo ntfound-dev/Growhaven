@@ -38,7 +38,21 @@ pub trait CommerceInterface{
     fn create_barter(e:Env,maker:Address,give:Symbol,want:Symbol,give_qty:u32,want_qty:u32,ttl:u64)->Result<u32,WorldError>;
     fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,WorldError>;
     fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:Player,other:Option<Player>)->Result<(Player,Option<Player>,u32),WorldError>;
+    fn vehicle(e:Env,owner:Address)->Option<Vehicle>;
+    fn set_vehicle(e:Env,owner:Address,vehicle:Option<Vehicle>)->Result<(),WorldError>;
+    fn grow_listing(e:Env,id:u32)->Option<GrowListing>;
+    fn grow_order(e:Env,id:u32)->Option<GrowOrder>;
+    fn grow_offer(e:Env,provider:Address,item:Symbol)->Option<GrowOffer>;
 }
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct GrowListing{pub id:u32,pub seller:Address,pub item:Symbol,pub quantity:u32,pub amount:i128,pub deadline:u64,pub status:u32}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct GrowOrder{pub id:u32,pub buyer:Address,pub seller:Option<Address>,pub item:Symbol,pub quantity:u32,pub amount:i128,pub deadline:u64,pub workshop:bool,pub status:u32}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct GrowOffer{pub amount:i128,pub deadline:u64,pub revision:u64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct Vehicle{pub id:u32,pub uses:u32}

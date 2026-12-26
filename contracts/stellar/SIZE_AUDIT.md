@@ -4,12 +4,12 @@
 
 | Artifact | Bytes |
 |---|---:|
-| World | 127137 |
-| Rules | 31121 |
-| Ranking | 9178 |
-| Commerce | 10523 |
-| Settlement | 12413 |
-| TGROW | 37169 |
+| World | 130849 |
+| Rules | 31345 |
+| Ranking | 9230 |
+| Commerce | 69581 |
+| Settlement | 14614 |
+| TGROW | 37375 |
 | Session account | 29964 |
 | Session policy | 12881 |
 | Session verifier | 1156 |

@@ -3,7 +3,7 @@ import { commandRoutes, resolveWorldCommand } from '../../../packages/wallet/ste
 import { resolveStellarCall, normalizeStellarResult } from '../../../packages/wallet/stellar/routes.mjs';
 const id='C'+'A'.repeat(55),actor='G'+'B'.repeat(55);
 const contracts={world:id,rules:id,settlement:id,commerce:id,ranking:id};
-assert.equal(Object.keys(commandRoutes).length,91);
+assert.equal(Object.keys(commandRoutes).length,106);
 const keys=new Set();
 for(const [name,r] of Object.entries(commandRoutes)){
   const args=[actor,...Array.from({length:r.arity-1},(_,i)=>i+10)];

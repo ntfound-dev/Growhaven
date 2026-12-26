@@ -1,6 +1,6 @@
 # Stellar ABI — Protocol 30
 
-Current interface: numeric `execute(actor, opcode, args: Vec<Val>)`, explicit ScVal and tagged results. The numeric command ABI v2 section below supersedes earlier typed-enum experiments. 84 logical routes, 75 enabled and 9 disabled. Generated XDR specs from [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/50733451111) and [routing source](../../packages/wallet/stellar/routes.mjs) are authoritative. OZ 0.8 TGROW balance uses `account: Address`, not `id`; total_supply is opt-in. NFT mint retains explicit ID and collision checks. See [release](../../docs/technical/stellar/current-status.md).
+Current interface: numeric `execute(actor, opcode, args: Vec<Val>)`, explicit ScVal and tagged results. The numeric command ABI v2 section below supersedes earlier typed-enum experiments. 106 logical routes, 99 enabled and 7 disabled. GROW writes require configured token and treasury; live Testnet remains unbound. Generated XDR specs from [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/50733451111) and [routing source](../../packages/wallet/stellar/routes.mjs) are authoritative. OZ 0.8 TGROW balance uses `account: Address`, not `id`; total_supply is opt-in. NFT mint retains explicit ID and collision checks. See [release](../../docs/technical/stellar/current-status.md).
 
 ---
 

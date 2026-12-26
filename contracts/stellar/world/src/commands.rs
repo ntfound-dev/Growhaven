@@ -22,17 +22,24 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
     if opcode>>8>=33||matches!(opcode,1547|1548|2315|2317|2318|2319|2320|3841|4097|4098|4101|4353|4354|4614|4615){
         actor.require_auth();
         let player=crate::player::read(&env,&actor).ok_or(WorldError::MissingCharacter)?;
-        let other=if opcode==4353||opcode==4354{
-            let chef:Address=arg(&env,&args,0)?;
-            crate::player::read(&env,&chef)
-        }else{None};
+        if matches!(opcode,2319|2320)&&env.ledger().timestamp()<crate::equipment::wood_ready(&env,&actor){return Err(WorldError::Cooldown);}
+        if opcode==2320{if let Some(v)=crate::market::client(&env).vehicle(&actor){if crate::assets::listed(&env,v.id){return Err(WorldError::Unavailable);}}}
+        let peer_addr=if matches!(opcode,4353|4354|10241|10497){Some(arg::<Address>(&env,&args,0)?)}
+            else if opcode==9217{Some(arg::<Address>(&env,&args,1)?)}
+            else if opcode==9476||opcode==9479{crate::market::client(&env).grow_order(&arg::<u32>(&env,&args,0)?).map(|o|o.buyer)}
+            else{None};
+        let other=peer_addr.as_ref().and_then(|a|crate::player::read(&env,a));
         let (next,peer,n)=crate::market::client(&env).execute(&actor,&opcode,&args,&player,&other);
         if opcode==1547&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
         if opcode==2318&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
         crate::player::commit(&env,&actor,&next)?;
-        if let (Some(chef),Some(saved))=(if opcode==4353||opcode==4354{Some(arg::<Address>(&env,&args,0)?)}else{None},peer){
-            crate::player::commit(&env,&chef,&saved)?;
+        if let (Some(addr),Some(saved))=(peer_addr,peer){crate::player::commit(&env,&addr,&saved)?;}
+        if opcode==2319{
+            let id=crate::assets::mint(&env,&actor,crate::assets::AssetClass::Vehicle,soroban_sdk::Symbol::new(&env,"cart"))?;
+            crate::market::client(&env).set_vehicle(&actor,&Some(crate::market::Vehicle{id,uses:10}));
+            return Ok(WorldResult::Number(id));
         }
+        if opcode==10497{crate::equipment::bump_nonce(&env,arg(&env,&args,1)?)?;}
         return Ok(if n==0{WorldResult::Done}else{WorldResult::Number(n)});
     }
     let operation=opcode & 255;

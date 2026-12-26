@@ -125,7 +125,7 @@ impl Chain{
         });
         std::println!("SCALE_SETUP phase=deploy contract=Commerce");
         chain.invoke(|e,_,_|{
-            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[5;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&commerce_hash),(address(e,&world),));
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[5;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&commerce_hash),(address(e,&world),address(e,&settlement)));
             assert_eq!(ScAddress::from(actual),commerce);
             std::println!("SCALE_SETUP_RESULT phase=deploy contract=Commerce resources={:?}",e.cost_estimate().resources());
         });

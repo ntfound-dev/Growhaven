@@ -30,7 +30,7 @@ assert.equal(commandRoutes.start_job_batch.opcode,7938);
 assert.equal(commandRoutes.finish_job_batch.opcode,7939);
 assert.equal(commandRoutes.equip_tool.opcode,1556);
 assert.equal(commandRoutes.unequip_tool.opcode,1557);
-assert.equal(Object.keys(commandRoutes).length,91);
+assert.equal(Object.keys(commandRoutes).length,106);
 assert.equal(commandRoutes.rename_character.opcode,8193);
 
 // Fence remains an NFT on Stellar; daily stock sale cannot silently add it.

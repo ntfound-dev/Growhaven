@@ -855,6 +855,161 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
     ],
     "result": "Done",
     "group": 34
+  },
+  "craft_vehicle": {
+    "opcode": 2319,
+    "arity": 1,
+    "types": [],
+    "result": "Number",
+    "group": 9
+  },
+  "repair_vehicle": {
+    "opcode": 2320,
+    "arity": 1,
+    "types": [],
+    "result": "Number",
+    "group": 9
+  },
+  "list_grow_commodity": {
+    "opcode": 8961,
+    "arity": 5,
+    "types": [
+      "Symbol",
+      "u32",
+      "i128",
+      "u64"
+    ],
+    "result": "Number",
+    "group": 35
+  },
+  "buy_grow_commodity": {
+    "opcode": 9217,
+    "arity": 7,
+    "types": [
+      "u32",
+      "Address",
+      "Symbol",
+      "u32",
+      "i128",
+      "u64"
+    ],
+    "result": "Done",
+    "group": 36
+  },
+  "cancel_grow_commodity": {
+    "opcode": 9473,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "expire_grow_commodity": {
+    "opcode": 9474,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "accept_grow_order": {
+    "opcode": 9475,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "deliver_grow_order": {
+    "opcode": 9476,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "release_grow_order": {
+    "opcode": 9477,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "cancel_grow_order": {
+    "opcode": 9478,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "expire_grow_order": {
+    "opcode": 9479,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 37
+  },
+  "create_grow_order": {
+    "opcode": 9729,
+    "arity": 6,
+    "types": [
+      "Symbol",
+      "u32",
+      "i128",
+      "u64",
+      "bool"
+    ],
+    "result": "Number",
+    "group": 38
+  },
+  "set_grow_offer": {
+    "opcode": 9985,
+    "arity": 4,
+    "types": [
+      "Symbol",
+      "i128",
+      "u64"
+    ],
+    "result": "Done",
+    "group": 39
+  },
+  "buy_grow_cafe": {
+    "opcode": 10241,
+    "arity": 7,
+    "types": [
+      "Address",
+      "Symbol",
+      "bool",
+      "i128",
+      "u64",
+      "u64"
+    ],
+    "result": "Done",
+    "group": 40
+  },
+  "buy_grow_repair": {
+    "opcode": 10497,
+    "arity": 7,
+    "types": [
+      "Address",
+      "u32",
+      "u32",
+      "i128",
+      "u64",
+      "u64"
+    ],
+    "result": "Number",
+    "group": 41
   }
 }).map(([name,route])=>[name,Object.freeze({...route,types:Object.freeze(route.types)})])));
 

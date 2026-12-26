@@ -16,15 +16,10 @@ pub trait SettlementInterface{
     fn world(e:Env)->Address;
     fn version(e:Env)->u32;
     fn treasury(e:Env)->Option<Address>;
-    fn custody(e:Env)->Option<StakeCustody>;
-    fn position(e:Env,owner:Address)->Option<StakePosition>;
     fn eligible(e:Env,owner:Address)->bool;
-    fn conversion_enabled(e:Env)->bool;
     fn state(e:Env)->ConversionState;
     fn quote(e:Env,owner:Address,coins:u32)->Option<ConversionQuote>;
     fn stake(e:Env,owner:Address,amount:i128)->Result<StakePosition,WorldError>;
-    fn unstake(e:Env,owner:Address,amount:i128,unlock:u64)->Result<(),WorldError>;
-    fn fund(e:Env,sponsor:Address,amount:i128)->Result<(),WorldError>;
     fn convert(e:Env,owner:Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>;
     fn pay(e:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>;
     fn hold(e:Env,buyer:Address,amount:i128)->Result<(),WorldError>;
@@ -45,6 +40,5 @@ pub(crate) fn client(e:&Env)->SettlementClient<'_>{SettlementClient::new(e,&addr
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     player::active(e,o,None)?;Ok(client(e).stake(o,&n))
 }
-pub(crate) fn conversion_allowed(e:&Env)->bool{client(e).conversion_enabled()}
 pub(crate) fn eligible(e:&Env,o:&Address)->bool{client(e).eligible(o)}
 pub(crate) fn treasury(e:&Env)->Option<Address>{client(e).treasury()}

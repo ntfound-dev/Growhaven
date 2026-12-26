@@ -60,6 +60,7 @@ export const groups=[
   row('start_job','Start crafting',n('Job slot'),choose('Product',goods)),row('collect_job','Collect crafted goods',n('Job slot')),
   row('start_job_batch','Craft up to three goods',n('Slot mask',1),choose('Product',goods)),row('finish_job_batch','Collect up to three crafts',n('Slot mask',1)),
   row('gather_wood','Gather wood'),
+  row('craft_vehicle','Craft farm cart'),row('repair_vehicle','Repair farm cart'),
   read('recipe_terms','Material requirements',choose('Product',goods)),row('craft_equipment','Craft equipment',n('Job slot'),choose('Equipment',tools)),
   row('finish_equipment','Collect equipment NFT',n('Job slot')),read('equipment_recipe','Equipment materials',choose('Equipment',tools)),
   row('finish_fence','Collect fence NFT',n('Job slot')),row('set_repair_price','Set repair price',n('Coin price',1))
@@ -119,4 +120,4 @@ export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).
  return g;
 });
 export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history','tool_equipped']);
-export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];
+export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic','list_grow_commodity','buy_grow_commodity','cancel_grow_commodity','expire_grow_commodity','create_grow_order','accept_grow_order','deliver_grow_order','release_grow_order','cancel_grow_order','expire_grow_order','set_grow_offer','buy_grow_cafe','buy_grow_repair'];

@@ -13,7 +13,7 @@ pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
 pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub balance:i128,pub surplus:i128}
 #[contracttype]
 #[derive(Clone)]
-enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled,StakeTreasury}
+enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled,StakeTreasury,StakeOrders}
 #[contractevent]
 pub struct StakeChanged{#[topic]pub owner:Address,pub amount:i128,pub deposited:bool}
 fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
@@ -25,12 +25,22 @@ pub fn initialize(e:&Env,c:StakeConfig){
 }
 pub(crate) fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
 fn principal(e:&Env)->i128{get(e,&Key::StakePrincipal).unwrap_or(0)}
+fn orders(e:&Env)->i128{get(e,&Key::StakeOrders).unwrap_or(0)}
+pub fn add_orders(e:&Env,n:i128)->Result<(),WorldError>{
+    let next=orders(e).checked_add(n).filter(|v|*v>=0&&*v<=100_000_000_000_000).ok_or(WorldError::Arithmetic)?;
+    set(e,&Key::StakeOrders,&next);Ok(())
+}
+pub fn sub_orders(e:&Env,n:i128)->Result<(),WorldError>{
+    let next=orders(e).checked_sub(n).filter(|v|*v>=0).ok_or(WorldError::Arithmetic)?;
+    set(e,&Key::StakeOrders,&next);Ok(())
+}
 pub fn position(e:&Env,o:&Address)->Option<StakePosition>{get(e,&Key::StakePosition(o.clone()))}
 /// Solvency invariant: token balance covers nonnegative staking principal plus conversion liabilities.
 pub fn custody(e:&Env)->Option<StakeCustody>{
     let a=address(e)?;let p=principal(e);let b=token::TokenClient::new(e,&a).balance(&e.current_contract_address());
-    let conversion=crate::conversion::state(e).available;let liability=p.checked_add(conversion)?;
-    if p<0||conversion<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,balance:b,surplus:b-liability})
+    let conversion=crate::conversion::state(e).available;let held=orders(e);
+    let liability=p.checked_add(conversion)?.checked_add(held)?;
+    if p<0||conversion<0||held<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,balance:b,surplus:b-liability})
 }
 /// Bound-World-only deposit, using an exact SEP-41 allowance and a single position per owner.
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{

@@ -277,12 +277,3 @@ pub fn finish_job_batch(e:&Env,owner:&Address,mask:u32)->Result<Player,WorldErro
     }
     save(e,owner,&p);Ok(p)
 }
-pub fn gather_wood(e:&Env,owner:&Address)->Result<Player,WorldError>{
-    let mut p=active(e,owner,Some(Role::Craftsman))?;
-    let now=e.ledger().timestamp();
-    if now<crate::equipment::wood_ready(e,owner){return Err(WorldError::Cooldown);}
-    credit(&mut p,sym(e,"wood"),2)?;
-    let wait=duration(&p,60);
-    crate::equipment::set_wood_ready(e,owner,deadline(now,wait)?);
-    work(&mut p);save(e,owner,&p);Ok(p)
-}

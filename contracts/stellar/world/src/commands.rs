@@ -15,24 +15,45 @@ fn arg<T:TryFromVal<Env,Val>>(e:&Env,args:&Vec<Val>,index:u32)->Result<T,WorldEr
     T::try_from_val(e,&v).map_err(|_|WorldError::InvalidCommand)
 }
 
+fn commerce_peer(env:&Env,opcode:u32,args:&Vec<Val>)->Result<Option<Address>,WorldError>{
+    Ok(match opcode{
+        4353|4354|10241|10497=>Some(arg(env,args,0)?),
+        9217=>Some(arg(env,args,1)?),
+        9476|9479=>{
+            let id:u32=arg(env,args,0)?;
+            crate::market::client(env).grow_buyer(&id)
+        }
+        _=>None
+    })
+}
+
 /// Treat actor and payload as untrusted. Domain handlers must require the relevant actor's authorization before writes.
 /// New opcode routes must have negative authorization and malformed-payload regression tests.
 #[inline(never)]
 pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{
-    if opcode>>8>=33||matches!(opcode,1547|1548|2315|2317|2318|2319|2320|3841|4097|4098|4101|4353|4354|4614|4615){
+    if opcode>>8>=33||matches!(opcode,1547|1548|2315|2316|2317|2318|2319|2320|3841|4097|4098|4101|4353|4354|4614|4615){
+        let arity=match opcode{
+            2315..=2320=>0,
+            1547|1548|3841|4614|4615|8449|9473..=9479=>1,
+            4097|4098|4101|8705=>2,
+            4353|4354|9985=>3,
+            8961=>4,
+            9729|10497=>5,
+            9217|10241=>6,
+            _=>return Err(WorldError::InvalidCommand),
+        };
+        if args.len()!=arity{return Err(WorldError::InvalidCommand);}
         actor.require_auth();
         let player=crate::player::read(&env,&actor).ok_or(WorldError::MissingCharacter)?;
-        let other=if opcode==4353||opcode==4354{
-            let chef:Address=arg(&env,&args,0)?;
-            crate::player::read(&env,&chef)
-        }else{None};
+        let prior=if opcode==2316{crate::market::client(&env).vehicle(&actor)}else{None};
+        let peer_addr=commerce_peer(&env,opcode,&args)?;
+        let other=peer_addr.as_ref().and_then(|a|crate::player::read(&env,a));
         let (next,peer,n)=crate::market::client(&env).execute(&actor,&opcode,&args,&player,&other);
         if opcode==1547&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
         if opcode==2318&&next.coin>player.coin{crate::player::record_issue(&env,next.coin-player.coin)?;}
         crate::player::commit(&env,&actor,&next)?;
-        if let (Some(chef),Some(saved))=(if opcode==4353||opcode==4354{Some(arg::<Address>(&env,&args,0)?)}else{None},peer){
-            crate::player::commit(&env,&chef,&saved)?;
-        }
+        if let (Some(addr),Some(saved))=(peer_addr,peer){crate::player::commit(&env,&addr,&saved)?;}
+        if let Some(id)=crate::assets::finish_cart(&env,&actor,opcode,prior)?{return Ok(WorldResult::Number(id));}
         return Ok(if n==0{WorldResult::Done}else{WorldResult::Number(n)});
     }
     let operation=opcode & 255;
@@ -138,7 +159,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             9=>social::reset(&env,&actor).map(|_|WorldResult::Done),
             10=>social::qualify(&env,&actor).map(|_|WorldResult::Done),
             11=>Err(WorldError::InvalidCommand),
-            12=>production::gather_wood(&env,&actor).map(|_|WorldResult::Done),
+            12=>Err(WorldError::InvalidCommand),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -182,34 +203,15 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             let v4:u64=arg(&env,&args,4)?;
             market::create_barter(&env,&actor,v0,v1,v2,v3,v4).map(WorldResult::Number)
         },
-        15=>{
-            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
-            let v0:bool=arg(&env,&args,0)?;
-            Err(WorldError::InvalidCommand)
-        },
+        15=>Err(WorldError::InvalidCommand),
         16=>{
-            if args.len()!=2||operation==0||operation>4{return Err(WorldError::InvalidCommand);}
+            if args.len()!=2||operation<3||operation>4{return Err(WorldError::InvalidCommand);}
             let v0:Symbol=arg(&env,&args,0)?;
             let v1:u32=arg(&env,&args,1)?;
-            match operation{
-            1=>Err(WorldError::InvalidCommand),
-            2=>Err(WorldError::InvalidCommand),
-            3=>processing::feed(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            4=>equipment::refill(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            _=>Err(WorldError::InvalidCommand),
-        }
+            if operation==3{processing::feed(&env,&actor,v0,v1).map(|_|WorldResult::Done)}
+            else{equipment::refill(&env,&actor,v0,v1).map(|_|WorldResult::Done)}
         },
-        17=>{
-            if args.len()!=3||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
-            let v0:Address=arg(&env,&args,0)?;
-            let v1:Symbol=arg(&env,&args,1)?;
-            let v2:u32=arg(&env,&args,2)?;
-            match operation{
-            1=>Err(WorldError::InvalidCommand),
-            2=>Err(WorldError::InvalidCommand),
-            _=>Err(WorldError::InvalidCommand),
-        }
-        },
+        17=>Err(WorldError::InvalidCommand),
         18=>{
             if args.len()!=1||operation==0||operation>6{return Err(WorldError::InvalidCommand);}
             let v0:Symbol=arg(&env,&args,0)?;

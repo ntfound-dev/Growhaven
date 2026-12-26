@@ -4,6 +4,8 @@ use soroban_sdk::{contract,contractimpl,contracterror,contracttype,contractevent
 mod play;
 mod model;
 mod cafe;
+mod vehicle;
+mod grow;
 const MAX_BALANCE:u32=1_000_000_000;
 #[contracterror]
 #[derive(Clone,Copy,Debug,Eq,PartialEq,PartialOrd,Ord)]
@@ -37,7 +39,7 @@ pub enum BarterAction{Accept(Address),Cancel(Address),Expire}
 
 #[contracttype]
 #[derive(Clone)]
-enum MarketKey { MarketOrder(u32), MarketBarter(u32), MarketOrderCount, MarketBarterCount, GrowListing(u32), GrowListingCount, GrowOrder(u32), GrowOrderCount, GrowOffer(Address,Symbol), Leisure(Address), Visit(Address), Vehicle(Address), Decor(Address), Recovery(Address), Season(Address), SeasonPaid(u64), GrowLock(Address,Symbol) }
+enum MarketKey { MarketOrder(u32), MarketBarter(u32), MarketOrderCount, MarketBarterCount, GrowListing(u32), GrowListingCount, GrowOrder(u32), GrowOrderCount, GrowOffer(Address,Symbol), Leisure(Address), Visit(Address), Vehicle(Address), Decor(Address), Recovery(Address), Season(Address), SeasonPaid(u64), GrowLock(Address,Symbol), WoodReady(Address), GrowSellerCount(Address), GrowBuyCount(Address), GrowSellCount(Address), VehicleSeq }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct LeisureState{pub day:u64,pub restored:u32,pub next:u64}
@@ -81,6 +83,11 @@ pub enum AuxCall{
     PutVehicle(Address,Vehicle),
     GrowLock(Address,Symbol),
     SetGrowLock(Address,Symbol,u32),
+    WoodReady(Address),
+    AssignVehicle(Address,u32),
+    LockVehicle(Address,bool),
+    MoveVehicle(Address,Address,bool),
+    BindSettlement(Address),
 }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -108,8 +115,12 @@ fn save_barter(e:&Env,b:&Barter){set(e,&MarketKey::MarketBarter(b.id),b);emit(e,
 
 #[contracttype]
 #[derive(Clone)]
-enum Binding{CommerceWorld}
+enum Binding{CommerceWorld,CommerceSettlement}
 fn world(e:&Env)->Address{e.storage().instance().get(&Binding::CommerceWorld).unwrap_or_else(||soroban_sdk::panic_with_error!(e,MarketError::Unavailable))}
+pub(crate) fn valid_grow_item(e:&Env,item:&Symbol)->bool{
+    let names=["wheat","corn","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","parts","furniture","stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","poultryFeed","cattleFeed","water","animalMedicine","pesticide","cropMedicine","henManure","cowManure","straw","hay","sugarSyrup","honey","beeswax","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber","tool","henTrough","cowTrough","cafeTable","pancake","omelette","tomatoSoup","cabbageRolls","carrotSoup","gardenSalad","stuffedPepper","pumpkinPie","cornSoup","pizza","sandwich","mineralWater","freshMilk","carrotJuice","tomatoJuice","vegetableSmoothie","pumpkinMilkshake","cornMilk","herbalTea","coffeeDrink","honeyDrink"];
+    names.iter().any(|name|*item==Symbol::new(e,name))
+}
 fn deadline(e:&Env,n:u32,ttl:u64)->Result<u64,MarketError>{
     if n==0||n>100||!(60..=604800).contains(&ttl){return Err(MarketError::InvalidQuantity);}
     e.ledger().timestamp().checked_add(ttl).ok_or(MarketError::Arithmetic)
@@ -118,12 +129,24 @@ fn deadline(e:&Env,n:u32,ttl:u64)->Result<u64,MarketError>{
 pub struct Commerce;
 #[contractimpl]
 impl Commerce{
-    pub fn __constructor(e:Env,bound:Address){
-        if bound==e.current_contract_address(){soroban_sdk::panic_with_error!(&e,MarketError::Unavailable);}
+    pub fn __constructor(e:Env,bound:Address,settlement:Address){
+        if bound==e.current_contract_address()||settlement==bound||settlement==e.current_contract_address(){soroban_sdk::panic_with_error!(&e,MarketError::Unavailable);}
         e.storage().instance().set(&Binding::CommerceWorld,&bound);
+        e.storage().instance().set(&Binding::CommerceSettlement,&settlement);
     }
     pub fn world(e:Env)->Address{world(&e)}
+    pub fn settlement(e:Env)->Option<Address>{e.storage().instance().get(&Binding::CommerceSettlement)}
+    pub fn bind_settlement(e:Env,bound:Address)->Result<(),MarketError>{
+        world(&e).require_auth();
+        if bound==e.current_contract_address()||bound==world(&e)||e.storage().instance().has(&Binding::CommerceSettlement){return Err(MarketError::Unavailable);}
+        e.storage().instance().set(&Binding::CommerceSettlement,&bound);Ok(())
+    }
     pub fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:model::Player,other:Option<model::Player>)->Result<(model::Player,Option<model::Player>,u32),MarketError>{play::execute(&e,actor,opcode,args,player,other)}
+    pub fn wood_ready(e:Env,owner:Address)->u64{vehicle::wood_ready(&e,&owner)}
+    pub fn cart_state(e:Env,owner:Address)->(Option<Vehicle>,u64){(Self::vehicle(e.clone(),owner.clone()),Self::wood_ready(e,owner))}
+    pub fn move_vehicle(e:Env,from:Address,to:Address,settlement:bool)->Result<(),MarketError>{vehicle::move_cart(&e,&from,&to,settlement).map(|_|())}
+    pub fn assign_vehicle(e:Env,owner:Address,id:u32)->Result<(),MarketError>{vehicle::assign_id(&e,&owner,id)}
+    pub fn lock_vehicle(e:Env,owner:Address,on:bool)->Result<(),MarketError>{vehicle::listed_lock(&e,&owner,on)}
     pub fn version(_e:Env)->u32{1}
     pub fn order(e:Env,id:u32)->Option<Order>{order(&e,id)}
     pub fn barter(e:Env,id:u32)->Option<Barter>{barter(&e,id)}
@@ -172,11 +195,15 @@ impl Commerce{
     }
     pub fn grow_listing(e:Env,id:u32)->Option<GrowListing>{get(&e,&MarketKey::GrowListing(id))}
     pub fn grow_order(e:Env,id:u32)->Option<GrowOrder>{get(&e,&MarketKey::GrowOrder(id))}
+    pub fn grow_buyer(e:Env,id:u32)->Option<Address>{Self::grow_order(e,id).map(|o|o.buyer)}
     pub fn grow_offer(e:Env,provider:Address,item:Symbol)->Option<GrowOffer>{get(&e,&MarketKey::GrowOffer(provider,item))}
     pub fn create_grow_listing(e:Env,seller:Address,item:Symbol,quantity:u32,amount:i128,ttl:u64)->Result<u32,MarketError>{
         world(&e).require_auth();
         if quantity==0||quantity>100||!(1..=1_000_000_000_000).contains(&amount)||!(60..=604800).contains(&ttl){return Err(MarketError::InvalidQuantity);}
+        let count=get::<u32>(&e,&MarketKey::GrowSellerCount(seller.clone())).unwrap_or(0);
+        if count>=10{return Err(MarketError::Unavailable);}
         let id=next(&e,&MarketKey::GrowListingCount)?;
+        set(&e,&MarketKey::GrowSellerCount(seller.clone()),&(count+1));
         let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(MarketError::Arithmetic)?;
         set(&e,&MarketKey::GrowListingCount,&id);
         set(&e,&MarketKey::GrowListing(id),&GrowListing{id,seller,item,quantity,amount,deadline,status:1});
@@ -188,13 +215,19 @@ impl Commerce{
         if l.status!=1{return Err(MarketError::Unavailable);}
         if expire{if e.ledger().timestamp()<l.deadline{return Err(MarketError::Unavailable); } l.status=4;}
         else{let a=seller.ok_or(MarketError::Unavailable)?;if a!=l.seller{return Err(MarketError::Unavailable);} l.status=3;}
-        set(&e,&MarketKey::GrowListing(id),&l);Ok(l)
+        set(&e,&MarketKey::GrowListing(id),&l);
+        let count=get::<u32>(&e,&MarketKey::GrowSellerCount(l.seller.clone())).unwrap_or(0);
+        set(&e,&MarketKey::GrowSellerCount(l.seller.clone()),&count.saturating_sub(1));
+        Ok(l)
     }
     pub fn sell_grow_listing(e:Env,id:u32,buyer:Address,seller:Address,item:Symbol,quantity:u32,amount:i128,deadline:u64)->Result<GrowListing,MarketError>{
         world(&e).require_auth();
         let mut l=get::<GrowListing>(&e,&MarketKey::GrowListing(id)).ok_or(MarketError::Unavailable)?;
         if l.status!=1||l.seller!=seller||l.item!=item||l.quantity!=quantity||l.amount!=amount||l.deadline!=deadline||e.ledger().timestamp()>=l.deadline||buyer==seller{return Err(MarketError::Unavailable);}
-        l.status=2;set(&e,&MarketKey::GrowListing(id),&l);Ok(l)
+        l.status=2;set(&e,&MarketKey::GrowListing(id),&l);
+        let count=get::<u32>(&e,&MarketKey::GrowSellerCount(seller)).unwrap_or(0);
+        set(&e,&MarketKey::GrowSellerCount(l.seller.clone()),&count.saturating_sub(1));
+        Ok(l)
     }
     pub fn create_grow_order(e:Env,buyer:Address,item:Symbol,quantity:u32,amount:i128,ttl:u64,workshop:bool)->Result<u32,MarketError>{
         world(&e).require_auth();
@@ -293,6 +326,11 @@ impl Commerce{
             AuxCall::PutVehicle(a,b)=>Self::set_vehicle(e,a,Some(b)).map(|_|AuxOut::None),
             AuxCall::GrowLock(a,b)=>Ok(AuxOut::Number(Self::grow_lock(e,a,b))),
             AuxCall::SetGrowLock(a,b,c)=>Self::set_grow_lock(e,a,b,c).map(|_|AuxOut::None),
+            AuxCall::WoodReady(a)=>Ok(AuxOut::Number(Self::wood_ready(e,a) as u32)),
+            AuxCall::AssignVehicle(a,b)=>Self::assign_vehicle(e,a,b).map(|_|AuxOut::None),
+            AuxCall::LockVehicle(a,b)=>Self::lock_vehicle(e,a,b).map(|_|AuxOut::None),
+            AuxCall::MoveVehicle(a,b,c)=>Self::move_vehicle(e,a,b,c).map(|_|AuxOut::None),
+            AuxCall::BindSettlement(a)=>Self::bind_settlement(e,a).map(|_|AuxOut::None),
         }
     }
 }

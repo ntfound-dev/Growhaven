@@ -19,7 +19,7 @@ pub(crate) fn command_amount(r:WorldResult)->i128{match r{WorldResult::Amount(v)
 fn rules<'a>(c:&'a WorldClient<'_>)->crate::rules::RulesClient<'a>{crate::rules::RulesClient::new(&c.env,&c.contract_addr(&2))}
 fn commerce<'a>(c:&'a WorldClient<'_>)->crate::market::CommerceClient<'a>{crate::market::CommerceClient::new(&c.env,&c.contract_addr(&1))}
 fn ranking<'a>(c:&'a WorldClient<'_>)->crate::ranking::RankClient<'a>{crate::ranking::RankClient::new(&c.env,&c.contract_addr(&3))}
-fn settlement<'a>(c:&'a WorldClient<'_>)->crate::staking::SettlementClient<'a>{crate::staking::SettlementClient::new(&c.env,&c.contract_addr(&4))}
+fn settlement<'a>(c:&'a WorldClient<'_>)->growhaven_settlement::SettlementClient<'a>{growhaven_settlement::SettlementClient::new(&c.env,&c.contract_addr(&4))}
 
 pub(crate) fn register_world(e:&Env,stake:StakeConfig,review:ReviewConfig)->Address{
     use soroban_sdk::testutils::Address as _;
@@ -32,8 +32,10 @@ pub(crate) fn register_world(e:&Env,stake:StakeConfig,review:ReviewConfig)->Addr
         StakeConfig::TestSettlement(t)=>growhaven_settlement::StakeConfig::TestSettlement(t),
         StakeConfig::TestCommerce(t,a)=>growhaven_settlement::StakeConfig::TestCommerce(t,a),
     };
-    let settlement=e.register(growhaven_settlement::Settlement,(world.clone(),config));
-    let commerce=e.register(growhaven_commerce::Commerce,(world.clone(),));
+    let commerce=Address::generate(e);
+    let settlement=Address::generate(e);
+    e.register_at(&commerce,growhaven_commerce::Commerce,(world.clone(),settlement.clone()));
+    e.register_at(&settlement,growhaven_settlement::Settlement,(world.clone(),config,commerce.clone()));
     e.register_at(&world,World,(settlement,review,rank,rules,commerce));
     world
 }
@@ -1102,7 +1104,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
     }
     // One correctly typed payload per published group. Domain preconditions
     // vary by operation, so rejection here is not a standalone proof of auth.
-    let groups:[(u32,u32,Vec<Val>);32]=[
+    let groups:[(u32,u32,Vec<Val>);41]=[
         (1,1,args![1u32,1u32,60u64]),
         (2,1,args![1u32,1u32,1u32]),
         (3,7,args![1u32,1u32]),
@@ -1111,7 +1113,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         (6,21,args![1u32]),
         (7,2,args![item.clone(),1u32,1u32]),
         (8,1,args![CropAction::Plant,item.clone()]),
-        (9,12,Vec::new(&e)),
+        (9,16,Vec::new(&e)),
         (10,2,args![0u32,item.clone()]),
         (11,1,args![0u32,AnimalAction::Water,item.clone()]),
         (12,1,args![Recovery::Rest]),
@@ -1135,6 +1137,15 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         (30,2,args![item.clone(),1u32,100i128]),
         (31,3,args![1u32,CropAction::Plant,item.clone()]),
         (32,1,args![String::from_str(&e,"RenamedOne")]),
+        (33,1,args![true]),
+        (34,1,args![0u32,true]),
+        (35,1,args![item.clone(),1u32,1_000_000i128,60u64]),
+        (36,1,args![1u32,fresh.clone(),item.clone(),1u32,1_000_000i128,1060u64]),
+        (37,7,args![1u32]),
+        (38,1,args![item.clone(),1u32,1_000_000i128,60u64,false]),
+        (39,1,args![Symbol::new(&e,"bread"),1_000_000i128,60u64]),
+        (40,1,args![fresh.clone(),Symbol::new(&e,"bread"),false,1_000_000i128,1060u64,1u64]),
+        (41,1,args![fresh.clone(),1u32,1_000_000i128,1060u64,1u64]),
     ];
     e.set_auths(&[]);
     let mut count=0;
@@ -1143,17 +1154,17 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         let mut extra=args.clone();extra.push_back(0u32.into_val(&e));
         for action in 1..=max {
             let opcode=(group<<8)|action;
-            if matches!(opcode,1547|1548|2315|3841|4097|4098|4353|4354|4614){assert!(c.try_execute(actor,&opcode,&extra).is_err());}
-            else{assert_eq!(c.try_execute(actor,&opcode,&extra),Err(Ok(WorldError::InvalidCommand)));}
+            if matches!(opcode,1547|1548|2315|2316|2317|2318|2319|2320|3841|4097|4098|4101|4353|4354|4614|4615){assert!(c.try_execute(actor,&opcode,&extra).is_err());}
+            else{assert_eq!(c.try_execute(actor,&opcode,&extra),Err(Ok(WorldError::InvalidCommand)),"extra args opcode {}",opcode);}
             assert!(c.try_execute(actor,&opcode,&args).is_err(),"unsigned opcode {}",opcode);
             count+=1;
         }
         assert_eq!(c.try_execute(actor,&((group<<8)|0),&args),Err(Ok(WorldError::InvalidCommand)));
         let next=(group<<8)|(max+1);
-        if matches!(next,2317|4101|4615){assert!(c.try_execute(actor,&next,&args).is_err());}
+        if matches!(next,4101|4615){assert!(c.try_execute(actor,&next,&args).is_err());}
         else{assert_eq!(c.try_execute(actor,&next,&args),Err(Ok(WorldError::InvalidCommand)));}
     }
-    assert_eq!(count,85);
+    assert_eq!(count,104);
     assert!(c.player(&fresh).is_none());
     assert_eq!(c.player(&owner).unwrap(),before);
     assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
@@ -1419,8 +1430,96 @@ fn grow_commodity_order_and_service_require_live_custody(){
     }
     let vault=c.contract_addr(&4);let amount=1_000_000i128;
     assert!(c.stat(&4)!=0);
-    command_done(run_command(&c,&seller,&WorldCmd::Rename(String::from_str(&e,"GrowSeller2"))));
-    assert_eq!(c.player(&seller).unwrap().username,String::from_str(&e,"GrowSeller2"));
-    let _=(wheat,amount,grow,buyer);
+    let wheat_stock=c.player(&seller).unwrap().inventory.get(wheat.clone()).unwrap_or(0);
+    assert!(wheat_stock>=2);
+    let listing=command_number(run_command(&c,&seller,&WorldCmd::ListGrowCommodity(wheat.clone(),1,amount,60)));
+    let market=growhaven_commerce::CommerceClient::new(&e,&c.contract_addr(&1));
+    let listed=market.grow_listing(&listing).unwrap();
+    grow.approve(&buyer,&vault,&amount,&3000);
+    command_done(run_command(&c,&buyer,&WorldCmd::BuyGrowCommodity(listing,seller.clone(),wheat.clone(),1,amount,listed.deadline)));
+    assert_eq!(grow.balance(&seller),100_000_000+amount);
+    assert!(try_command(&c,&buyer,&WorldCmd::BuyGrowCommodity(listing,seller.clone(),wheat.clone(),1,amount,listed.deadline)).is_err());
+    grow.approve(&buyer,&vault,&amount,&3000);
+    let order=command_number(run_command(&c,&buyer,&WorldCmd::CreateGrowOrder(wheat.clone(),1,amount,60,false)));
+    command_done(run_command(&c,&seller,&WorldCmd::GrowU32(3,order)));
+    command_done(run_command(&c,&seller,&WorldCmd::GrowU32(4,order)));
+    assert_eq!(market.grow_order(&order).unwrap().status,5);
+    grow.approve(&buyer,&vault,&amount,&3000);
+    let cancel_id=command_number(run_command(&c,&buyer,&WorldCmd::CreateGrowOrder(wheat.clone(),1,amount,60,false)));
+    command_done(run_command(&c,&buyer,&WorldCmd::GrowU32(6,cancel_id)));
+    grow.approve(&buyer,&vault,&amount,&3000);
+    let expire_id=command_number(run_command(&c,&buyer,&WorldCmd::CreateGrowOrder(wheat.clone(),1,amount,60,false)));
+    e.ledger().set_timestamp(e.ledger().timestamp()+60);
+    command_done(run_command(&c,&seller,&WorldCmd::GrowU32(7,expire_id)));
+    command_done(run_command(&c,&buyer,&WorldCmd::U32Sym(OpU32Sym::StartJob,0,Symbol::new(&e,"bread"))));
+    e.ledger().set_timestamp(e.ledger().timestamp()+60);
+    command_done(run_command(&c,&buyer,&WorldCmd::U32(OpU32::CollectJob,0)));
+    command_done(run_command(&c,&buyer,&WorldCmd::CafeOpen(true)));
+    command_done(run_command(&c,&buyer,&WorldCmd::SetGrowOffer(Symbol::new(&e,"bread"),amount,60)));
+    let offer=market.grow_offer(&buyer,&Symbol::new(&e,"bread")).unwrap();
+    grow.approve(&seller,&vault,&amount,&4000);
+    command_done(run_command(&c,&seller,&WorldCmd::BuyGrowCafe(buyer.clone(),Symbol::new(&e,"bread"),false,amount,offer.deadline,offer.revision)));
+    assert!(try_command(&c,&seller,&WorldCmd::BuyGrowCafe(buyer.clone(),Symbol::new(&e,"bread"),false,amount,offer.deadline,offer.revision)).is_err());
+    let maker=Address::generate(&e);
+    command_done(run_command(&c,&maker,&WorldCmd::CreateCharacter(String::from_str(&e,"GrowMaker"),Gender::Female)));
+    command_done(run_command(&c,&maker,&WorldCmd::StartProfession(Role::Craftsman)));
+    command_done(run_command(&c,&maker,&WorldCmd::SetGrowOffer(Symbol::new(&e,"repair"),amount,60)));
+    let repair=market.grow_offer(&maker,&Symbol::new(&e,"repair")).unwrap();
+    let hoe=c.player(&seller).unwrap().tool_nfts.get(Symbol::new(&e,"hoe")).unwrap();
+    command_done(run_command(&c,&seller,&WorldCmd::U32(OpU32::UnequipTool,hoe)));
+    // Wear the hoe so a paid repair has a defined before/after charge count.
+    e.as_contract(&id,||{let mut p=player::read(&e,&seller).unwrap();p.tool_charges.set(Symbol::new(&e,"hoe"),4);player::save(&e,&seller,&p);});
+    grow.approve(&seller,&vault,&amount,&5000);
+    command_done(run_command(&c,&seller,&WorldCmd::BuyGrowRepair(maker.clone(),hoe,amount,repair.deadline,repair.revision)));
+    assert_eq!(c.player(&seller).unwrap().tool_charges.get(Symbol::new(&e,"hoe")),Some(14));
+}
+
+#[test]
+fn vehicle_craft_repair_gather_and_coin_listing(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let maker=Address::generate(&e);let buyer=Address::generate(&e);
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    command_done(run_command(&c,&maker,&WorldCmd::CreateCharacter(String::from_str(&e,"CartMaker"),Gender::Female)));
+    command_done(run_command(&c,&maker,&WorldCmd::StartProfession(Role::Craftsman)));
+    command_done(run_command(&c,&buyer,&WorldCmd::CreateCharacter(String::from_str(&e,"CartBuyer"),Gender::Male)));
+    command_done(run_command(&c,&buyer,&WorldCmd::StartProfession(Role::Farmer)));
+    let parts=Symbol::new(&e,"parts");
+    command_done(run_command(&c,&maker,&WorldCmd::U32Sym(OpU32Sym::StartJob,0,parts.clone())));
+    e.ledger().set_timestamp(1060);
+    command_done(run_command(&c,&maker,&WorldCmd::U32(OpU32::CollectJob,0)));
+    command_done(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)));
+    e.ledger().set_timestamp(1120);
+    command_done(run_command(&c,&maker,&WorldCmd::U32Sym(OpU32Sym::StartJob,0,parts.clone())));
+    e.ledger().set_timestamp(1180);
+    command_done(run_command(&c,&maker,&WorldCmd::U32(OpU32::CollectJob,0)));
+    command_done(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)));
+    e.ledger().set_timestamp(1240);
+    let token=command_number(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::CraftVehicle)));
+    assert_eq!(c.owner_of(&token),maker);
+    let carts=growhaven_commerce::CommerceClient::new(&e,&c.contract_addr(&1));
+    assert_eq!(carts.vehicle(&maker).unwrap().uses,10);
+    command_done(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)));
+    assert_eq!(carts.vehicle(&maker).unwrap().uses,9);
+    assert_eq!(carts.wood_ready(&maker),1240+50);
+    for i in 0..4u64{
+        e.ledger().set_timestamp(1290+i*50);
+        command_done(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)));
+    }
+    assert_eq!(carts.vehicle(&maker).unwrap().uses,5);
+    command_done(run_command(&c,&maker,&WorldCmd::U32Sym(OpU32Sym::StartJob,0,parts)));
+    e.ledger().set_timestamp(e.ledger().timestamp()+60);
+    command_done(run_command(&c,&maker,&WorldCmd::U32(OpU32::CollectJob,0)));
+    e.ledger().set_timestamp(e.ledger().timestamp()+60);
+    let repaired=command_number(run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::RepairVehicle)));
+    assert_eq!(repaired,10);
+    let nonce=command_number(run_command(&c,&maker,&WorldCmd::ListNft(token,4,60)));
+    assert!(try_command(&c,&maker,&WorldCmd::Empty(OpEmpty::RepairVehicle)).is_err());
+    command_done(run_command(&c,&buyer,&WorldCmd::BuyNft(token,nonce,4)));
+    assert_eq!(c.owner_of(&token),buyer);
+    assert!(carts.vehicle(&maker).is_none());
+    assert_eq!(carts.vehicle(&buyer).unwrap().id,token);
+    assert!(c.try_transfer(&buyer,&maker,&token).is_ok());
+    assert_eq!(c.owner_of(&token),maker);
 }
 

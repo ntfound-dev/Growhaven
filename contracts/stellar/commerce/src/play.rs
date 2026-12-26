@@ -61,6 +61,12 @@ pub fn execute(e:&Env,actor:Address,opcode:u32,args:Vec<Val>,mut player:Player,o
             if on{take(&mut player,Symbol::new(e,"furniture"),1)?;}else{give(&mut player,Symbol::new(e,"furniture"),1)?;}
             crate::Commerce::toggle_furniture(e.clone(),actor,slot,on)?;0
         }
+        2316=>crate::vehicle::gather(e,&actor,&mut player)?,
+        2319=>crate::vehicle::craft(e,&actor,&mut player)?,
+        2320=>crate::vehicle::repair(e,&actor,&mut player)?,
+        8961|9217|9473|9474|9475|9476|9477|9478|9479|9729|9985|10241|10497=>{
+            return crate::grow::execute(e,actor,opcode,args,player,other);
+        }
         _=>return Err(MarketError::Unavailable),
     };
     Ok((player,None,code))

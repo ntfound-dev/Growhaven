@@ -38,6 +38,11 @@ pub trait CommerceInterface{
     fn create_barter(e:Env,maker:Address,give:Symbol,want:Symbol,give_qty:u32,want_qty:u32,ttl:u64)->Result<u32,WorldError>;
     fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,WorldError>;
     fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:Player,other:Option<Player>)->Result<(Player,Option<Player>,u32),WorldError>;
+    fn vehicle(e:Env,owner:Address)->Option<Vehicle>;
+    fn grow_buyer(e:Env,id:u32)->Option<Address>;
+    fn assign_vehicle(e:Env,owner:Address,id:u32)->Result<(),WorldError>;
+    fn lock_vehicle(e:Env,owner:Address,on:bool)->Result<(),WorldError>;
+    fn move_vehicle(e:Env,from:Address,to:Address,settlement:bool)->Result<(),WorldError>;
 }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]

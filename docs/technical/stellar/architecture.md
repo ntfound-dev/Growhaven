@@ -1,6 +1,6 @@
 # Stellar / Soroban architecture
 
-Release baseline: [current status](current-status.md). Five gameplay contracts are deployed on Testnet. A disposable TGROW constructor/supply proof is verified; it must never be activated in the game. The browser client is hosted in production, with manual wallet authorization.
+Release baseline: [current status](current-status.md). Five gameplay contracts are deployed on Testnet. The local V0.1.6 candidate keeps World as the NFT and Coin authority; Commerce owns vehicle charges, GROW listings/orders/offers, and Cafe writes; Settlement holds GROW escrow when a test token and treasury are bound. Live Testnet addresses are unchanged. A disposable TGROW constructor/supply proof is verified; it must never be activated in the game. The browser client is hosted in production, with manual wallet authorization.
 
 ```mermaid
 flowchart TD

@@ -54,4 +54,12 @@ fn quota_expiry_and_revocation() {
     client.install(&GrantParams { minutes: 30, max_operations: 2 }, &r, &account);
     e.ledger().with_mut(|l| l.timestamp = 1900);
     assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
+    client.uninstall(&r, &account);
+    e.ledger().with_mut(|l| l.timestamp = 2000);
+    client.install(&GrantParams { minutes: 60, max_operations: 1 }, &r, &account);
+    client.enforce(&context, &signers, &r, &account);
+    e.ledger().with_mut(|l| l.timestamp = 5600);
+    assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
+    assert!(client.try_install(&GrantParams { minutes: 10, max_operations: 1 }, &r, &account).is_err());
+    assert!(client.try_install(&GrantParams { minutes: 20, max_operations: 0 }, &r, &account).is_err());
 }

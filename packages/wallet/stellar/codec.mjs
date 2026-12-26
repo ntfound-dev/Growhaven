@@ -27,11 +27,15 @@ const READ_TYPES=Object.freeze({
   weather:[],field_environment:['Address','u32'],ranch_capacity:['Address','Symbol'],
   equipment_recipe:['Symbol'],repair_quote:['Address','u32'],cafe_seats:['Address'],lamp:['Address'],
   wardrobe:['Address'],daily_request:['Address'],daily_entry:['Address','u64'],
-  tool_equipped:['Address'],
+  tool_equipped:['Address'],vehicle:['Address'],wood_ready:['Address'],
+  grow_listing:['u32'],grow_order:['u32'],grow_offer:['Address','Symbol'],
   leaderboard:['Symbol','u64','u32','u32'],referral:['Address'],referral_history:['Address','u32','u32']
 });
 const DISABLED=new Set(['stake_grow','convert_coin','claim_stake_daily','list_grow_nft',
-  'buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic']);
+  'buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic',
+  'list_grow_commodity','buy_grow_commodity','cancel_grow_commodity','expire_grow_commodity',
+  'create_grow_order','accept_grow_order','deliver_grow_order','release_grow_order','cancel_grow_order','expire_grow_order',
+  'set_grow_offer','buy_grow_cafe','buy_grow_repair']);
 
 function integer(value,min,max){
   if(typeof value==='number'&&!Number.isSafeInteger(value))throw new TypeError('Unsafe integer');

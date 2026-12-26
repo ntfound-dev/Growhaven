@@ -107,7 +107,13 @@ Katalog Rules sekarang memuat 24 resep Chef dan 29 resep Craftsman, termasuk `to
 
 Pengujian lokal: 48 tes native World lulus (1 benchmark diabaikan), rute JS 84, tes adapter/katalog/transport, dan tes katalog V016. WASM World teroptimasi 130089 byte (sisa 983 byte di bawah 131072). Tidak ada deployment.
 
-## 7. Dokumen terkait
+## 7. Kelanjutan kendaraan, GROW, dan differential
+
+Kendaraan mengikuti `VehicleTerms` Gno `v1|8|4|10|5|10`. Listing Coin memakai nonce World yang sama dengan NFT lain. GROW memakai allowance exact ke Settlement, snapshot listing/order/offer, dan escrow vault. Konversi serta pack tetap tertutup.
+
+Opcode baru tidak menomori ulang rute lama: `craft_vehicle` 2319, `repair_vehicle` 2320, listing/order/jasa GROW 8961–10497. Klien publik menolak GROW sampai treasury live dikonfigurasi.
+
+## 8. Dokumen terkait
 
 - [Backlog implementasi terurut](growhaven-v016-implementation-backlog.md)
 - [Opcode baseline](growhaven-v016-opcode-baseline.csv)

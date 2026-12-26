@@ -14,7 +14,7 @@ pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{crate::rules::client(e)
 pub fn recipe(e:&Env,kind:&Symbol)->Option<EquipmentRecipe>{crate::rules::client(e).equipment(kind)}
 #[contracttype]
 #[derive(Clone)]
-enum EquipKey{ToolEquipped(u32),WoodReady(Address)}
+enum EquipKey{ToolEquipped(u32)}
 fn touch_eq(e:&Env,k:&EquipKey){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
 pub(crate) fn equipped_id(e:&Env,id:u32)->bool{
     let k=EquipKey::ToolEquipped(id);
@@ -48,13 +48,6 @@ pub fn set_equip(e:&Env,owner:&Address,id:u32,on:bool)->Result<(),WorldError>{
         if p.role!=crate::RoleState::Selected(role)||p.tool_charges.get(a.kind).unwrap_or(0)==0{return Err(WorldError::Unavailable);}
     }
     set_equipped_id(e,id,on)?;save(e,owner,&p);Ok(())
-}
-pub(crate) fn wood_ready(e:&Env,owner:&Address)->u64{
-    let k=EquipKey::WoodReady(owner.clone());
-    let v=e.storage().persistent().get(&k);if v.is_some(){touch_eq(e,&k);}v.unwrap_or(0)
-}
-pub(crate) fn set_wood_ready(e:&Env,owner:&Address,at:u64){
-    let k=EquipKey::WoodReady(owner.clone());e.storage().persistent().set(&k,&at);touch_eq(e,&k);
 }
 
 pub fn start(e:&Env,owner:&Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{

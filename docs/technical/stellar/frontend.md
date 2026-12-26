@@ -1,6 +1,6 @@
 # Frontend integration
 
-The Stellar frontend is a browser client for the deployed World, not a second implementation of its economy. It shares visual assets with Gno but reads and writes only the selected Stellar contracts. The current public game uses manual Varial approval.
+The Stellar frontend is a browser client for the deployed World, not a second implementation of its economy. Vehicle craft and repair reuse the shared panels through `CraftVehicle` and `RepairVehicle`. GROW marketplace routes stay disabled in the public codec until a live token and treasury exist. It shares visual assets with Gno but reads and writes only the selected Stellar contracts. The current public game uses manual Varial approval.
 
 ## Start here
 

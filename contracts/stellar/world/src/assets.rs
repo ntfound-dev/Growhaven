@@ -8,7 +8,7 @@ use stellar_tokens::non_fungible::{Base,emit_transfer,NFTStorageKey};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic, Fence, Lamp }
+pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic, Fence, Lamp, Vehicle }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool,pub grade:u32 }
@@ -41,7 +41,7 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint_with_id(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony|AssetClass::Vehicle)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
     let grade=if matches!(class,AssetClass::Animal|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman"].iter().any(|n|kind==Symbol::new(e,n))){1+(id-1)%3}else{0};
     e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable,grade});touch(e,&k);
     Ok(id)
@@ -83,6 +83,11 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
         AssetClass::Property=>crate::estate::idle(e,p,id,&a.kind)?,
         AssetClass::Hive=>{if p.apiary.hives.get(id)!=Some(0){return Err(WorldError::Unavailable);}}
         AssetClass::Colony=>{let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;if c.hive!=0||c.ready!=0||c.wax_ready{return Err(WorldError::Unavailable);}}
+        AssetClass::Vehicle=>{
+            let owner=Base::owner_of(e,id);
+            let v=crate::market::client(e).vehicle(&owner).ok_or(WorldError::Unavailable)?;
+            if v.id!=id||v.uses<1{return Err(WorldError::Unavailable);}
+        }
         _=>return Err(WorldError::Unavailable),
     }Ok(())
 }
@@ -119,6 +124,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
         AssetClass::Property=>crate::estate::relocate(e,p,q,id,&a.kind)?,
         AssetClass::Hive=>{if q.apiary.hives.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}p.apiary.hives.remove(id);q.apiary.hives.set(id,0);}
         AssetClass::Colony=>{if q.apiary.colonies.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;p.apiary.colonies.remove(id);q.apiary.colonies.set(id,c);}
+        AssetClass::Vehicle=>{crate::market::client(e).move_vehicle(from,to,&true);}
         _=>return Err(WorldError::Unavailable),
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
@@ -138,14 +144,24 @@ pub fn list(e:&Env,owner:&Address,id:u32,price:u32,ttl:u64)->Result<u32,WorldErr
     let p=participant(e,owner)?;let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,&p,id,&a)?;
     let nonce=listing(e,id).map(|l|l.nonce).unwrap_or(0).checked_add(1).ok_or(WorldError::Arithmetic)?;
     let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
-    put_listing(e,id,&Listing{seller:owner.clone(),price,grow_price:0,nonce,deadline});Ok(nonce)
+    put_listing(e,id,&Listing{seller:owner.clone(),price,grow_price:0,nonce,deadline});
+    cart_lock(e,owner,a.class,true);
+    Ok(nonce)
+}
+fn cart_lock(e:&Env,owner:&Address,class:AssetClass,on:bool){
+    if class==AssetClass::Vehicle{crate::market::client(e).lock_vehicle(owner,&on);}
+}
+fn cart_listed(e:&Env,id:u32,owner:&Address,on:bool){
+    if info(e,id).is_some_and(|a|a.class==AssetClass::Vehicle){cart_lock(e,owner,AssetClass::Vehicle,on);}
 }
 pub fn close(e:&Env,owner:&Address,id:u32,nonce:u32,expire:bool)->Result<(),WorldError>{
     let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
     if (l.price==0&&l.grow_price==0)||l.nonce!=nonce{return Err(WorldError::Unavailable);}
     if expire{if e.ledger().timestamp()<l.deadline{return Err(WorldError::NotReady);}}
     else{owner.require_auth();if l.seller!=*owner||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}}
-    l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
+    l.price=0;l.grow_price=0;put_listing(e,id,&l);
+    cart_listed(e,id,&l.seller,false);
+    Ok(())
 }
 /// Matches the live Coin quote and nonce; moves ownership and both balances atomically.
 pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldError>{
@@ -156,7 +172,9 @@ pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldErr
     q.coin=q.coin.checked_sub(price).ok_or(WorldError::InsufficientCoin)?;
     player::credit_coin(&mut p,price)?;
     relocate(e,&l.seller,buyer,id,&mut p,&mut q)?;
-    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
+    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);
+    cart_listed(e,id,buyer,false);
+    Ok(())
 }
 
 pub fn list_grow(e:&Env,owner:&Address,id:u32,amount:i128,ttl:u64)->Result<u32,WorldError>{
@@ -165,7 +183,9 @@ pub fn list_grow(e:&Env,owner:&Address,id:u32,amount:i128,ttl:u64)->Result<u32,W
     let p=participant(e,owner)?;let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,&p,id,&a)?;
     let nonce=listing(e,id).map(|l|l.nonce).unwrap_or(0).checked_add(1).ok_or(WorldError::Arithmetic)?;
     let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
-    put_listing(e,id,&Listing{seller:owner.clone(),price:0,grow_price:amount,nonce,deadline});Ok(nonce)
+    put_listing(e,id,&Listing{seller:owner.clone(),price:0,grow_price:amount,nonce,deadline});
+    cart_lock(e,owner,a.class,true);
+    Ok(nonce)
 }
 /// Matches the live GROW quote and nonce. A failed token payment must roll back the NFT relocation.
 pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{
@@ -174,7 +194,28 @@ pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),W
     let mut p=participant(e,&l.seller)?;let mut q=participant(e,buyer)?;
     relocate(e,&l.seller,buyer,id,&mut p,&mut q)?;
     crate::checkout::pay(e,buyer,&l.seller,amount)?;
-    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
+    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);
+    cart_listed(e,id,buyer,false);
+    Ok(())
+}
+
+pub(crate) fn finish_cart(e:&Env,owner:&Address,opcode:u32,prior:Option<crate::market::Vehicle>)->Result<Option<u32>,WorldError>{
+    if opcode==2319{
+        let id=mint(e,owner,AssetClass::Vehicle,Symbol::new(e,"vehicle"))?;
+        crate::market::client(e).assign_vehicle(owner,&id);
+        return Ok(Some(id));
+    }
+    if opcode==2316{
+        if let Some(v)=prior{
+            if crate::market::client(e).vehicle(owner).is_none(){burn(e,owner,v.id)?;}
+        }
+    }
+    Ok(None)
+}
+
+pub(crate) fn burn(e:&Env,owner:&Address,id:u32)->Result<(),WorldError>{
+    if Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}
+    Base::update(e,Some(owner),None,id);Ok(())
 }
 
 pub fn grade(e:&Env,id:u32)->u32{info(e,id).map(|a|a.grade).unwrap_or(0)}

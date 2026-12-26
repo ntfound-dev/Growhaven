@@ -6,6 +6,8 @@ This guide describes what a developer must preserve when modifying Stellar Growh
 
 - The actor must authorize the exact state-changing invocation. An address supplied by a client is not proof of authorization.
 - World verifies role, starter and title ownership. Rules supplies a plan but does not own player balances. Commerce and Ranking only accept their protected writes from the immutable bound World. A version/back-reference check alone does not prove code identity.
+- GROW payments require an exact Settlement allowance, a matching listing/order/offer snapshot, and custody that covers staking principal, conversion reserve and order escrow. Direct Settlement `pay`/`hold`/`payout` remain World-only; Commerce uses the bound `commerce_*` entrypoints.
+- Vehicle listing locks use, repair and transfer until the matching nonce is closed. The last GatherWood charge burns the cart NFT.
 - The NFT owner ledger and authorized productive state are authoritative. Browser cache, visual scene, presence and chat do not confer authority.
 - RPC supplies simulations and receipts. Validate network, pinned contracts, exact transaction body and signatures, and handle stale or missing history explicitly.
 - A session key is constrained by an on-chain rule, not by the UI timer. Relayer signs a validated sponsor envelope; it must not be a public arbitrary signing service.

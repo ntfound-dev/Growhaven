@@ -92,6 +92,14 @@ Every row below takes the actor address separately as the first argument of exec
 | `field_batch` | 7937 | `mask: u32`, `action: CropAction`, `crop: Symbol` | `Done` | Apply one crop action to at most three selected plots atomically. |
 | `start_job_batch` | 7938 | `mask: u32`, `item: Symbol` | `Done` | Start the same non-NFT recipe on at most three idle slots. |
 | `finish_job_batch` | 7939 | `mask: u32` | `Done` | Collect at most three ready non-NFT, non-fence jobs atomically. |
+| `craft_vehicle` | 2319 | — | `Number` | Craft one farm cart NFT from 8 wood and 4 parts. |
+| `repair_vehicle` | 2320 | — | `Number` | Repair owned cart; returns remaining charges. |
+| `list_grow_commodity` (disabled) | 8961 | `item: Symbol`, `quantity: u32`, `amount: i128`, `ttl: u64` | `Number` | Disabled on public Testnet: list commodity for GROW. |
+| `buy_grow_commodity` (disabled) | 9217 | `id: u32`, `seller: Address`, `item: Symbol`, `quantity: u32`, `amount: i128`, `deadline: u64` | `Done` | Disabled: buy listed commodity against exact GROW quote. |
+| `create_grow_order` (disabled) | 9729 | `item: Symbol`, `quantity: u32`, `amount: i128`, `ttl: u64`, `workshop: bool` | `Number` | Disabled: escrow GROW and reserve buyer capacity. |
+| `set_grow_offer` (disabled) | 9985 | `item: Symbol`, `amount: i128`, `ttl: u64` | `Done` | Disabled: set Cafe or repair GROW quote; `repair` is the repair item. |
+| `buy_grow_cafe` (disabled) | 10241 | `chef: Address`, `item: Symbol`, `dine: bool`, `amount: i128`, `deadline: u64`, `revision: u64` | `Done` | Disabled: pay GROW for a Cafe meal. |
+| `buy_grow_repair` (disabled) | 10497 | `maker: Address`, `id: u32`, `amount: i128`, `deadline: u64`, `revision: u64` | `Done` | Disabled: pay GROW for a tool repair. |
 
 Reference generated from the pinned [command route map](../../../packages/wallet/stellar/commands.mjs). Check [codec](../../../packages/wallet/stellar/codec.mjs) for enum variants and argument encoding. The contract dispatcher validates exact argument count and type; no public generic setter.
 

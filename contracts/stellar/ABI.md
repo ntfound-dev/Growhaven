@@ -248,5 +248,13 @@ Public execute(actor: Address, opcode: u32, args: Vec<Val>) -> WorldResult. Exac
 | buy_grow_nft | 7425 | u32, u32, i128 | Done |
 | buy_cosmetic_pack | 7681 | Symbol, u32, i128 | Done |
 | buy_productive_pack | 7682 | Symbol, u32, i128 | Done |
+| craft_vehicle | 2319 | — | Number |
+| repair_vehicle | 2320 | — | Number |
+| list_grow_commodity | 8961 | Symbol, u32, i128, u64 | Number |
+| buy_grow_commodity | 9217 | u32, Address, Symbol, u32, i128, u64 | Done |
+| create_grow_order | 9729 | Symbol, u32, i128, u64, bool | Number |
+| set_grow_offer | 9985 | Symbol, i128, u64 | Done |
+| buy_grow_cafe | 10241 | Address, Symbol, bool, i128, u64, u64 | Done |
+| buy_grow_repair | 10497 | Address, u32, i128, u64, u64 | Done |
 
 Read selectors: stat(1 issued, 2 spent, 3 outstanding, 4 paid checkout enabled as 0/1); contract_addr(1 Commerce, 2 Rules, 3 Ranking, 4 Settlement). Invalid selectors return InvalidCommand. Old tagged input and eight direct getters no longer exported; JS routing preserves logical names. Storage schema unchanged.

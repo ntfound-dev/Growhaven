@@ -86,7 +86,12 @@ const ROUTES = {
   "unstake_grow": {
     "domain": "settlement",
     "method": "unstake"
-  }
+  },
+  "wood_ready": {"domain":"commerce","method":"wood_ready"},
+  "vehicle": {"domain":"commerce","method":"vehicle"},
+  "grow_listing": {"domain":"commerce","method":"grow_listing"},
+  "grow_order": {"domain":"commerce","method":"grow_order"},
+  "grow_offer": {"domain":"commerce","method":"grow_offer"}
 };
 for (const route of Object.values(ROUTES)) Object.freeze(route);
 export const stellarRoutes = Object.freeze(ROUTES);

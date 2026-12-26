@@ -155,6 +155,8 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
  }
  if(action==="ServeCafeNPC")throw Error("Use a queued Cafe ticket.");
  if(action==="GatherWood")return ["gather_wood",[]];
+ if(action==="CraftVehicle")return ["craft_vehicle",[]];
+ if(action==="RepairVehicle")return ["repair_vehicle",[]];
  if(action==="EquipProfessionalTool")return ["equip_tool",[first]];
  if(action==="UnequipProfessionalTool")return ["unequip_tool",[first]];
  if(action==="RenameCharacter")return ["rename_character",[first]];
@@ -171,7 +173,7 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
   if(first==="fence")throw Error("Remove fence NFTs with the existing fence controls.");
   return ["place_furniture",[0,false]];
  }
- const closed=["CraftVehicle","RepairVehicle","ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
+ const closed=["ListCommodity","BuyCommodity","CancelCommodity","ExpireCommodity","CreateGrowOrder","AcceptGrowOrder","DeliverGrowOrder","ReleaseGrowOrder","CancelGrowOrder","ExpireGrowOrder","SetGrowCafeMenu","SetGrowRepairOffer","BuyGrowCafeMeal","BuyGrowRepair","BuyNFT","ListNFT","ConvertCoin","BuyCosmeticPack","BuyProductivePack"];
  if(closed.includes(action))throw Error("This action stays closed on the current Stellar candidate.");
  const requiredRole={
   BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",

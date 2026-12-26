@@ -82,8 +82,8 @@ Every row below takes the actor address separately as the first argument of exec
 | `gather_kitchen_water` | 2315 | — | `Done` | Gather water subject to kitchen rules. |
 | `convert_coin` (disabled) | 7169 | `coins: u32`, `expected_amount: i128`, `nonce: u64` | `Amount` | Disabled: exchange Coin against funded reserve. |
 | `claim_stake_daily` (disabled) | 5890 | `day: u64` | `Number` | Disabled: claim eligible stake-linked daily reward. |
-| `list_grow_nft` (disabled) | 7170 | `token_id: u32`, `amount: i128`, `ttl: u64` | `Number` | Disabled: list NFT priced in TGROW base units. |
-| `buy_grow_nft` (disabled) | 7425 | `token_id: u32`, `nonce: u32`, `amount: i128` | `Done` | Disabled: purchase NFT against matching token quote. |
+| `list_grow_nft` | 7170 | `token_id: u32`, `amount: i128`, `ttl: u64` | `Number` | List NFT priced in GROW base units when treasury is configured. |
+| `buy_grow_nft` | 7425 | `token_id: u32`, `nonce: u32`, `amount: i128` | `Done` | Purchase NFT against matching token quote. |
 | `buy_cosmetic_pack` (disabled) | 7681 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase cosmetic pack with matching version and amount. |
 | `buy_productive_pack` (disabled) | 7682 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase productive pack subject to capacity and role. |
 | `gather_wood` | 2316 | — | `Done` | Craftsman gathers 2 wood if capacity and cooldown allow. |
@@ -92,6 +92,14 @@ Every row below takes the actor address separately as the first argument of exec
 | `field_batch` | 7937 | `mask: u32`, `action: CropAction`, `crop: Symbol` | `Done` | Apply one crop action to at most three selected plots atomically. |
 | `start_job_batch` | 7938 | `mask: u32`, `item: Symbol` | `Done` | Start the same non-NFT recipe on at most three idle slots. |
 | `finish_job_batch` | 7939 | `mask: u32` | `Done` | Collect at most three ready non-NFT, non-fence jobs atomically. |
+| `craft_vehicle` | 2319 | — | `Number` | Mint one farm-cart NFT for 8 wood and 4 parts. |
+| `repair_vehicle` | 2320 | — | `Number` | Add five cart charges when 1–5 remain. |
+| `list_grow_commodity` | 8961 | `item: Symbol`, `quantity: u32`, `amount: i128`, `ttl: u64` | `Number` | Noncustodial GROW goods listing. |
+| `buy_grow_commodity` | 9217 | `id: u32`, `seller: Address`, `item: Symbol`, `quantity: u32`, `amount: i128`, `deadline: u64` | `Done` | Buy listed goods with exact GROW allowance. |
+| `create_grow_order` | 9729 | `item: Symbol`, `quantity: u32`, `amount: i128`, `ttl: u64`, `workshop: bool` | `Number` | Escrow buyer GROW and reserve warehouse space. |
+| `set_grow_offer` | 9985 | `item: Symbol`, `amount: i128`, `ttl: u64` | `Done` | Publish Cafe or repair GROW quote; `repair` is the repair item. |
+| `buy_grow_cafe` | 10241 | `chef: Address`, `item: Symbol`, `dine: bool`, `amount: i128`, `deadline: u64`, `revision: u64` | `Done` | Pay Chef in GROW and deliver the meal. |
+| `buy_grow_repair` | 10497 | `maker: Address`, `id: u32`, `uses: u32`, `amount: i128`, `deadline: u64`, `revision: u64` | `Number` | Pay Craftsman in GROW and restore tool charges. |
 
 Reference generated from the pinned [command route map](../../../packages/wallet/stellar/commands.mjs). Check [codec](../../../packages/wallet/stellar/codec.mjs) for enum variants and argument encoding. The contract dispatcher validates exact argument count and type; no public generic setter.
 

@@ -168,7 +168,7 @@ pub(crate) enum WorldCmd{
     CreateGrowOrder(Symbol,u32,i128,u64,bool),
     SetGrowOffer(Symbol,i128,u64),
     BuyGrowCafe(Address,Symbol,bool,i128,u64,u64),
-    BuyGrowRepair(Address,u32,i128,u64,u64),
+    BuyGrowRepair(Address,u32,u32,i128,u64,u64),
 }
 
 
@@ -217,7 +217,7 @@ pub(crate) fn encode(e:&Env,cmd:WorldCmd)->(u32,Vec<Val>){
         WorldCmd::CreateGrowOrder(v0,v1,v2,v3,v4)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));9729},
         WorldCmd::SetGrowOffer(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));9985},
         WorldCmd::BuyGrowCafe(v0,v1,v2,v3,v4,v5)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));args.push_back(v5.into_val(e));10241},
-        WorldCmd::BuyGrowRepair(v0,v1,v2,v3,v4)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));10497},
+        WorldCmd::BuyGrowRepair(v0,v1,v2,v3,v4,v5)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));args.push_back(v3.into_val(e));args.push_back(v4.into_val(e));args.push_back(v5.into_val(e));10497},
     };
     (opcode,args)
 }

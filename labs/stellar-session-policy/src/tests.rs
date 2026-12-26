@@ -55,3 +55,35 @@ fn quota_expiry_and_revocation() {
     e.ledger().with_mut(|l| l.timestamp = 1900);
     assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
 }
+
+#[test]
+fn session_durations_identity_and_replay() {
+    let e = Env::default();
+    e.mock_all_auths();
+    let policy = e.register(SessionPolicy, ());
+    let client = SessionPolicyClient::new(&e, &policy);
+    let account = Address::generate(&e);
+    let other = Address::generate(&e);
+    let signer = Signer::Delegated(Address::generate(&e));
+    let r = rule(&e, &signer);
+    let signers = vec![&e, signer.clone()];
+    let context = invocation(&e, &account, RECOVER, symbol_short!("Rest"));
+    e.ledger().with_mut(|l| l.timestamp = 1_000);
+    for minutes in [20u32, 30, 60] {
+        client.install(&GrantParams { minutes, max_operations: 2 }, &r, &account);
+        let grant_end = 1_000 + u64::from(minutes) * 60;
+        e.ledger().with_mut(|l| l.timestamp = grant_end - 1);
+        client.enforce(&context, &signers, &r, &account);
+        e.ledger().with_mut(|l| l.timestamp = grant_end);
+        assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
+        client.uninstall(&r, &account);
+        e.ledger().with_mut(|l| l.timestamp = 1_000);
+    }
+    assert!(client.try_install(&GrantParams { minutes: 15, max_operations: 1 }, &r, &account).is_err());
+    client.install(&GrantParams { minutes: 20, max_operations: 1 }, &r, &account);
+    assert!(client.try_enforce(&invocation(&e, &other, RECOVER, symbol_short!("Rest")), &signers, &r, &account).is_err());
+    client.enforce(&context, &signers, &r, &account);
+    assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
+    client.uninstall(&r, &account);
+    assert!(client.try_enforce(&context, &signers, &r, &account).is_err());
+}

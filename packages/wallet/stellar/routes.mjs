@@ -43,6 +43,22 @@ const ROUTES = {
     "domain": "commerce",
     "method": "order"
   },
+  "vehicle": {
+    "domain": "commerce",
+    "method": "vehicle"
+  },
+  "grow_listing": {
+    "domain": "commerce",
+    "method": "grow_listing"
+  },
+  "grow_order": {
+    "domain": "commerce",
+    "method": "grow_order"
+  },
+  "grow_offer": {
+    "domain": "commerce",
+    "method": "grow_offer"
+  },
   "barter": {
     "domain": "commerce",
     "method": "barter"

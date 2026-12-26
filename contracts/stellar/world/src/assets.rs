@@ -8,7 +8,7 @@ use stellar_tokens::non_fungible::{Base,emit_transfer,NFTStorageKey};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic, Fence, Lamp }
+pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic, Fence, Lamp, Vehicle }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool,pub grade:u32 }
@@ -41,7 +41,7 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint_with_id(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony|AssetClass::Vehicle)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
     let grade=if matches!(class,AssetClass::Animal|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman"].iter().any(|n|kind==Symbol::new(e,n))){1+(id-1)%3}else{0};
     e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable,grade});touch(e,&k);
     Ok(id)
@@ -83,6 +83,11 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
         AssetClass::Property=>crate::estate::idle(e,p,id,&a.kind)?,
         AssetClass::Hive=>{if p.apiary.hives.get(id)!=Some(0){return Err(WorldError::Unavailable);}}
         AssetClass::Colony=>{let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;if c.hive!=0||c.ready!=0||c.wax_ready{return Err(WorldError::Unavailable);}}
+        AssetClass::Vehicle=>{
+            let owner=Base::owner_of(e,id);
+            let v=crate::market::client(e).vehicle(&owner).ok_or(WorldError::Unavailable)?;
+            if v.id!=id||v.uses<1||e.ledger().timestamp()<crate::equipment::wood_ready(e,&owner){return Err(WorldError::Unavailable);}
+        }
         _=>return Err(WorldError::Unavailable),
     }Ok(())
 }
@@ -119,6 +124,12 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
         AssetClass::Property=>crate::estate::relocate(e,p,q,id,&a.kind)?,
         AssetClass::Hive=>{if q.apiary.hives.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}p.apiary.hives.remove(id);q.apiary.hives.set(id,0);}
         AssetClass::Colony=>{if q.apiary.colonies.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;p.apiary.colonies.remove(id);q.apiary.colonies.set(id,c);}
+        AssetClass::Vehicle=>{
+            if crate::market::client(e).vehicle(to).is_some()||e.ledger().timestamp()<crate::equipment::wood_ready(e,to){return Err(WorldError::Unavailable);}
+            let v=crate::market::client(e).vehicle(from).ok_or(WorldError::Unavailable)?;
+            crate::market::client(e).set_vehicle(from,&None);
+            crate::market::client(e).set_vehicle(to,&Some(v));
+        }
         _=>return Err(WorldError::Unavailable),
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
@@ -178,5 +189,10 @@ pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),W
 }
 
 pub fn grade(e:&Env,id:u32)->u32{info(e,id).map(|a|a.grade).unwrap_or(0)}
+pub(crate) fn burn_vehicle(e:&Env,owner:&Address,id:u32)->Result<(),WorldError>{
+    require_owner(e,id,owner,AssetClass::Vehicle)?;
+    Base::update(e,Some(owner),None,id);
+    crate::market::client(e).set_vehicle(owner,&None);Ok(())
+}
 pub(crate) fn starter_grade(e:&Env,id:u32){if let Some(mut a)=info(e,id){a.grade=0;let k=AssetKey::AssetInfo(id);e.storage().persistent().set(&k,&a);touch(e,&k);}}
 pub(crate) fn reduce(e:&Env,id:Option<u32>,seconds:u64)->u64{if seconds<=10{seconds}else{seconds.saturating_sub(u64::from(id.map(|n|grade(e,n)).unwrap_or(0))).max(10)}}

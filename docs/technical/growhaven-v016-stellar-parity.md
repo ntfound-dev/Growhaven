@@ -1,4 +1,4 @@
-# Kesetaraan Gno V0.1.6 Unified dan Stellar — validasi Tahap 1
+# Kesetaraan Gno V0.1.6 Unified dan Stellar
 
 Baseline source: `6ad63e7e8e75c5ad07b07e1536f1a4b84fdcab52` (`main`).  
 Acuan gameplay: **Gno V0.1.6 Unified**. V0.1.3 tetap rute produksi Gno dan tidak diubah.  
@@ -88,7 +88,7 @@ Gap katalog baseline: resep Craftsman `hammer`, `saw`, `anvil`, dan `tool` tidak
 
 Jangan aktifkan: `convert_coin`, `buy_cosmetic_pack`, `buy_productive_pack`, ganti profesi, bisnis kedua, `ConvertCoin` legacy, `ServeCafeNPC` langsung, approval NFT (`approve` / `approve_for_all` / `transfer_from`).
 
-Jangan ganti transaksi GROW dengan Coin. Jalur Cafe GROW, repair GROW, komoditas GROW, dan order GROW tetap tanpa padanan sampai token, treasury, dan custody disetujui.
+Jangan ganti transaksi GROW dengan Coin. Kontrak dan tes lokal sekarang mengeksekusi Cafe GROW, repair GROW, komoditas GROW, order GROW, dan NFT GROW bila token serta treasury uji dikonfigurasi. Aktivasi live tetap tertutup.
 
 ## 6. Implementasi Tahap 2 pada run ini
 
@@ -107,7 +107,13 @@ Katalog Rules sekarang memuat 24 resep Chef dan 29 resep Craftsman, termasuk `to
 
 Pengujian lokal: 48 tes native World lulus (1 benchmark diabaikan), rute JS 84, tes adapter/katalog/transport, dan tes katalog V016. WASM World teroptimasi 130089 byte (sisa 983 byte di bawah 131072). Tidak ada deployment.
 
-## 7. Dokumen terkait
+## 7. Implementasi lanjutan
+
+Kendaraan NFT memakai kelas `Vehicle` pada koleksi World. GROW memakai token SEP-41 nyata di tes, allowance tepat, escrow Settlement, dan penolakan double-spend melalui status/nonce/revisi. Settlement `Disabled` menolak listing GROW. Konversi dan pack tetap gagal.
+
+Opcode baru tidak menomori ulang rute lama: `craft_vehicle` 2319, `repair_vehicle` 2320, listing/order/jasa GROW pada grup 35–41.
+
+## 8. Dokumen terkait
 
 - [Backlog implementasi terurut](growhaven-v016-implementation-backlog.md)
 - [Opcode baseline](growhaven-v016-opcode-baseline.csv)

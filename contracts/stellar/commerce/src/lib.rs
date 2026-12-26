@@ -4,6 +4,7 @@ use soroban_sdk::{contract,contractimpl,contracterror,contracttype,contractevent
 mod play;
 mod model;
 mod cafe;
+mod grow;
 const MAX_BALANCE:u32=1_000_000_000;
 #[contracterror]
 #[derive(Clone,Copy,Debug,Eq,PartialEq,PartialOrd,Ord)]
@@ -37,7 +38,7 @@ pub enum BarterAction{Accept(Address),Cancel(Address),Expire}
 
 #[contracttype]
 #[derive(Clone)]
-enum MarketKey { MarketOrder(u32), MarketBarter(u32), MarketOrderCount, MarketBarterCount, GrowListing(u32), GrowListingCount, GrowOrder(u32), GrowOrderCount, GrowOffer(Address,Symbol), Leisure(Address), Visit(Address), Vehicle(Address), Decor(Address), Recovery(Address), Season(Address), SeasonPaid(u64), GrowLock(Address,Symbol) }
+enum MarketKey { MarketOrder(u32), MarketBarter(u32), MarketOrderCount, MarketBarterCount, GrowListing(u32), GrowListingCount, GrowOrder(u32), GrowOrderCount, GrowOffer(Address,Symbol), Leisure(Address), Visit(Address), Vehicle(Address), Decor(Address), Recovery(Address), Season(Address), SeasonPaid(u64), GrowLock(Address,Symbol), GrowActive(Address), GrowOpen(Address), GrowAccepted(Address) }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct LeisureState{pub day:u64,pub restored:u32,pub next:u64}
@@ -99,6 +100,12 @@ fn set<T:IntoVal<Env,Val>>(e:&Env,key:&MarketKey,v:&T){e.storage().persistent().
 fn next(e:&Env,key:&MarketKey)->Result<u32,MarketError>{
     get::<u32>(e,key).unwrap_or(0).checked_add(1).filter(|v|*v<=MAX_BALANCE).ok_or(MarketError::Arithmetic)
 }
+fn bump(e:&Env,key:MarketKey,delta:i32)->Result<(),MarketError>{
+    world(e).require_auth();
+    let current=get::<u32>(e,&key).unwrap_or(0);
+    let next=if delta>=0{current.checked_add(delta as u32)}else{current.checked_sub((-delta) as u32)}.ok_or(MarketError::Arithmetic)?;
+    set(e,&key,&next);Ok(())
+}
 
 pub fn order(e:&Env,id:u32)->Option<Order>{get(e,&MarketKey::MarketOrder(id))}
 pub fn barter(e:&Env,id:u32)->Option<Barter>{get(e,&MarketKey::MarketBarter(id))}
@@ -108,8 +115,9 @@ fn save_barter(e:&Env,b:&Barter){set(e,&MarketKey::MarketBarter(b.id),b);emit(e,
 
 #[contracttype]
 #[derive(Clone)]
-enum Binding{CommerceWorld}
+enum Binding{CommerceWorld,CommerceSettlement}
 fn world(e:&Env)->Address{e.storage().instance().get(&Binding::CommerceWorld).unwrap_or_else(||soroban_sdk::panic_with_error!(e,MarketError::Unavailable))}
+pub fn settlement(e:&Env)->Address{e.storage().instance().get(&Binding::CommerceSettlement).unwrap_or_else(||soroban_sdk::panic_with_error!(e,MarketError::Unavailable))}
 fn deadline(e:&Env,n:u32,ttl:u64)->Result<u64,MarketError>{
     if n==0||n>100||!(60..=604800).contains(&ttl){return Err(MarketError::InvalidQuantity);}
     e.ledger().timestamp().checked_add(ttl).ok_or(MarketError::Arithmetic)
@@ -118,10 +126,12 @@ fn deadline(e:&Env,n:u32,ttl:u64)->Result<u64,MarketError>{
 pub struct Commerce;
 #[contractimpl]
 impl Commerce{
-    pub fn __constructor(e:Env,bound:Address){
-        if bound==e.current_contract_address(){soroban_sdk::panic_with_error!(&e,MarketError::Unavailable);}
+    pub fn __constructor(e:Env,bound:Address,settlement:Address){
+        if bound==e.current_contract_address()||settlement==e.current_contract_address()||settlement==bound{soroban_sdk::panic_with_error!(&e,MarketError::Unavailable);}
         e.storage().instance().set(&Binding::CommerceWorld,&bound);
+        e.storage().instance().set(&Binding::CommerceSettlement,&settlement);
     }
+    pub fn settlement(e:Env)->Address{settlement(&e)}
     pub fn world(e:Env)->Address{world(&e)}
     pub fn execute(e:Env,actor:Address,opcode:u32,args:Vec<Val>,player:model::Player,other:Option<model::Player>)->Result<(model::Player,Option<model::Player>,u32),MarketError>{play::execute(&e,actor,opcode,args,player,other)}
     pub fn version(_e:Env)->u32{1}
@@ -271,6 +281,12 @@ impl Commerce{
     }
     pub fn grow_lock(e:Env,owner:Address,item:Symbol)->u32{get(&e,&MarketKey::GrowLock(owner,item)).unwrap_or(0)}
     pub fn set_grow_lock(e:Env,owner:Address,item:Symbol,n:u32)->Result<(),MarketError>{world(&e).require_auth();set(&e,&MarketKey::GrowLock(owner,item),&n);Ok(())}
+    pub fn grow_active(e:Env,owner:Address)->u32{get(&e,&MarketKey::GrowActive(owner)).unwrap_or(0)}
+    pub fn grow_open(e:Env,owner:Address)->u32{get(&e,&MarketKey::GrowOpen(owner)).unwrap_or(0)}
+    pub fn grow_accepted(e:Env,owner:Address)->u32{get(&e,&MarketKey::GrowAccepted(owner)).unwrap_or(0)}
+    pub fn bump_grow_active(e:Env,owner:Address,delta:i32)->Result<(),MarketError>{bump(&e,MarketKey::GrowActive(owner),delta)}
+    pub fn bump_grow_open(e:Env,owner:Address,delta:i32)->Result<(),MarketError>{bump(&e,MarketKey::GrowOpen(owner),delta)}
+    pub fn bump_grow_accepted(e:Env,owner:Address,delta:i32)->Result<(),MarketError>{bump(&e,MarketKey::GrowAccepted(owner),delta)}
     // Single World callback so World does not embed a client stub per auxiliary record.
     pub fn aux(e:Env,call:AuxCall)->Result<AuxOut,MarketError>{
         match call{

@@ -3,13 +3,13 @@ use crate::{player,WorldError,conversion::{ConversionState,ConversionQuote}};
 use soroban_sdk::{contracttype,contractclient,Address,Env};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address),TestCommerce(Address,Address)}
+pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address),TestCommerce(Address,Address),TokenTreasury(Address,Address)}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub balance:i128,pub surplus:i128}
+pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub orders:i128,pub balance:i128,pub surplus:i128}
 
 #[contractclient(name="SettlementClient")]
 pub trait SettlementInterface{
@@ -29,6 +29,7 @@ pub trait SettlementInterface{
     fn pay(e:Env,buyer:Address,to:Address,amount:i128)->Result<(),WorldError>;
     fn hold(e:Env,buyer:Address,amount:i128)->Result<(),WorldError>;
     fn payout(e:Env,to:Address,amount:i128)->Result<(),WorldError>;
+    fn bind_commerce(e:Env,module:Address)->Result<(),WorldError>;
 }
 #[contracttype]
 #[derive(Clone)]
@@ -38,6 +39,7 @@ pub fn initialize(e:&Env,a:Address){
     if a==e.current_contract_address()||c.version()!=1||c.world()!=e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}
     e.storage().instance().set(&Binding::WorldSettlement,&a);
 }
+pub fn bind_commerce(e:&Env,module:Address){client(e).bind_commerce(&module);}
 pub fn address(e:&Env)->Address{
     e.storage().instance().get(&Binding::WorldSettlement).unwrap_or_else(||soroban_sdk::panic_with_error!(e,WorldError::Unavailable))
 }

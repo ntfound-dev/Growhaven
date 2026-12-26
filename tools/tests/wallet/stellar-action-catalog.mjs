@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../../packages/wallet/stellar/package.json',import.meta.url));
 const sdk=await import(require.resolve('@stellar/stellar-sdk'));
 const actor=sdk.Keypair.random().publicKey(),covered=new Set(['create_character','create_character_ref','start_profession']);
-const value=f=>f.type==='Address'?actor:f.type==='u64'?BigInt(f.value):f.type==='Symbol'&&!f.value?'wheat':f.value;
+const value=f=>f.type==='Address'?actor:f.type==='u64'||f.type==='i128'?BigInt(f.value):f.type==='Symbol'&&!f.value?'wheat':f.value;
 for(const group of groups)for(const row of group.rows){
  const args=row.fields.map(value);
  if(row.read){const call=encodeRead(sdk,row.operation,actorReads.has(row.operation)?[actor,...args]:args);assert.ok(call.method);continue;}

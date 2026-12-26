@@ -130,6 +130,7 @@ impl World {
     pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
     pub fn repair_quote(env:Env,maker:Address,id:u32)->Option<RepairQuote>{equipment::quote(&env,&maker,id)}
     pub fn cafe_seats(env:Env,owner:Address)->u32{player::read(&env,&owner).map(|p|cafe::seats(&env,&p)).unwrap_or(0)}
+    pub fn tool_equipped(env:Env,owner:Address)->soroban_sdk::Map<Symbol,bool>{equipment::flags(&env,&owner)}
     pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
     pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}

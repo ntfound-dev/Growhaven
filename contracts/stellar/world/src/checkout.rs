@@ -64,6 +64,7 @@ fn deliver(e:&Env,o:&Address,p:&mut Player,k:Symbol)->Result<(),WorldError>{
         let max=crate::equipment::max_uses(e,&k).ok_or(WorldError::InvalidItem)?;
         if p.tool_nfts.contains_key(k.clone()){return Err(WorldError::Unavailable);}
         let id=assets::mint(e,o,AssetClass::Tool,k.clone())?;p.tool_nfts.set(k.clone(),id);p.tool_charges.set(k,max);
+        crate::equipment::set_equipped_id(e,id,true)?;
     }Ok(())
 }
 fn capacity_for(p:&Player,spec:&ProductivePack)->Result<PackCapacity,WorldError>{

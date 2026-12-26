@@ -44,6 +44,7 @@ export function stellarVillageAdapter(load=async()=>{
   const response=await wallet.read("player",[account],{withLedger:true});
   const height=response?.ledger;
   player=height?response.value:response;
+  try{player={...player,tool_equipped:await wallet.read("tool_equipped",[account])};}catch{/* Older World deployments omit the getter; tools stay usable. */}
   if(wallet.account()!==account)throw Error("Wallet account changed");
   current=villageProfile(account,player);
   if(height)current.height=height;

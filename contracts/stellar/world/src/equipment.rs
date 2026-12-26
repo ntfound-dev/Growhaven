@@ -12,6 +12,50 @@ fn sym(e:&Env,s:&str)->Symbol{Symbol::new(e,s)}
 pub(crate) fn role(e:&Env,kind:&Symbol)->Option<Role>{crate::rules::client(e).tool_role(kind)}
 pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{crate::rules::client(e).tool_uses(kind)}
 pub fn recipe(e:&Env,kind:&Symbol)->Option<EquipmentRecipe>{crate::rules::client(e).equipment(kind)}
+#[contracttype]
+#[derive(Clone)]
+enum EquipKey{ToolEquipped(u32),WoodReady(Address)}
+fn touch_eq(e:&Env,k:&EquipKey){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
+pub(crate) fn equipped_id(e:&Env,id:u32)->bool{
+    let k=EquipKey::ToolEquipped(id);
+    match e.storage().persistent().get::<_,bool>(&k){Some(v)=>{touch_eq(e,&k);v},None=>true}
+}
+pub(crate) fn equipped(e:&Env,owner:&Address,kind:&Symbol)->bool{
+    crate::player::read(e,owner).and_then(|p|p.tool_nfts.get(kind.clone())).is_some_and(|id|equipped_id(e,id))
+}
+pub(crate) fn set_equipped_id(e:&Env,id:u32,on:bool)->Result<(),WorldError>{
+    let k=EquipKey::ToolEquipped(id);e.storage().persistent().set(&k,&on);touch_eq(e,&k);Ok(())
+}
+pub(crate) fn set_equipped(e:&Env,owner:&Address,kind:&Symbol,on:bool)->Result<(),WorldError>{
+    let id=crate::player::read(e,owner).and_then(|p|p.tool_nfts.get(kind.clone())).ok_or(WorldError::Unavailable)?;
+    set_equipped_id(e,id,on)
+}
+pub fn flags(e:&Env,owner:&Address)->soroban_sdk::Map<Symbol,bool>{
+    let mut out=soroban_sdk::Map::new(e);
+    if let Some(p)=crate::player::read(e,owner){
+        for (kind,id) in p.tool_nfts.iter(){out.set(kind,equipped_id(e,id));}
+    }
+    out
+}
+pub fn set_equip(e:&Env,owner:&Address,id:u32,on:bool)->Result<(),WorldError>{
+    let p=active(e,owner,None)?;
+    assets::require_owner(e,id,owner,AssetClass::Tool)?;
+    let a=assets::info(e,id).ok_or(WorldError::Unavailable)?;
+    if p.tool_nfts.get(a.kind.clone())!=Some(id)||assets::listed(e,id){return Err(WorldError::Unavailable);}
+    if equipped_id(e,id)==on{return Err(WorldError::Unavailable);}
+    if on{
+        let role=role(e,&a.kind).ok_or(WorldError::InvalidItem)?;
+        if p.role!=crate::RoleState::Selected(role)||p.tool_charges.get(a.kind).unwrap_or(0)==0{return Err(WorldError::Unavailable);}
+    }
+    set_equipped_id(e,id,on)?;save(e,owner,&p);Ok(())
+}
+pub(crate) fn wood_ready(e:&Env,owner:&Address)->u64{
+    let k=EquipKey::WoodReady(owner.clone());
+    let v=e.storage().persistent().get(&k);if v.is_some(){touch_eq(e,&k);}v.unwrap_or(0)
+}
+pub(crate) fn set_wood_ready(e:&Env,owner:&Address,at:u64){
+    let k=EquipKey::WoodReady(owner.clone());e.storage().persistent().set(&k,&at);touch_eq(e,&k);
+}
 
 pub fn start(e:&Env,owner:&Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Craftsman))?;
@@ -29,6 +73,7 @@ pub fn finish(e:&Env,owner:&Address,slot:u32)->Result<u32,WorldError>{
     if p.tool_nfts.contains_key(j.item.clone()){return Err(WorldError::Unavailable);}
     let id=assets::mint(e,owner,AssetClass::Tool,j.item.clone())?;
     p.tool_nfts.set(j.item.clone(),id);p.tool_charges.set(j.item.clone(),r.max_uses);
+    set_equipped_id(e,id,true)?;
     p.jobs.remove(slot);crate::daily::produced(e,&mut p);production::work(&mut p);save(e,owner,&p);
     EquipmentCrafted{owner:owner.clone(),id,kind:j.item}.publish(e);Ok(id)
 }

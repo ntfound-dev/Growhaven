@@ -51,6 +51,9 @@ pub(crate) fn require_owner(e:&Env,id:u32,owner:&Address,class:AssetClass)->Resu
     let info=info(e,id).ok_or(WorldError::Unavailable)?;
     if info.class!=class||Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}Ok(())
 }
+pub(crate) fn owner_address(e:&Env,id:u32)->Option<Address>{
+    info(e,id).map(|_|Base::owner_of(e,id))
+}
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -67,6 +70,7 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
     match a.class{
         AssetClass::Tool=>{
             if p.tool_nfts.get(a.kind.clone())!=Some(id)||!p.tool_charges.contains_key(a.kind.clone()){return Err(WorldError::Unavailable);}
+            if crate::equipment::equipped_id(e,id){return Err(WorldError::Unavailable);}
         }
         AssetClass::Animal=>{
             let slot=p.animal_nfts.iter().find(|(_,tid)|*tid==id).map(|(slot,_)|slot).ok_or(WorldError::Unavailable)?;
@@ -99,6 +103,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
             let uses=p.tool_charges.get(a.kind.clone()).ok_or(WorldError::Unavailable)?;
             p.tool_nfts.remove(a.kind.clone());p.tool_charges.remove(a.kind.clone());
             q.tool_nfts.set(a.kind.clone(),id);q.tool_charges.set(a.kind,uses);
+            crate::equipment::set_equipped_id(e,id,false)?;
             crate::equipment::bump_nonce(e,id)?;
         }
         AssetClass::Animal=>{

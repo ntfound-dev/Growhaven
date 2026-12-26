@@ -35,6 +35,8 @@ pub(crate) enum OpU32{
     FinishFence = 17,
     RemoveLamp = 18,
     SetRepairPrice = 19,
+    EquipTool = 20,
+    UnequipTool = 21,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -58,6 +60,7 @@ pub(crate) enum OpEmpty{
     ResetWardrobe = 9,
     QualifyReferral = 10,
     GatherKitchenWater = 11,
+    GatherWood = 12,
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -147,6 +150,9 @@ pub(crate) enum WorldCmd{
     U32I128U64(OpU32I128U64,u32,i128,u64),
     BuyGrowNft(u32,u32,i128),
     SymU32I128(OpSymU32I128,Symbol,u32,i128),
+    FieldBatch(u32,CropAction,Symbol),
+    StartJobBatch(u32,Symbol),
+    FinishJobBatch(u32),
 }
 
 
@@ -183,6 +189,9 @@ pub(crate) fn encode(e:&Env,cmd:WorldCmd)->(u32,Vec<Val>){
         WorldCmd::U32I128U64(op,v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7168+(op as u32)},
         WorldCmd::BuyGrowNft(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7425},
         WorldCmd::SymU32I128(op,v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7680+(op as u32)},
+        WorldCmd::FieldBatch(v0,v1,v2)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));args.push_back(v2.into_val(e));7937},
+        WorldCmd::StartJobBatch(v0,v1)=>{args.push_back(v0.into_val(e));args.push_back(v1.into_val(e));7938},
+        WorldCmd::FinishJobBatch(v0)=>{args.push_back(v0.into_val(e));7939},
     };
     (opcode,args)
 }

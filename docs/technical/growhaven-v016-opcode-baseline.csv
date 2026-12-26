@@ -1,0 +1,79 @@
+World.execute,Kode,Payload Rust dan JS,Aksi kandidat V016,Status
+list_nft,257,"u32,u32,u64","ListAsset, ListProperty, ListTool",Codec aktif
+buy_nft,513,"u32,u32,u32","BuyListedAsset, BuyListedProperty, BuyListedTool",Codec aktif
+cancel_nft,769,"u32,u32","CancelAssetListing, CancelNFT, CancelPropertyListing, CancelToolListing, ExpireNFT",Codec aktif
+create_character,1025,"String,Gender",CreateCharacter,Codec aktif
+start_profession,1281,Role,"Claim, ClaimProfessionStarter, SelectProfession, StartProfession",Codec aktif
+buy_seed,1537,u32,BuySeed,Codec aktif
+npc_buy,1793,"Symbol,u32,u32",BuySupply,Codec aktif
+npc_sell,1794,"Symbol,u32,u32","SellProduce, SellWheat",Codec aktif
+crop_action,2049,"CropAction,Symbol","FertilizeCorn, FertilizeVegetables, FertilizeWheat, Harvest, HarvestCorn, HarvestVegetables, HarvestWheatWithStraw, Plant, PlantCorn, PlantLandCrop, PlantNamedCrop, PlantVegetables, SprayCrop, TreatCrop, Water, WaterFarmerCrop",Codec aktif
+refill_water,2305,,RefillWater,Codec aktif
+start_job,2561,"u32,Symbol","StartCraft, StartMeal, StartRecipe",Codec aktif
+collect_job,1538,u32,"FinishCraft, FinishMeal",Codec aktif
+animal_action,2817,"u32,AnimalAction,Symbol","CleanLivestock, CollectAnimalManure, CollectCow, CollectHen, CollectManure, EnableLivestockCare, FeedCow, FeedHen, FeedLivestock, TreatLivestock, WaterLivestock",Codec aktif
+recover,3073,Recovery,Recover,Codec aktif
+create_order,3329,"Symbol,u32,u32,u64,bool","CreateOrder, CreateWorkshopOrder",Codec aktif
+accept_order,1539,u32,AcceptOrder,Codec aktif
+deliver_order,1540,u32,DeliverOrder,Codec aktif
+release_order,1541,u32,ReleaseAcceptance,Codec aktif
+cancel_order,1542,u32,CancelOrder,Codec aktif
+create_barter,3585,"Symbol,Symbol,u32,u32,u64",CreateBarter,Codec aktif
+accept_barter,1543,u32,AcceptBarter,Codec aktif
+cancel_barter,1544,u32,CancelBarter,Codec aktif
+craft_equipment,2562,"u32,Symbol",StartCraft,Codec aktif
+finish_equipment,1545,u32,FinishFarmTool,Codec aktif
+repair_equipment,1546,u32,RepairFarmTool,Codec aktif
+upgrade_warehouse,2306,,UpgradeWarehouse,Codec aktif
+expand_facility,2307,,UpgradeFacility,Codec aktif
+cafe_open,3841,bool,SetCafeOpen,Codec aktif
+cafe_menu,4097,"Symbol,u32",SetCafeMenu,Codec aktif
+cafe_buy,4353,"Address,Symbol,u32",BuyCafeMeal,Codec aktif
+cafe_queue,4098,"Symbol,u32","QueueCafeNPC, ServeCafeNPC",Codec aktif
+cafe_serve,1547,u32,"ServeCafeNPC, ServeCafeTicket",Codec aktif
+cafe_cancel,1548,u32,CancelCafeTicket,Codec aktif
+ranch_expand,4609,Symbol,BuyRanchExpansion,Codec aktif
+buy_animal,4610,Symbol,"BuyCow, BuyHen",Codec aktif
+buy_hive,2308,,BuyBeehive,Codec aktif
+buy_colony,2309,,BuyBeeColony,Codec aktif
+assign_colony,770,"u32,u32",AssignColony,Codec aktif
+unassign_colony,1549,u32,UnassignColony,Codec aktif
+apiary_water,1550,u32,FillApiaryWater,Codec aktif
+bee_action,4865,"u32,BeeAction","CleanHive, CollectBeeswax, CollectHoney, FeedBeeColony, RenewQueen, SmokeHive, SupplementBeeColony, TreatColony, WaterBeeColony",Codec aktif
+buy_breeding_male,4611,Symbol,BuyBreedingMale,Codec aktif
+start_breeding,771,"u32,u32",StartLivestockBreeding,Codec aktif
+finish_breeding,4612,Symbol,FinishLivestockBreeding,Codec aktif
+split_colony,772,"u32,u32",SplitColony,Codec aktif
+expand_land,2310,,ExpandLand,Codec aktif
+field_action,5121,"u32,CropAction,Symbol","FertilizeCorn, FertilizeVegetables, FertilizeWheat, Harvest, HarvestCorn, HarvestVegetables, HarvestWheatWithStraw, Plant, PlantCorn, PlantLandCrop, PlantNamedCrop, PlantVegetables, SprayCrop, TreatCrop, Water, WaterFarmerCrop",Codec aktif
+start_feed,4099,"Symbol,u32",StartRanchFeed,Codec aktif
+collect_feed,2311,,CollectRanchFeed,Codec aktif
+start_compost,773,"u32,u32",StartCompost,Codec aktif
+collect_compost,2312,,CollectCompost,Codec aktif
+create_character_ref,5377,"String,Gender,u32",CreateCharacterWithReferral,Codec aktif
+equip_cosmetic,1551,u32,CosmeticEquip,Codec aktif
+unequip_cosmetic,1552,u32,CosmeticUnequip,Codec aktif
+reset_wardrobe,2313,,CosmeticRestoreDefault,Codec aktif
+complete_daily,5633,"u64,Symbol","CompleteDailyNPCRequest, CompleteQuest",Codec aktif
+claim_daily,5889,u64,ClaimDailyReward,Codec aktif
+stake_grow,6145,i128,StakeGROW,Terkunci
+finish_fence,1553,u32,FinishFenceNFT,Codec aktif
+install_fence,774,"u32,u32",InstallFenceNFT,Codec aktif
+remove_fence,775,"u32,u32",RemoveFenceNFT,Codec aktif
+place_lamp,6401,"u32,Symbol,u32",PlaceLamp,Codec aktif
+remove_lamp,1554,u32,RemoveLamp,Codec aktif
+qualify_referral,2314,,QualifyReferral,Terkunci
+claim_referral_cosmetic,4613,Symbol,ClaimReferralCosmetic,Terkunci
+set_repair_price,1555,u32,SetWorkshopRepairPrice,Codec aktif
+buy_repair,6657,"Address,u32,u32,u32,u32",BuyWorkshopRepair,Codec aktif
+install_workshop,6913,"Symbol,bool","InstallWorkshopItem, RemoveWorkshopItem",Codec aktif
+refill_trough,4100,"Symbol,u32",FillLivestockWater,Codec aktif
+cafe_dine,4354,"Address,Symbol,u32",DineAtCafe,Codec aktif
+eat_meal,4614,Symbol,"EatFood, EatMeal",Codec aktif
+gather_kitchen_water,2315,,GatherKitchenWater,Codec aktif
+convert_coin,7169,"u32,i128,u64",ConvertCoinV01,Terkunci
+claim_stake_daily,5890,u64,ClaimStakeDailyReward,Terkunci
+list_grow_nft,7170,"u32,i128,u64",ListNFT,Terkunci
+buy_grow_nft,7425,"u32,u32,i128",BuyNFT,Terkunci
+buy_cosmetic_pack,7681,"Symbol,u32,i128",BuyGrowPack,Terkunci
+buy_productive_pack,7682,"Symbol,u32,i128",BuyGrowPack,Terkunci

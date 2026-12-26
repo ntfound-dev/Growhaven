@@ -17,14 +17,14 @@ for(const [role,action,args,operation,values] of [
  ['Craftsman','StartCraft',[0,'parts'],'start_job',[0,'parts']],
  ['Chef','SetCafeOpen',[true],'cafe_open',[true]],
  ['Craftsman','UpgradeFacility',['Craftsman'],'expand_facility',[]],
- ['Farmer','PlantLandCropBatch',['corn',1],'crop_action',['Plant','corn']],
+ ['Farmer','PlantLandCropBatch',['corn',1],'field_batch',[1,'Plant','corn']],
  ['Rancher','BuyRanchExpansion',['apiaryLand'],'ranch_expand',['beeColony']],
  ['Rancher','BuyBeehive',[],'buy_hive',[]],
  ['Rancher','BuyBeeColony',[],'buy_colony',[]],
  ['Rancher','RenewQueen',[17],'bee_action',[17,'Queen']],
  ['Rancher','StartLivestockBreeding',[12,17],'start_breeding',[12,17]],
- ['Chef','StartRecipeBatch',['bread',2],'start_job',[1,'bread']],
- ['Craftsman','StartCraftBatch',['parts',4],'start_job',[2,'parts']],
+ ['Chef','StartRecipeBatch',['bread',2],'start_job_batch',[2,'bread']],
+ ['Craftsman','StartCraftBatch',['parts',4],'start_job_batch',[4,'parts']],
  ['Craftsman','FinishFarmTool',[0],'finish_equipment',[0]],
  ['Farmer','Recover',['rest'],'recover',['Rest']]
 ]){
@@ -44,6 +44,7 @@ for(const [role,action,args,operation,values] of [
   account:()=>actor,resume:async expected=>{assert.equal(expected,actor);return actor;},pending:()=>pending,
   read:async op=>{
    if(op==='recipe_terms')return {seconds:60,inputs:[{item:role==='Chef'?'wheat':'wood',quantity:1}]};
+   if(op==='tool_equipped')return {};
    assert.equal(op,'player');reads++;return {value:player,ledger:10+reads};
   },
   submit:async(op,params,options)=>{
@@ -121,7 +122,9 @@ assert.equal(ranch.cow.capacity,12);
 assert.equal(ranch.cow.animals[0].growth.stage,'juvenile');
 console.log('PASS Stellar services, SDK command encoding, stale claims and account isolation (simulated)');
 owner=actor;
-await assert.rejects(stellarCommand(wallet,profile,player,{action:'WaterBatch',args:[3]}),/one slot/);
+assert.deepEqual(await stellarCommand(wallet,profile,player,{action:'WaterBatch',args:[3]}),['field_batch',[3,'Water','wheat']]);
+await assert.rejects(stellarCommand(wallet,profile,player,{action:'WaterBatch',args:[15]}),/one to three/);
+await assert.rejects(stellarCommand(wallet,profile,player,{action:'ServeCafeNPC',args:['bread',1]}),/queued Cafe ticket/);
 const recipient=sdk.Keypair.random().publicKey();
 const transfer=await stellarCommand(wallet,profile,player,{action:'TransferAsset',args:[8,recipient]});
 const call=encodeCommand(sdk,actor,...transfer);

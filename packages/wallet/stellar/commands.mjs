@@ -739,6 +739,61 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
     ],
     "result": "Done",
     "group": 30
+  },
+  "gather_wood": {
+    "opcode": 2316,
+    "arity": 1,
+    "types": [],
+    "result": "Done",
+    "group": 9
+  },
+  "equip_tool": {
+    "opcode": 1556,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 6
+  },
+  "unequip_tool": {
+    "opcode": 1557,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 6
+  },
+  "field_batch": {
+    "opcode": 7937,
+    "arity": 4,
+    "types": [
+      "u32",
+      "CropAction",
+      "Symbol"
+    ],
+    "result": "Done",
+    "group": 31
+  },
+  "start_job_batch": {
+    "opcode": 7938,
+    "arity": 3,
+    "types": [
+      "u32",
+      "Symbol"
+    ],
+    "result": "Done",
+    "group": 31
+  },
+  "finish_job_batch": {
+    "opcode": 7939,
+    "arity": 2,
+    "types": [
+      "u32"
+    ],
+    "result": "Done",
+    "group": 31
   }
 }).map(([name,route])=>[name,Object.freeze({...route,types:Object.freeze(route.types)})])));
 

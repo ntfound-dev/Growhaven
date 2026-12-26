@@ -235,6 +235,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
         let id=assets::mint(e,owner,AssetClass::Tool,tool.clone())?;
         p.tool_nfts.set(tool.clone(),id);
         p.tool_charges.set(tool,10);
+        crate::equipment::set_equipped_id(e,id,true)?;
     }
     if role == Role::Rancher {
         for (slot,kind) in [(0u32,"hen"),(1u32,"cow")] {

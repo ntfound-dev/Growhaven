@@ -310,7 +310,9 @@ fn craftsman_equipment_mint_sale_and_repair(){
     let old_tool=c.player(&b).unwrap().tool_nfts.get(hoe.clone()).unwrap();
     let order=command_number(crate::test::run_command(&c,&b,&WorldCmd::CreateOrder((*(&parts)).clone(),*(&1),*(&3),*(&60),*(&true))));command_done(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::AcceptOrder,*(&order))));command_done(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::DeliverOrder,*(&order))));
     assert_eq!(command_number(crate::test::run_command(&c,&b,&WorldCmd::U32(OpU32::RepairEquipment,*(&old_tool)))),20);
+    command_done(crate::test::run_command(&c,&b,&WorldCmd::U32(OpU32::UnequipTool,*(&old_tool))));
     c.transfer(&b,&d,&old_tool);
+    command_done(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::UnequipTool,*(&new_tool))));
     let nonce=command_number(crate::test::run_command(&c,&a,&WorldCmd::ListNft(*(&new_tool),*(&5),*(&60))));command_done(crate::test::run_command(&c,&b,&WorldCmd::BuyNft(*(&new_tool),*(&nonce),*(&5))));
     assert_eq!(c.owner_of(&new_tool),b);assert_eq!(c.player(&b).unwrap().tool_charges.get(hoe.clone()),Some(50));
     assert_eq!(c.player(&d).unwrap().tool_charges.get(hoe),Some(20));
@@ -771,9 +773,10 @@ fn workshop_tool_repair_and_transfer_nonce(){
     command_done(crate::test::run_command(&c,&a,&WorldCmd::CreateCharacter((*(&String::from_str(&e,"AuditMaker"))).clone(),(*(&Gender::Female)).clone())));command_done(crate::test::run_command(&c,&a,&WorldCmd::StartProfession((*(&Role::Craftsman)).clone())));
     command_done(crate::test::run_command(&c,&b,&WorldCmd::CreateCharacter((*(&String::from_str(&e,"AuditFarmer"))).clone(),(*(&Gender::Male)).clone())));command_done(crate::test::run_command(&c,&b,&WorldCmd::StartProfession((*(&Role::Farmer)).clone())));
     let hammer=Symbol::new(&e,"hammer");let h=c.player(&a).unwrap().tool_nfts.get(hammer.clone()).unwrap();
-    assert_eq!(command_number(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::RepairEquipment,*(&h)))),20);assert!(rules(&c).equipment(&hammer).is_none());
+    assert_eq!(command_number(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::RepairEquipment,*(&h)))),20);assert!(rules(&c).equipment(&hammer).is_some());
     let hoe=c.player(&b).unwrap().tool_nfts.get(Symbol::new(&e,"hoe")).unwrap();
     command_done(crate::test::run_command(&c,&a,&WorldCmd::U32(OpU32::SetRepairPrice,*(&2))));let old=c.repair_quote(&a,&hoe).unwrap();
+    command_done(crate::test::run_command(&c,&b,&WorldCmd::U32(OpU32::UnequipTool,*(&hoe))));
     c.transfer(&b,&a,&hoe);c.transfer(&a,&b,&hoe);
     let fresh=c.repair_quote(&a,&hoe).unwrap();assert_eq!(fresh.nonce,old.nonce+2);
     assert!(crate::test::try_command(&c,&b,&WorldCmd::BuyRepair((*(&a)).clone(),*(&hoe),*(&old.price),*(&old.nonce),*(&old.uses))).is_err());
@@ -1097,16 +1100,16 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
     }
     // One correctly typed payload per published group. Domain preconditions
     // vary by operation, so rejection here is not a standalone proof of auth.
-    let groups:[(u32,u32,Vec<Val>);30]=[
+    let groups:[(u32,u32,Vec<Val>);31]=[
         (1,1,args![1u32,1u32,60u64]),
         (2,1,args![1u32,1u32,1u32]),
         (3,7,args![1u32,1u32]),
         (4,1,args![String::from_str(&e,"UnsignedNew"),Gender::Female]),
         (5,1,args![Role::Farmer]),
-        (6,19,args![1u32]),
+        (6,21,args![1u32]),
         (7,2,args![item.clone(),1u32,1u32]),
         (8,1,args![CropAction::Plant,item.clone()]),
-        (9,11,Vec::new(&e)),
+        (9,12,Vec::new(&e)),
         (10,2,args![0u32,item.clone()]),
         (11,1,args![0u32,AnimalAction::Water,item.clone()]),
         (12,1,args![Recovery::Rest]),
@@ -1128,6 +1131,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         (28,2,args![1u32,100i128,60u64]),
         (29,1,args![1u32,1u32,100i128]),
         (30,2,args![item.clone(),1u32,100i128]),
+        (31,3,args![1u32,CropAction::Plant,item.clone()]),
     ];
     e.set_auths(&[]);
     let mut count=0;
@@ -1143,7 +1147,7 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
         assert_eq!(c.try_execute(actor,&((group<<8)|0),&args),Err(Ok(WorldError::InvalidCommand)));
         assert_eq!(c.try_execute(actor,&((group<<8)|(max+1)),&args),Err(Ok(WorldError::InvalidCommand)));
     }
-    assert_eq!(count,78);
+    assert_eq!(count,84);
     assert!(c.player(&fresh).is_none());
     assert_eq!(c.player(&owner).unwrap(),before);
     assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
@@ -1290,3 +1294,74 @@ fn player_reward_funded_settlement_rejects_stale_quote_with_live_reserve(){
     assert_eq!(grow.balance(&token)+grow.balance(&sponsor)+grow.balance(&farmer)+grow.balance(&rancher),grow.total_supply());
     assert_eq!(grow.total_supply(),100_000_000_000_000);
 }
+
+#[test]
+fn v016_profession_batch_wood_equip_and_recipes(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    let farmer=Address::generate(&e);let chef=Address::generate(&e);let maker=Address::generate(&e);let rancher=Address::generate(&e);
+    for (who,name,role) in [(&farmer,"ParityFarm",Role::Farmer),(&chef,"ParityChef",Role::Chef),(&maker,"ParityCraft",Role::Craftsman),(&rancher,"ParityRanch",Role::Rancher)]{
+        command_done(crate::test::run_command(&c,who,&WorldCmd::CreateCharacter((*(&String::from_str(&e,name))).clone(),(*(&Gender::Female)).clone())));
+        command_done(crate::test::run_command(&c,who,&WorldCmd::StartProfession((*(&role)).clone())));
+    }
+    let r=rules(&c);
+    for crop in ["wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"]{
+        assert!(r.crop(&Symbol::new(&e,crop)).is_some(),"{crop}");
+    }
+    for meal in ["bread","breakfast","soup","pancake","omelette","tomatoSoup","cabbageRolls","carrotSoup","gardenSalad","stuffedPepper","pumpkinPie","cornSoup","pizza","sandwich","mineralWater","freshMilk","carrotJuice","tomatoJuice","vegetableSmoothie","pumpkinMilkshake","cornMilk","herbalTea","coffeeDrink","honeyDrink"]{
+        assert_eq!(r.recipe(&Symbol::new(&e,meal)).unwrap().role,Role::Chef);
+    }
+    for goods in ["tool","parts","fence","furniture","plank","ironIngot","cloth","leatherStrap","henTrough","cowTrough","cafeTable"]{
+        assert_eq!(r.recipe(&Symbol::new(&e,goods)).unwrap().role,Role::Craftsman);
+    }
+    for tool in ["hammer","saw","anvil","hoe"]{assert!(r.equipment(&Symbol::new(&e,tool)).is_some());}
+    assert_eq!(r.equipment(&Symbol::new(&e,"anvil")).unwrap().seconds,90);
+    assert_eq!(r.quote(&Symbol::new(&e,"tool")),(0,12));
+
+    let wheat=Symbol::new(&e,"wheat");
+    command_done(crate::test::run_command(&c,&farmer,&WorldCmd::CropAction((*(&CropAction::Plant)).clone(),(*(&wheat)).clone())));
+    let planted=c.player(&farmer).unwrap();
+    assert!(crate::test::try_command(&c,&farmer,&WorldCmd::FieldBatch(*(&0),(*(&CropAction::Plant)).clone(),(*(&wheat)).clone())).is_err());
+    assert!(crate::test::try_command(&c,&farmer,&WorldCmd::FieldBatch(*(&7),(*(&CropAction::Water)).clone(),(*(&wheat)).clone())).is_err());
+    assert_eq!(c.player(&farmer).unwrap().crop,planted.crop);
+    command_done(crate::test::run_command(&c,&farmer,&WorldCmd::FieldBatch(*(&1),(*(&CropAction::Water)).clone(),(*(&wheat)).clone())));
+    e.ledger().set_timestamp(1100);
+    command_done(crate::test::run_command(&c,&farmer,&WorldCmd::FieldBatch(*(&1),(*(&CropAction::Harvest)).clone(),(*(&wheat)).clone())));
+    assert!(c.player(&farmer).unwrap().inventory.get(wheat.clone()).unwrap_or(0)>=2);
+
+    let bread=Symbol::new(&e,"bread");
+    let chef_before=c.player(&chef).unwrap();
+    assert!(crate::test::try_command(&c,&chef,&WorldCmd::StartJobBatch(*(&15),(*(&bread)).clone())).is_err());
+    assert_eq!(c.player(&chef).unwrap().inventory.get(Symbol::new(&e,"wheat")),chef_before.inventory.get(Symbol::new(&e,"wheat")));
+    command_done(crate::test::run_command(&c,&chef,&WorldCmd::StartJobBatch(*(&7),(*(&bread)).clone())));
+    assert_eq!(c.player(&chef).unwrap().jobs.len(),3);
+    e.ledger().set_timestamp(1200);
+    command_done(crate::test::run_command(&c,&chef,&WorldCmd::FinishJobBatch(*(&7))));
+    assert_eq!(c.player(&chef).unwrap().inventory.get(bread),Some(3));
+
+    let parts=Symbol::new(&e,"parts");
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::StartJobBatch(*(&7),(*(&parts)).clone())));
+    e.ledger().set_timestamp(1300);
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::FinishJobBatch(*(&7))));
+    let wood_before=c.player(&maker).unwrap().inventory.get(Symbol::new(&e,"wood")).unwrap_or(0);
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)));
+    assert_eq!(c.player(&maker).unwrap().inventory.get(Symbol::new(&e,"wood")).unwrap_or(0),wood_before+2);
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::U32Sym(OpU32Sym::StartJob,*(&0),(*(&Symbol::new(&e,"tool"))).clone())));
+    assert!(crate::test::try_command(&c,&maker,&WorldCmd::Empty(OpEmpty::GatherWood)).is_err());
+    assert!(crate::test::try_command(&c,&farmer,&WorldCmd::Empty(OpEmpty::GatherWood)).is_err());
+
+    let hammer=c.player(&maker).unwrap().tool_nfts.get(Symbol::new(&e,"hammer")).unwrap();
+    assert_eq!(c.tool_equipped(&maker).get(Symbol::new(&e,"hammer")),Some(true));
+    assert!(crate::test::try_command(&c,&maker,&WorldCmd::ListNft(*(&hammer),*(&3),*(&60))).is_err());
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::U32(OpU32::UnequipTool,*(&hammer))));
+    assert_eq!(c.tool_equipped(&maker).get(Symbol::new(&e,"hammer")),Some(false));
+    command_done(crate::test::run_command(&c,&maker,&WorldCmd::U32(OpU32::EquipTool,*(&hammer))));
+
+    let hen=c.player(&rancher).unwrap().animal_nfts.get(0).unwrap();
+    command_done(crate::test::run_command(&c,&rancher,&WorldCmd::AnimalAction(*(&0),(*(&AnimalAction::Water)).clone(),(*(&Symbol::new(&e,"water"))).clone())));
+    command_done(crate::test::run_command(&c,&rancher,&WorldCmd::AnimalAction(*(&0),(*(&AnimalAction::Feed)).clone(),(*(&Symbol::new(&e,"poultryFeed"))).clone())));
+    assert_eq!(c.owner_of(&hen),rancher);
+    assert!(c.player(&rancher).unwrap().animals.get(0).is_some());
+}
+

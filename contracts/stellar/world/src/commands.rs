@@ -63,7 +63,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             player::start(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done)
         },
         6=>{
-            if args.len()!=1||operation==0||operation>19{return Err(WorldError::InvalidCommand);}
+            if args.len()!=1||operation==0||operation>21{return Err(WorldError::InvalidCommand);}
             let v0:u32=arg(&env,&args,0)?;
             match operation{
             1=>economy::buy_seed(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
@@ -85,6 +85,8 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             17=>fixtures::finish_fence(&env,&actor,v0).map(WorldResult::Number),
             18=>fixtures::remove(&env,&actor,v0).map(|_|WorldResult::Done),
             19=>equipment::set_price(&env,&actor,v0).map(|_|WorldResult::Done),
+            20=>equipment::set_equip(&env,&actor,v0,true).map(|_|WorldResult::Done),
+            21=>equipment::set_equip(&env,&actor,v0,false).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -106,7 +108,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             production::crop_action(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done)
         },
         9=>{
-            if args.len()!=0||operation==0||operation>11{return Err(WorldError::InvalidCommand);}
+            if args.len()!=0||operation==0||operation>12{return Err(WorldError::InvalidCommand);}
             match operation{
             1=>production::refill(&env, &actor).map(|_| ()).map(|_|WorldResult::Done),
             2=>estate::warehouse(&env,&actor).map(WorldResult::Number),
@@ -119,6 +121,7 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             9=>social::reset(&env,&actor).map(|_|WorldResult::Done),
             10=>social::qualify(&env,&actor).map(|_|WorldResult::Done),
             11=>cafe::gather_water(&env,&actor).map(|_|WorldResult::Done),
+            12=>production::gather_wood(&env,&actor).map(|_|WorldResult::Done),
             _=>Err(WorldError::InvalidCommand),
         }
         },
@@ -294,6 +297,30 @@ pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<W
             _=>Err(WorldError::InvalidCommand),
         }
         },
+        31=>{
+            if operation==0||operation>3{return Err(WorldError::InvalidCommand);}
+            match operation{
+            1=>{
+                if args.len()!=3{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                let v1:CropAction=arg(&env,&args,1)?;
+                let v2:Symbol=arg(&env,&args,2)?;
+                production::field_batch(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done)
+            }
+            2=>{
+                if args.len()!=2{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                let v1:Symbol=arg(&env,&args,1)?;
+                production::start_job_batch(&env,&actor,v0,v1).map(|_|WorldResult::Done)
+            }
+            3=>{
+                if args.len()!=1{return Err(WorldError::InvalidCommand);}
+                let v0:u32=arg(&env,&args,0)?;
+                production::finish_job_batch(&env,&actor,v0).map(|_|WorldResult::Done)
+            }
+            _=>Err(WorldError::InvalidCommand),
+            }
+        }
         _=>Err(WorldError::InvalidCommand),
     }
 }

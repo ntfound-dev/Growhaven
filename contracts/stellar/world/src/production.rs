@@ -51,8 +51,14 @@ fn use_symbol_tool(e:&Env,p: &mut Player, key: Symbol) -> bool {
     let Some(id)=p.tool_nfts.get(key.clone())else{return false;};
     if assets::listed(e,id){return false;}
     if let Some(role)=crate::equipment::role(e,&key){if p.role!=RoleState::Selected(role){return false;}}
+    let Some(owner)=assets::owner_address(e,id) else {return false;};
+    if !crate::equipment::equipped(e,&owner,&key){return false;}
     let n = p.tool_charges.get(key.clone()).unwrap_or(0);
-    if n == 0 { false } else { p.tool_charges.set(key,n-1); true }
+    if n == 0 { false } else {
+        p.tool_charges.set(key.clone(),n-1);
+        if n==1 { let _=crate::equipment::set_equipped(e,&owner,&key,false); }
+        true
+    }
 }
 fn deadline(now: u64, seconds: u64) -> Result<u64, WorldError> { now.checked_add(seconds).ok_or(WorldError::Arithmetic) }
 fn crop_terms(e:&Env,item:&Symbol)->Result<(Symbol,u64,u32),WorldError>{crate::rules::client(e).crop(item).ok_or(WorldError::InvalidItem)}
@@ -63,8 +69,7 @@ pub fn refill(e: &Env, owner: &Address) -> Result<Player,WorldError> {
 pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -> Result<Player,WorldError> {
     field_action(e,owner,0,action,item)
 }
-pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{
-    let mut p=active(e,owner,Some(Role::Farmer))?;
+fn apply_field(e:&Env,owner:&Address,p:&mut Player,slot:u32,action:CropAction,item:Symbol)->Result<(),WorldError>{
     if slot>0{let id=p.land_nfts.get(slot).ok_or(WorldError::Unavailable)?;assets::require_owner(e,id,owner,assets::AssetClass::Property)?;if assets::listed(e,id){return Err(WorldError::Unavailable);}}
     let mut crop=if slot==0{p.crop.clone()}else{p.extra_crops.get(slot).unwrap_or(CropState::Empty)};
     let mut soil=if slot==0{p.soil}else{p.extra_soil.get(slot).unwrap_or(70)};
@@ -72,9 +77,9 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
     let (seed,seconds,yield_base)=crop_terms(e,&item)?;
     if action == CropAction::Plant {
         if crop != CropState::Empty { return Err(WorldError::Unavailable); }
-        consume(&mut p,seed,1)?;
-        let mut time=duration(&p,seconds);
-        if use_tool(e,&mut p,"hoe") { time-=5; }
+        consume(p,seed,1)?;
+        let mut time=duration(p,seconds);
+        if use_tool(e,p,"hoe") { time-=5; }
         time=assets::reduce(e,p.land_nfts.get(slot),time);
         crop=CropState::Active(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false,sprayed:false,treated:false,irrigated:false});
     } else {
@@ -84,19 +89,19 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
             CropAction::Water => {
                 if c.watered||c.ready<=now||p.water==0 { return Err(WorldError::Unavailable); }
                 p.water-=1; c.watered=true;
-                let mut reduction=if use_tool(e,&mut p,"wateringCan"){17}else{15};
-                if use_tool(e,&mut p,"irrigationKit"){reduction+=5;c.irrigated=true;}
+                let mut reduction=if use_tool(e,p,"wateringCan"){17}else{15};
+                if use_tool(e,p,"irrigationKit"){reduction+=5;c.irrigated=true;}
                 c.ready=c.ready.saturating_sub(reduction).max(now);
                 crop=CropState::Active(c);
             }
             CropAction::Fertilize => {
                 if c.fertilized||c.ready<=now { return Err(WorldError::Unavailable); }
-                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; crop=CropState::Active(c);
+                take(e,p,"fertilizer",1)?; c.fertilized=true; crop=CropState::Active(c);
             }
             CropAction::Spray|CropAction::Treat=>{
-                if action==CropAction::Spray{if c.sprayed{return Err(WorldError::Unavailable);}take(e,&mut p,"pesticide",1)?;c.sprayed=true;}
-                else{if c.treated{return Err(WorldError::Unavailable);}take(e,&mut p,"cropMedicine",1)?;c.treated=true;}
-                use_tool(e,&mut p,"sprayer");crop=CropState::Active(c);
+                if action==CropAction::Spray{if c.sprayed{return Err(WorldError::Unavailable);}take(e,p,"pesticide",1)?;c.sprayed=true;}
+                else{if c.treated{return Err(WorldError::Unavailable);}take(e,p,"cropMedicine",1)?;c.treated=true;}
+                use_tool(e,p,"sprayer");crop=CropState::Active(c);
             }
             CropAction::Harvest|CropAction::HarvestStraw => {
                 if action==CropAction::HarvestStraw&&item!=sym(e,"wheat"){return Err(WorldError::InvalidItem);}
@@ -104,44 +109,55 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
                 let mut n=yield_base+u32::from(c.fertilized);
                 let care=crate::rules::client(e).field_env(&c,&soil,&p.fences.iter().any(|(_,s)|s>0));
                 if (now.saturating_sub(c.started)>=120&&care.moisture<25)||care.pests||care.disease||(soil<35&&!c.fertilized){n=n.saturating_sub(1).max(1);}
-                credit(&mut p,item.clone(),n)?;
-                if action==CropAction::HarvestStraw{give(e,&mut p,"straw",1)?;}
+                credit(p,item.clone(),n)?;
+                if action==CropAction::HarvestStraw{give(e,p,"straw",1)?;}
                 soil=soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
                 crop=CropState::Empty;
-                if use_tool(e,&mut p,"sickle"){p.energy=(p.energy+1).min(100);}
-                crate::daily::produced(e,&mut p);
+                if use_tool(e,p,"sickle"){p.energy=(p.energy+1).min(100);}
+                crate::daily::produced(e,p);
                 ProductionCollected{owner:owner.clone(),item,quantity:n}.publish(e);
             }
             CropAction::Plant => return Err(WorldError::Unavailable),
         }
     }
     if slot==0{p.crop=crop;p.soil=soil;}else{if crop==CropState::Empty{p.extra_crops.remove(slot);}else{p.extra_crops.set(slot,crop);}p.extra_soil.set(slot,soil);}
-    work(&mut p); save(e,owner,&p); Ok(p)
+    work(p);Ok(())
+}
+pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{
+    let mut p=active(e,owner,Some(Role::Farmer))?;
+    apply_field(e,owner,&mut p,slot,action,item)?;save(e,owner,&p);Ok(p)
 }
 pub fn recipe(e:&Env,item:&Symbol)->Option<Recipe>{crate::rules::client(e).recipe(item)}
 
-pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,WorldError>{
+fn apply_start_job(e:&Env,p:&mut Player,slot:u32,item:Symbol)->Result<(),WorldError>{
     let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
-    let mut p=active(e,owner,Some(r.role))?;
-    if slot>=crate::estate::facility_usable(e,&p)||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
-    for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
-    let mut seconds=duration(&p,r.seconds);
-    if use_symbol_tool(e,&mut p,r.tool){seconds=seconds.saturating_sub(5).max(10);}
+    if p.role!=RoleState::Selected(r.role){return Err(WorldError::WrongRole);}
+    if slot>=crate::estate::facility_usable(e,p)||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
+    for good in r.inputs.iter(){consume(p,good.item,good.quantity)?;}
+    let mut seconds=duration(p,r.seconds);
+    if use_symbol_tool(e,p,r.tool){seconds=seconds.saturating_sub(5).max(10);}
     seconds=assets::reduce(e,p.expansions.get(slot),seconds);
     p.jobs.set(slot,Job{item,ready:deadline(e.ledger().timestamp(),seconds)?});
-    work(&mut p);save(e,owner,&p);Ok(p)
+    work(p);Ok(())
 }
-pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
-    let mut p=active(e,owner,None)?;
+fn apply_collect_job(e:&Env,owner:&Address,p:&mut Player,slot:u32)->Result<(),WorldError>{
     let j=p.jobs.get(slot).ok_or(WorldError::Unavailable)?;
     let r=recipe(e,&j.item).ok_or(WorldError::InvalidItem)?;
     if p.role!=RoleState::Selected(r.role){return Err(WorldError::WrongRole);}
     if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
     if j.item==sym(e,"fence"){return Err(WorldError::InvalidItem);}
-    credit(&mut p,j.item.clone(),1)?;
-    p.jobs.remove(slot);crate::daily::produced(e,&mut p);work(&mut p);
-    ProductionCollected{owner:owner.clone(),item:j.item,quantity:1}.publish(e);
-    save(e,owner,&p);Ok(p)
+    credit(p,j.item.clone(),1)?;
+    p.jobs.remove(slot);crate::daily::produced(e,p);work(p);
+    ProductionCollected{owner:owner.clone(),item:j.item,quantity:1}.publish(e);Ok(())
+}
+pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,WorldError>{
+    let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
+    let mut p=active(e,owner,Some(r.role))?;
+    apply_start_job(e,&mut p,slot,item)?;save(e,owner,&p);Ok(p)
+}
+pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
+    let mut p=active(e,owner,None)?;
+    apply_collect_job(e,owner,&mut p,slot)?;save(e,owner,&p);Ok(p)
 }
 impl Animal {
     pub(crate) fn new(e:&Env,kind:&str)->Self{
@@ -215,4 +231,58 @@ pub fn field_environment(e:&Env,o:&Address,slot:u32)->Option<FieldEnvironment>{
     let p=crate::player::read(e,o)?;if p.role!=RoleState::Selected(Role::Farmer)||slot>0&&!p.land_nfts.contains_key(slot){return None;}
     let (c,soil)=if slot==0{(p.crop,p.soil)}else{(p.extra_crops.get(slot).unwrap_or(CropState::Empty),p.extra_soil.get(slot).unwrap_or(70))};
     Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>crate::rules::client(e).field_env(&c,&soil,&p.fences.iter().any(|(_,s)|s>0))})
+}
+
+fn bit_count(mask:u32)->u32{mask.count_ones()}
+fn land_slots(p:&Player)->u32{1+p.land_nfts.len()}
+fn plot_item(p:&Player,slot:u32)->Option<Symbol>{
+    let crop=if slot==0{p.crop.clone()}else{p.extra_crops.get(slot).unwrap_or(CropState::Empty)};
+    match crop{CropState::Active(c)=>Some(c.item),CropState::Empty=>None}
+}
+
+// V016 batches: validate the mask, then apply the same single-slot handlers.
+// Any later error rolls the whole transaction back. Maximum three selections.
+pub fn field_batch(e:&Env,owner:&Address,mask:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{
+    let mut p=active(e,owner,Some(Role::Farmer))?;
+    let slots=land_slots(&p);let n=bit_count(mask);
+    if mask==0||n==0||n>3||mask>=(1u32<<slots.min(24)){return Err(WorldError::InvalidQuantity);}
+    for slot in 0..slots{
+        if mask&(1<<slot)==0{continue;}
+        let chosen=if action==CropAction::Plant{item.clone()}else{plot_item(&p,slot).ok_or(WorldError::Unavailable)?};
+        apply_field(e,owner,&mut p,slot,action.clone(),chosen)?;
+    }
+    save(e,owner,&p);Ok(p)
+}
+pub fn start_job_batch(e:&Env,owner:&Address,mask:u32,item:Symbol)->Result<Player,WorldError>{
+    if recipe(e,&item).is_none()||crate::equipment::recipe(e,&item).is_some(){return Err(WorldError::InvalidItem);}
+    let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
+    let mut p=active(e,owner,Some(r.role))?;
+    let slots=crate::estate::facility_usable(e,&p);let n=bit_count(mask);
+    if mask==0||n==0||n>3||mask>=(1u32<<slots.min(6)){return Err(WorldError::InvalidQuantity);}
+    for slot in 0..slots{
+        if mask&(1<<slot)==0{continue;}
+        apply_start_job(e,&mut p,slot,item.clone())?;
+    }
+    save(e,owner,&p);Ok(p)
+}
+pub fn finish_job_batch(e:&Env,owner:&Address,mask:u32)->Result<Player,WorldError>{
+    let mut p=active(e,owner,None)?;
+    let slots=crate::estate::facility_usable(e,&p);let n=bit_count(mask);
+    if mask==0||n==0||n>3||mask>=(1u32<<slots.min(6)){return Err(WorldError::InvalidQuantity);}
+    for slot in 0..slots{
+        if mask&(1<<slot)==0{continue;}
+        let job=p.jobs.get(slot).ok_or(WorldError::Unavailable)?;
+        if job.item==sym(e,"fence")||crate::equipment::recipe(e,&job.item).is_some(){return Err(WorldError::InvalidItem);}
+        apply_collect_job(e,owner,&mut p,slot)?;
+    }
+    save(e,owner,&p);Ok(p)
+}
+pub fn gather_wood(e:&Env,owner:&Address)->Result<Player,WorldError>{
+    let mut p=active(e,owner,Some(Role::Craftsman))?;
+    let now=e.ledger().timestamp();
+    if now<crate::equipment::wood_ready(e,owner){return Err(WorldError::Cooldown);}
+    credit(&mut p,sym(e,"wood"),2)?;
+    let wait=duration(&p,60);
+    crate::equipment::set_wood_ready(e,owner,deadline(now,wait)?);
+    work(&mut p);save(e,owner,&p);Ok(p)
 }

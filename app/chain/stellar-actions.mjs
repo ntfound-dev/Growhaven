@@ -9,8 +9,8 @@ const id=label=>n(label,1);
 const choose=(label,options)=>e(label,'Symbol',options.split(' '));
 const crops='wheat corn vegetables tomato cabbage carrot lettuce bellPepper pumpkin herbal coffee grass flower fiber';
 const meals='bread breakfast soup pancake omelette tomatoSoup cabbageRolls carrotSoup gardenSalad stuffedPepper pumpkinPie cornSoup pizza sandwich mineralWater freshMilk carrotJuice tomatoJuice vegetableSmoothie pumpkinMilkshake cornMilk herbalTea coffeeDrink honeyDrink';
-const goods='parts fence furniture plank ironIngot cloth leatherStrap henTrough cowTrough cafeTable';
-const tools='hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine';
+const goods='tool parts fence furniture plank ironIngot cloth leatherStrap henTrough cowTrough cafeTable';
+const tools='hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine hammer saw anvil';
 const crop=e('Care','CropAction',['Plant','Water','Fertilize','Harvest','Spray','Treat','HarvestStraw']);
 const animal=e('Care','AnimalAction',['Water','Feed','Collect','Manure','Clean','Treat']);
 const species=choose('Animal','hen cow');
@@ -26,6 +26,7 @@ export const groups=[
  group('field','Fields',['Farmer'],[
   row('buy_seed','Buy starter seeds',n('Quantity',1)),row('crop_action','Care for starter crop',crop,choose('Crop',crops)),
   row('field_action','Care for expanded field',n('Field slot'),crop,choose('Crop',crops)),
+  row('field_batch','Care for up to three fields',n('Plot mask',1),crop,choose('Crop',crops)),
   row('refill_water','Refill watering can'),row('expand_land','Expand farmland'),
   read('field_environment','Inspect field',n('Field slot')),read('weather','Check weather')
  ]),
@@ -47,6 +48,7 @@ export const groups=[
  ]),
  ...[['prep','Prep table','chefKnife','omelette gardenSalad sandwich'],['stove','Stove','cookingPot','soup tomatoSoup cabbageRolls carrotSoup stuffedPepper cornSoup cornMilk herbalTea'],['oven','Oven','oven','bread breakfast pancake pumpkinPie pizza'],['drinks','Drinks counter','blender','mineralWater freshMilk carrotJuice tomatoJuice vegetableSmoothie pumpkinMilkshake coffeeDrink honeyDrink']].map(([key,label,tool,recipes])=>group(key,label,['Chef'],[
   row('start_job','Prepare recipe',n('Job slot'),choose('Recipe',recipes)),row('collect_job','Collect prepared recipe',n('Job slot')),
+  row('start_job_batch','Prepare up to three recipes',n('Slot mask',1),choose('Recipe',recipes)),row('finish_job_batch','Collect up to three jobs',n('Slot mask',1)),
   read('recipe_terms','Recipe ingredients',choose('Recipe',recipes)),...(key==='drinks'?[row('gather_kitchen_water','Gather kitchen water')]:[])
  ])),
  group('pantry','Pantry',['Chef'],[row('upgrade_warehouse','Upgrade warehouse'),read('npc_quote','Check ingredient price',t('Item','wheat')),row('npc_buy','Buy ingredients',t('Item','wheat'),n('Quantity',1),n('Quoted unit price'))]),
@@ -56,12 +58,16 @@ export const groups=[
  ]),
  group('workshop','Workshop',['Craftsman'],[
   row('start_job','Start crafting',n('Job slot'),choose('Product',goods)),row('collect_job','Collect crafted goods',n('Job slot')),
+  row('start_job_batch','Craft up to three goods',n('Slot mask',1),choose('Product',goods)),row('finish_job_batch','Collect up to three crafts',n('Slot mask',1)),
+  row('gather_wood','Gather wood'),
   read('recipe_terms','Material requirements',choose('Product',goods)),row('craft_equipment','Craft equipment',n('Job slot'),choose('Equipment',tools)),
   row('finish_equipment','Collect equipment NFT',n('Job slot')),read('equipment_recipe','Equipment materials',choose('Equipment',tools)),
   row('finish_fence','Collect fence NFT',n('Job slot')),row('set_repair_price','Set repair price',n('Coin price',1))
  ]),
  group('equipment','Equipment & fixtures',null,[
   row('repair_equipment','Repair owned equipment',id('Tool NFT ID')),
+  row('equip_tool','Equip professional tool',id('Tool NFT ID')),row('unequip_tool','Unequip professional tool',id('Tool NFT ID')),
+  read('tool_equipped','Inspect equipped tools'),
   row('install_workshop','Install or remove fixture',choose('Fixture','henTrough cowTrough cafeTable'),b('Install')),
   row('place_lamp','Place lamp',id('Lamp NFT ID'),choose('Area','plot coop barn apiary kitchen workshop'),n('Slot')),
   row('remove_lamp','Store lamp',id('Lamp NFT ID')),read('lamp','Inspect owned lamp'),
@@ -102,5 +108,5 @@ export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).
  if(g.id==='equipment')return {...g,rows:g.rows.filter(r=>r.operation!=='install_workshop'||['Chef','Rancher'].includes(role)).map(r=>r.operation==='install_workshop'?{...r,fields:[choose('Fixture',role==='Chef'?'cafeTable':'henTrough cowTrough'),r.fields[1]]}:r)};
  return g;
 });
-export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history']);
+export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history','tool_equipped']);
 export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];

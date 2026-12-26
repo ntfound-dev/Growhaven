@@ -84,8 +84,9 @@ export function gameplayProfile(player,role,claimed){
   buy:Math.max(0,12-(sameDay?player.npc_bought:0)),
   sell:Math.min(12,Math.max(0,(role==="Farmer"?28:12)-(sameDay?player.npc_sold:0))),reset:(day+1)*86400
  }:null;
+ const equipped=player.tool_equipped??{};
  const equipmentItems=warehouse.tools.filter(t=>Object.hasOwn(professionEquipment[role]??{},t.kind))
-  .map(t=>({...t,max:professionEquipment[role][t.kind]}));
+  .map(t=>({...t,max:professionEquipment[role][t.kind],equipped:equipped[t.kind]!==false}));
  const landPortfolio={assets:plots.filter(p=>p.slot>0).map(p=>({collection:"GH_PROPERTY",kind:"land",slot:p.slot,id:player.land_nfts[p.slot]}))};
  return {realm:"stellar",equipmentItems,landPortfolio,inventory,npcQuota,snapshot:{claimed,coins,seeds:inventory.seeds,wheat:inventory.wheat,plots},
   needs:{energy:player.energy,satiety:player.satiety,hydration:player.hydration,happiness:player.happiness},
@@ -96,7 +97,7 @@ export function gameplayProfile(player,role,claimed){
    irrigation:{water:player.water??0,capacity:6},animals,mealJobs:role==="Chef"?jobs:[],craftJobs:role==="Craftsman"?jobs:[]}};
 }
 
-const equipment=new Set("hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine".split(" "));
+const equipment=new Set("hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine hammer saw anvil".split(" "));
 const direct={
  BuyBeehive:"buy_hive",BuyBeeColony:"buy_colony",FinishFarmTool:"finish_equipment",
  FinishFenceNFT:"finish_fence",RepairFarmTool:"repair_equipment",
@@ -131,20 +132,31 @@ export async function stellarCommand(wallet,profile,player,{action,args=[],expec
  const [first,second]=args;
  const role=profile.inventory.role;
  if(!stellarHome(profile))throw Error("Claim your starter pack first");
- // World.execute accepts one field or job. Never split a mask into separate paid transactions.
+ // Atomic V016 batches: one paid transaction, maximum three selections. Never split a mask.
  const batches={
-  PlantBatch:"Plant",WaterBatch:"Water",HarvestBatch:"Harvest",FertilizeWheatBatch:"FertilizeWheat",
-  WaterFarmerBatch:"WaterFarmerCrop",FertilizeFarmerBatch:"FertilizeWheat",HarvestFarmerBatch:"Harvest",
-  PlantLandCropBatch:"PlantLandCrop",PlantFarmerBatch:"PlantNamedCrop",StartRecipeBatch:"StartRecipe",
-  StartCraftBatch:"StartCraft",FinishMealBatch:"FinishMeal",FinishCraftBatch:"FinishCraft"
+  PlantBatch:"Plant",WaterBatch:"Water",HarvestBatch:"Harvest",FertilizeWheatBatch:"Fertilize",
+  WaterFarmerBatch:"Water",FertilizeFarmerBatch:"Fertilize",HarvestFarmerBatch:"Harvest",
+  PlantLandCropBatch:"Plant",PlantFarmerBatch:"Plant",StartRecipeBatch:"start",
+  StartCraftBatch:"start",FinishMealBatch:"finish",FinishCraftBatch:"finish"
  };
  if(Object.hasOwn(batches,action)){
   const named=["PlantLandCropBatch","PlantFarmerBatch","StartRecipeBatch","StartCraftBatch"].includes(action);
-  const mask=Number(named?second:first),slot=Math.log2(mask);
-  const limit=["PlantBatch","WaterBatch","HarvestBatch","FertilizeWheatBatch","PlantLandCropBatch"].includes(action)?24:6;
-  if(args.length!==(named?2:1)||!Number.isInteger(slot)||slot<0||slot>=limit)throw Error("Select one slot per Stellar transaction.");
-  return stellarCommand(wallet,profile,player,{action:batches[action],args:named?[slot,first]:[slot]});
+  const mask=Number(named?second:first);
+  const bits=mask.toString(2).replace(/0/g,"").length;
+  const field=["PlantBatch","WaterBatch","HarvestBatch","FertilizeWheatBatch","PlantLandCropBatch","PlantFarmerBatch","WaterFarmerBatch","FertilizeFarmerBatch","HarvestFarmerBatch"].includes(action);
+  if(args.length!==(named?2:1)||!Number.isInteger(mask)||mask<=0||bits<1||bits>3)throw Error("Select one to three slots in a single Stellar batch.");
+  if(field){
+   const crop=crops[batches[action]]??batches[action];
+   const item=action==="PlantLandCropBatch"||action==="PlantFarmerBatch"?first:action==="PlantBatch"?"wheat":"wheat";
+   return ["field_batch",[mask,crop,item]];
+  }
+  if(batches[action]==="start")return ["start_job_batch",[mask,first]];
+  return ["finish_job_batch",[mask]];
  }
+ if(action==="ServeCafeNPC")throw Error("Use a queued Cafe ticket.");
+ if(action==="GatherWood")return ["gather_wood",[]];
+ if(action==="EquipProfessionalTool")return ["equip_tool",[first]];
+ if(action==="UnequipProfessionalTool")return ["unequip_tool",[first]];
  const requiredRole={
   BuyBeehive:"Rancher",BuyBeeColony:"Rancher",BuyRanchExpansion:"Rancher",
   FinishFarmTool:"Craftsman",FinishFenceNFT:"Craftsman",

@@ -9,11 +9,13 @@ fn owner_rule_and_single_session_lifecycle() {
     let e = Env::default();
     e.mock_all_auths();
     let owner = Address::generate(&e);
-    let policy = e.register(SessionPolicy, ());
+    let world = Address::generate(&e);
+    let policy = e.register(SessionPolicy, (world.clone(),));
     let verifier = e.register(SessionVerifier, ());
-    let address = e.register(SessionAccount, (owner.clone(), policy.clone(), verifier.clone()));
+    let address = e.register(SessionAccount, (owner.clone(), policy.clone(), verifier.clone(), world.clone()));
     let client = SessionAccountClient::new(&e, &address);
     assert_eq!(client.owner(), owner);
+    assert_eq!(client.world(), world);
     assert_eq!(client.rule(&0).signers, vec![&e, Signer::Delegated(owner)]);
     let key = BytesN::from_array(&e, &[7;32]);
     let next_key = BytesN::from_array(&e, &[8;32]);
@@ -23,7 +25,7 @@ fn owner_rule_and_single_session_lifecycle() {
     let id = client.grant(&key, &20, &5);
     assert_eq!(client.active_session(), Some(id));
     let rule = client.rule(&id);
-    assert_eq!(rule.context_type, ContextRuleType::CallContract(Address::from_string(&String::from_str(&e, WORLD))));
+    assert_eq!(rule.context_type, ContextRuleType::CallContract(world));
     assert_eq!(rule.signers, vec![&e, Signer::External(verifier, Bytes::from(key.clone()))]);
     assert_eq!(rule.policies, vec![&e, policy]);
     assert!(client.try_grant(&next_key, &30, &5).is_err());
@@ -107,11 +109,11 @@ fn signed_session_host_integration() {
     // Owner authorization is mocked only during setup and revocation.
     e.mock_all_auths();
     let owner = Address::generate(&e);
-    let policy = e.register(SessionPolicy, ());
+    let target = Address::generate(&e);
+    let policy = e.register(SessionPolicy, (target.clone(),));
     let verifier = e.register(SessionVerifier, ());
-    let account = e.register(SessionAccount, (owner, policy, verifier.clone()));
+    let account = e.register(SessionAccount, (owner, policy, verifier.clone(), target.clone()));
     let client = SessionAccountClient::new(&e, &account);
-    let target = Address::from_string(&String::from_str(&e, WORLD));
     e.register_at(&target, WorldProbe, ());
     let probe = WorldProbeClient::new(&e, &target);
     // Deterministic test-only key; never used on a public network.
@@ -149,7 +151,7 @@ fn signed_session_host_integration() {
 #[test]
 fn protocol30_auth_digest_vector() {
     let e = Env::default();
-    let account = Address::from_string(&String::from_str(&e, WORLD));
+    let account = Address::from_string(&String::from_str(&e, "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7"));
     let digest = stellar_accounts::smart_account::AuthDigestPreimage {
         account, signature_payload: BytesN::from_array(&e, &[42;32]),
         context_rule_ids: vec![&e, 7u32],
@@ -164,11 +166,11 @@ fn expired_session_signature_cannot_survive_owner_rotation() {
     e.ledger().with_mut(|l| { l.timestamp = 100; l.sequence_number = 10; });
     e.mock_all_auths();
     let owner = Address::generate(&e);
-    let policy = e.register(SessionPolicy, ());
+    let target = Address::generate(&e);
+    let policy = e.register(SessionPolicy, (target.clone(),));
     let verifier = e.register(SessionVerifier, ());
-    let account = e.register(SessionAccount, (owner, policy, verifier.clone()));
+    let account = e.register(SessionAccount, (owner, policy, verifier.clone(), target.clone()));
     let client = SessionAccountClient::new(&e, &account);
-    let target = Address::from_string(&String::from_str(&e, WORLD));
     e.register_at(&target, WorldProbe, ());
     let probe = WorldProbeClient::new(&e, &target);
     let old_key = SigningKey::from_bytes(&[31;32]);

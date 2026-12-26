@@ -100,6 +100,7 @@ export const groups=[
   read('daily_entry','Check daily reward',u('Day',0)),row('claim_daily','Claim daily reward',u('Day',0)),
   read('rank_position','Your rank',choose('Category','Wealth'),u('Period',0)),read('leaderboard','Wealth leaderboard',choose('Category','Wealth'),u('Period',0),n('Offset'),n('Limit',10)),
   read('referral','Your referral code'),read('referral_history','Your invitations',n('Cursor'),n('Limit',10)),
+  row('qualify_referral','Qualify invitation'),row('claim_referral_cosmetic','Claim referral cosmetic',choose('Cosmetic','referral_banner referral_crest')),
   row('complete_season','Complete seasonal quest')
  ]),
  group('warehouse','Warehouse',null,[
@@ -117,6 +118,8 @@ export const groups=[
   read('vehicle','Inspect farm cart')
  ]),
  group('grow','GROW market',null,[
+  row('stake_grow','Stake GROW',{label:'GROW amount',type:'i128',value:10000000}),
+  row('claim_stake_daily','Claim daily stake reward',u('Day',0)),
   row('list_grow_commodity','List goods for GROW',t('Item','wheat'),n('Quantity',1),{label:'GROW amount',type:'i128',value:1000000},u('Duration in seconds')),
   row('buy_grow_commodity','Buy listed goods',id('Listing ID'),a('Seller address'),t('Item','wheat'),n('Quantity',1),{label:'GROW amount',type:'i128',value:1000000},u('Deadline',0)),
   row('cancel_grow_commodity','Cancel goods listing',id('Listing ID')),row('expire_grow_commodity','Expire goods listing',id('Listing ID')),
@@ -139,4 +142,4 @@ export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role)).
  return g;
 });
 export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history','tool_equipped','vehicle']);
-export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];
+export const disabledCommands=['convert_coin','buy_cosmetic_pack','buy_productive_pack'];

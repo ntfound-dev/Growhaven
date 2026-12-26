@@ -126,6 +126,38 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       if(pending(a))fail('Resolve previous Stellar transaction first');
       if(typeof confirm!=='function'||typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n)
         fail('Explicit fee limit and approval required');
+      const spend={buy_grow_commodity:4,create_grow_order:2,buy_grow_cafe:3,buy_grow_repair:3,buy_grow_nft:2,stake_grow:0};
+      if(Object.hasOwn(spend,operation)&&network.contracts.grow){
+        const latest=await rpc.getLatestLedger();
+        const expiry=positiveInteger(latest.sequence)+17280;
+        const approveTx=await build(a,encodeCommand(sdk,a,'grow_approve',[args[spend[operation]],expiry]));
+        const approveSim=await simulate(approveTx);
+        if(!Array.isArray(approveSim.result.auth)||approveSim.result.auth.some(entry=>entry?.credentials?.type!=='sorobanCredentialsSourceAccount'))
+          fail('Additional Soroban authorization is not supported');
+        const approvePrepared=sdk.rpc.assembleTransaction(approveTx,approveSim).build();
+        const approveFee=BigInt(approvePrepared.fee);
+        if(approveFee>maxFeeStroops)fail('Stellar transaction exceeds approved fee limit');
+        if(await confirm({operation:'grow_approve',account:a,network:'testnet',feeStroops:approveFee})!==true)fail('Transaction cancelled');
+        await check(a);
+        if(pending(a))fail('Resolve previous Stellar transaction first');
+        const approveSigned=await wallet.signTransaction(approvePrepared.toXdr(),{networkPassphrase:network.networkPassphrase,address:a});
+        if(approveSigned?.error||typeof approveSigned?.signedTxXdr!=='string'||approveSigned.signerAddress!==a)fail('Wallet signature rejected');
+        const approveEnvelope=sdk.TransactionBuilder.fromXdr(approveSigned.signedTxXdr,network.networkPassphrase);
+        const approveHash=hex(approvePrepared.hash());
+        if(!(approveEnvelope instanceof sdk.Transaction)||hex(approveEnvelope.hash())!==approveHash||approveEnvelope.source!==a)
+          fail('Wallet returned a different or unsigned transaction');
+        storage.setItem(key(a),JSON.stringify({hash:approveHash,account:a,world:network.contracts.world,operation:'grow_approve',simulatedLedger:positiveInteger(approveSim.latestLedger),maxTime:positiveInteger(approvePrepared.timeBounds?.maxTime)}));
+        const approveResponse=await rpc.sendTransaction(approveEnvelope);
+        if(approveResponse.hash!==approveHash)fail('Unexpected submission hash; resolve pending receipt');
+        for(let i=0;i<20;i++){
+          const receipt=await rpc.getTransaction(approveHash);
+          if(receipt.status==='SUCCESS'){storage.removeItem(key(a));break;}
+          if(receipt.status==='FAILED'){storage.removeItem(key(a));fail('GROW approval failed');}
+          await new Promise(r=>setTimeout(r,1500));
+          if(i===19)fail('GROW approval is still pending');
+        }
+        await check(a);
+      }
       const tx=await build(a,encodeCommand(sdk,a,operation,args));
       const sim=await simulate(tx);
       // Core smoke uses a source-account authorization; other signers need an

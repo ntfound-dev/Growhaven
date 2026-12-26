@@ -10,8 +10,8 @@
 | Commerce | 69581 |
 | Settlement | 14614 |
 | TGROW | 37375 |
-| Session account | 29964 |
-| Session policy | 12881 |
+| Session account | 30106 |
+| Session policy | 13223 |
 | Session verifier | 1156 |
 
 World has 3935 bytes (3.0%) headroom under 131072 bytes. [Core build](https://github.com/ntfound-dev/Growhaven/actions/runs/50719451008), [session build](https://github.com/ntfound-dev/Growhaven/actions/runs/50722754721), [latest CI](https://github.com/ntfound-dev/Growhaven/actions/runs/50733451111). Reviewed artifact sizes, not throughput or maximal state proof. Older mixed-language engineering notes below are historical.

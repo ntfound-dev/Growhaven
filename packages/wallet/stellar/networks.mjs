@@ -1,16 +1,23 @@
-// Protocol 30: verified deployment CI 50720407858; signed trade CI 50721128463.
-// Fresh world: previous Testnet progress does not migrate.
-// Never use the predicted TGROW address from the disposable deployment manifest.
+// Protocol 30 V0.1.6: fresh Testnet world with TokenTreasury GROW, reviewer, and public Auto-sign.
+// Previous Testnet progress does not migrate. Conversion and paid packs stay closed.
 export const STELLAR_TESTNET = Object.freeze({
   rpcUrl:'https://soroban-testnet.stellar.org',
   networkPassphrase:'Test SDF Network ; September 2015',
   contracts:Object.freeze({
-    world:'CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7',
-    rules:'CCJ7Z7EPGP5CPURXM3RJENRPVTNBJH5CCD3RX5LGXLMMZIKBYJU2WGTR',
-    ranking:'CB3TUDQCEECKBTQ2BHJ5E2ONETIWVWX3YIE5MWMPE3XSKCC7OH2ICTJT',
-    settlement:'CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6',
-    commerce:'CB2SA4FQI6I3WKOHYFR5SHYSEZFB6YQ3NZ2NL5TCIRQ4I7ZMZ6VNDEJ5'
+    world:'CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6',
+    rules:'CCSMSHHVTQIL64O3ENLVUZPBBCJHJWKJEC2CZF3O4INI3QEJKZS4RYZR',
+    ranking:'CC4SV32K3CJQVMP6NEUT5ISSEVLQIC4JGDHJME45EI5OVIFAWBRJMZIN',
+    settlement:'CBLPL7VGIGLRTIF2DJBNEXMFBI5VGC5VUSZK6RRSY265BUS6F47DARSM',
+    commerce:'CC5F73JNPWEQUD64XF24J5PLN5PKEPMPBXOOP7BRBJ7PQVMNL6333BVF',
+    grow:'CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM'
   }),
-  settlementEnabled:false,
-  reviewEnabled:false
+  treasury:'GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB',
+  settlementEnabled:true,
+  reviewEnabled:true,
+  autoSignPublic:true,
+  session:Object.freeze({
+    policy:'CDSCRMGOAIXJXYFUXQ4E5LXKXAPXEFTJECKL4KNCXHRGHZYBGHJRPX6B',
+    verifier:'CDADWF46NFV5SRKR4IDZ7FXXD3UFFSJOOTEV53GSLRW3UZZEGGATSZDH',
+    accountWasmHash:'119081bd374e84d8ee378390dd6b682a6587b8f1b8fa980d5b64093edbf41f76'
+  })
 });

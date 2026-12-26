@@ -1,7 +1,8 @@
 import * as sdk from '@stellar/stellar-sdk';
-import {isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction,signMessage} from '@stellar/varial-sdk';
+import {isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction,signMessage,signAuthEntry} from '@stellar/varial-sdk';
 import {createStellarTransport} from './transport.mjs';
 import {STELLAR_TESTNET} from './networks.mjs';
+import {createPublicStellarSession,sessionConfigured} from './public-session.mjs';
 
 // Explicit provider boundary. No private keys, Gno session or injected arbitrary global.
 // The optional provider/server parameters are used by the browser acceptance fixture.
@@ -15,9 +16,18 @@ export function createStellarBrowserWallet({provider={isConnected,requestAccess,
     getAddress:()=>provider.getAddress(),
     getNetworkDetails:()=>provider.getNetworkDetails(),
     signTransaction:(xdr,options)=>provider.signTransaction(xdr,options),
-    signMessage:(message,options)=>provider.signMessage(message,options)
+    signMessage:(message,options)=>provider.signMessage(message,options),
+    signAuthEntry:(xdr,options)=>provider.signAuthEntry?.(xdr,options)
   };
-  return createStellarTransport({sdk,wallet,server,storage,locks,requireSharedLock:true});
+  const transport=createStellarTransport({sdk,wallet,server,storage,locks,requireSharedLock:true});
+  return Object.freeze({
+    ...transport,
+    stellarSession(){
+      const owner=transport.account();
+      if(!owner||!sessionConfigured())return null;
+      return createPublicStellarSession({sdk,wallet,owner,storage,locks,server});
+    }
+  });
 }
 export {STELLAR_TESTNET};
 

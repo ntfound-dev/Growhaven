@@ -3,16 +3,15 @@
 //! Only the zero-Coin recovery variants Rest, Sleep and Drink are permitted.
 //! The OZ smart account must separately authenticate the signer and all contexts.
 use soroban_sdk::{auth::Context, contract, contracterror, contractimpl, contracttype,
-    panic_with_error, symbol_short, Address, Env, String, Symbol, TryFromVal, Val, Vec};
+    panic_with_error, symbol_short, Address, Env, Symbol, TryFromVal, Val, Vec};
 use stellar_accounts::{policies::Policy, smart_account::{ContextRule, ContextRuleType, Signer}};
 
-const WORLD: &str = "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7";
 const RECOVER: u32 = 3073;
 
 #[contracterror]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
-pub enum PolicyError { InvalidRule = 1, InvalidGrant = 2, MissingGrant = 3, Denied = 4, Expired = 5, Exhausted = 6 }
+pub enum PolicyError { InvalidRule = 1, InvalidGrant = 2, MissingGrant = 3, Denied = 4, Expired = 5, Exhausted = 6, InvalidConfig = 7 }
 
 #[contracttype]
 #[derive(Clone)]
@@ -22,9 +21,11 @@ pub struct GrantParams { pub minutes: u32, pub max_operations: u32 }
 pub struct Grant { pub expires: u64, pub remaining: u32, pub signer: Signer }
 #[contracttype]
 #[derive(Clone)]
-enum Key { Grant(Address, u32) }
+enum Key { World, Grant(Address, u32) }
 
-fn world(e: &Env) -> Address { Address::from_string(&String::from_str(e, WORLD)) }
+fn world(e: &Env) -> Address {
+    e.storage().instance().get(&Key::World).unwrap_or_else(|| panic_with_error!(e, PolicyError::InvalidConfig))
+}
 fn rule_signer(e: &Env, rule: &ContextRule) -> Signer {
     if rule.context_type != ContextRuleType::CallContract(world(e)) || rule.signers.len() != 1 {
         panic_with_error!(e, PolicyError::InvalidRule);
@@ -49,6 +50,14 @@ fn allowed(e: &Env, context: Context, owner: &Address) -> bool {
 
 #[contract]
 pub struct SessionPolicy;
+#[contractimpl]
+impl SessionPolicy {
+    pub fn __constructor(e: Env, world: Address) {
+        if world == e.current_contract_address() { panic_with_error!(&e, PolicyError::InvalidConfig); }
+        e.storage().instance().set(&Key::World, &world);
+    }
+    pub fn world(e: Env) -> Address { world(&e) }
+}
 #[contractimpl]
 impl Policy for SessionPolicy {
     type AccountParams = GrantParams;

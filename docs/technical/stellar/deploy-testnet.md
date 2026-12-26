@@ -1,6 +1,6 @@
 # Stellar Testnet deployment
 
-**Core already deployed:** see [contract addresses and release status](current-status.md) and [signed smoke results](testnet-verification.md). This guide is for an intentional new deployment, not instructions to repeat the successful deployment.
+**V0.1.6 Testnet is deployed:** see [contract addresses and release status](current-status.md). Use `tools/release/stellar/deploy_v016_testnet.py` only for an intentional fresh world. Do not redeploy merely to repeat a readback. The older Disabled-settlement helper remains historical.
 
 Use the verified [CI build artifact](https://github.com/ntfound-dev/Growhaven/actions/runs/50719451008), protocol30-sdk30-0. Extract all six .wasm files to one directory and compare hashes with build-report.json. No local WASM rebuild or long population benchmark is required.
 
@@ -73,6 +73,19 @@ python tools/release/stellar/deploy_grow.py \
 Review the plan and repeat the identical command with --submit. Confirm TESTNET TGROW locally. Upload WASM, simulate create_contract_v2, sign registrar authorization and controller envelope, then verify the receipt, code hash, distribution_config and reserve. Do not activate settlement or conversion before audit. The helper uses non-root recording followed by signed ENFORCE simulation. [Constructor proof and readback](https://github.com/ntfound-dev/Growhaven/actions/runs/50740710766) succeeded with disposable authorities; that instance is NOT a usable public currency. Do not redeploy it merely to repeat the proof. For a persistent token, prepare a separate token-only manifest with a new salt, controller source, pinned hash and distinct registrar, not the old core deployer's manifest.
 
 References: [CLI deployment source](https://github.com/stellar/stellar-cli/blob/v30.0.1/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs), [Python SDK authorization](https://stellar-sdk.readthedocs.io/en/stable/api.html#auth).
+
+## V0.1.6 fresh world with TokenTreasury
+
+The approved V0.1.6 Testnet deployment uses a new Friendbot-funded identity set, TGROW with retained Testnet authorities, Settlement `TokenTreasury`, and a Referral reviewer. Conversion stays disabled.
+
+```sh
+python3 tools/release/stellar/deploy_v016_testnet.py \
+  --wasm-dir "$HOME/growhaven-v016-wasm" \
+  --session-wasm-dir "$HOME/growhaven-v016-session-wasm" \
+  --manifest "$HOME/growhaven-v016-testnet/manifest.json"
+```
+
+Review the plan, then repeat with `--submit` and confirm `TESTNET V016`. After launch, treasury and faucet claim `public_presale` grants. Testers receive TGROW from `grow_faucet_testnet.py`. Smart Accounts are enrolled with `enroll_smart_account.py`. Never print or commit secret keys.
 
 ## GitHub Actions core deployment
 

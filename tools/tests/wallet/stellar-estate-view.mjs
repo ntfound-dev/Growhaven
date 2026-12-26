@@ -143,7 +143,12 @@ assert.equal(settlementView(disabledSettlement).status,'disabled');
 assert.equal(settlementView({...disabledSettlement,enabled:true}).status,'unexpected');
 assert.equal(settlementView({...disabledSettlement,custody:{token:'unexpected'}}).status,'unexpected');
 assert.equal(settlementView({...disabledSettlement,state:{...disabledSettlement.state,paid:1n}}).status,'unverified');
-console.log('PASS settlement disabled, unexpected and unverifiable status');
+const treasury='C'+'B'.repeat(55),token='C'+'C'.repeat(55);
+assert.equal(settlementView({enabled:false,checkout:false,treasury,position:null,state:disabledSettlement.state,
+ custody:{token,principal:0n,conversion:0n,orders:0n,balance:0n,surplus:0n}}).status,'token-treasury');
+assert.equal(settlementView({enabled:true,checkout:false,treasury,position:null,state:disabledSettlement.state,
+ custody:{token,principal:0n,conversion:0n,orders:0n,balance:0n,surplus:0n}}).status,'unexpected');
+console.log('PASS settlement disabled, token-treasury, unexpected and unverifiable status');
 
 import {npcItems,npcOffer,cafeOffer} from '../../../app/chain/stellar-market-preflight.mjs';
 const npcPlayer={...escrowPlayer,coin:20,inventory:{wheat:2,seed:3},role:['Selected',['Farmer']]};

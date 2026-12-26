@@ -5,7 +5,6 @@ use soroban_sdk::{auth::{Context, CustomAccountInterface}, contract, contracterr
     crypto::Hash, panic_with_error, vec, Address, Bytes, BytesN, Env, IntoVal, Map, String, Val, Vec};
 use stellar_accounts::smart_account::{self, AuthPayload, ContextRule, ContextRuleType, Signer, SmartAccountError};
 
-const WORLD: &str = "CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7";
 #[contracterror]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
@@ -15,7 +14,7 @@ pub enum AccountError { InvalidConfig = 1, ActiveSession = 2, MissingSession = 3
 enum Key { Config, Active, Used(BytesN<32>) }
 #[contracttype]
 #[derive(Clone)]
-struct Config { owner: Address, policy: Address, verifier: Address }
+struct Config { owner: Address, policy: Address, verifier: Address, world: Address }
 #[contracttype]
 #[derive(Clone)]
 struct GrantParams { minutes: u32, max_operations: u32 }
@@ -28,10 +27,12 @@ fn active(e: &Env) -> Option<u32> { e.storage().instance().get(&Key::Active) }
 pub struct SessionAccount;
 #[contractimpl]
 impl SessionAccount {
-    pub fn __constructor(e: &Env, owner: Address, policy: Address, verifier: Address) {
+    pub fn __constructor(e: &Env, owner: Address, policy: Address, verifier: Address, world: Address) {
         owner.require_auth();
         let this = e.current_contract_address();
-        if owner == this || policy == this || verifier == this || owner == policy || owner == verifier || policy == verifier {
+        if owner == this || policy == this || verifier == this || world == this
+            || owner == policy || owner == verifier || policy == verifier
+            || world == owner || world == policy || world == verifier {
             panic_with_error!(e, AccountError::InvalidConfig);
         }
         // Owner's permanent default rule is independent from any recovery session.
@@ -40,10 +41,11 @@ impl SessionAccount {
         let rule = smart_account::add_context_rule(e, &ContextRuleType::Default,
             &String::from_str(e, "owner"), None, &vec![e, Signer::Delegated(owner.clone())], &Map::new(e));
         if rule.id != 0 { panic_with_error!(e, AccountError::InvalidConfig); }
-        e.storage().instance().set(&Key::Config, &Config { owner, policy, verifier });
+        e.storage().instance().set(&Key::Config, &Config { owner, policy, verifier, world });
     }
 
     pub fn owner(e: &Env) -> Address { config(e).owner }
+    pub fn world(e: &Env) -> Address { config(e).world }
     pub fn active_session(e: &Env) -> Option<u32> { active(e) }
     pub fn rule(e: &Env, id: u32) -> ContextRule { smart_account::get_context_rule(e, id) }
 
@@ -61,7 +63,7 @@ impl SessionAccount {
         policies.set(cfg.policy, GrantParams { minutes, max_operations }.into_val(e));
         let signer = Signer::External(cfg.verifier, Bytes::from(public_key));
         let rule = smart_account::add_context_rule(e,
-            &ContextRuleType::CallContract(Address::from_string(&String::from_str(e, WORLD))),
+            &ContextRuleType::CallContract(cfg.world.clone()),
             &String::from_str(e, "recovery"), None, &vec![e, signer], &policies);
         // Rule IDs never repeat; an expired or revoked rule cannot authenticate a new grant.
         e.storage().persistent().set(&used, &true);

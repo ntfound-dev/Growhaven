@@ -1,6 +1,6 @@
 # Stellar / Soroban documentation
 
-Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://growhaven-pi.vercel.app/app/stellar.html). The current Protocol 30 release has five verified gameplay contracts, 26 confirmed transactions and 83 assertions, signed Smart Account Kit / OpenZeppelin Relayer recovery proof, and a verified disposable TGROW constructor and supply. The public game still uses manual approval; conversion, public Auto-sign and physical-wallet acceptance remain open. See [current release evidence](current-status.md).
+Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://growhaven-pi.vercel.app/app/stellar.html). The current V0.1.6 Testnet world has fresh gameplay contracts, TGROW TokenTreasury settlement, a Referral reviewer, and public Auto-sign for Smart Accounts. Conversion, packs, and Gno V0.1.3 routing stay unchanged. See [current release evidence](current-status.md).
 
 ## Documentation
 

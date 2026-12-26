@@ -27,7 +27,7 @@ export function bindStellarSession(doc,session,farm){
  const mount=()=>{
   const settings=session.stellarSession?.();
   el(prefix+"-hint").hidden=true;
-  const panel=mountStellarAutoSignPanel(dialog,{lifecycle:null,...settings,consent,start,end,message,maxFeeStroops,maxOperations:60,
+  const panel=mountStellarAutoSignPanel(dialog,{lifecycle:settings?.lifecycle??null,...settings,consent,start,end,message,maxFeeStroops,maxOperations:60,
    confirm:fee=>confirmStellar(fee.method==="grant"?"Enable auto-sign":"End auto-sign",fee)});
   if(!panel)return;
   const tick=setInterval(()=>{if(dialog.open)panel.tick();},1000);

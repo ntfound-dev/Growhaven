@@ -3,9 +3,9 @@ import {STELLAR_TESTNET as network} from './networks.mjs';
 // Read-only adapter for the exact reviewed lab artifacts, not an RPC proof
 // verifier or production trust boundary. The pinned RPC is trusted for reads.
 export const SESSION_CODE_HASHES=Object.freeze({
-  account:'c5170bb286111a097632ba56e3749e5f054db83b60dd1b9d0e1c8cd33911767f',
-  policy:'221b1863876c705387854938eeb1677bd68e4cc78386299859372e30ff940706',
-  verifier:'42f3806ae5acaf6816d487cfccc3269ae5bd70b84483e68f42a3c8d237029af8'
+  account:'119081bd374e84d8ee378390dd6b682a6587b8f1b8fa980d5b64093edbf41f76',
+  policy:'bf388c535b0d534fedf1aa9460787f531d5bae82ab8db89aa8277099c6c3e3c2',
+  verifier:'da041d75949b70a2385e05896a45b0eae3fee5a591ac920956435b969133a937'
 });
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>a?.toXdr('base64')===b?.toXdr('base64');

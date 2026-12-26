@@ -23,7 +23,7 @@ for(const [name,route] of Object.entries(commandRoutes)){
   }catch(e){if(e.message!=='Feature disabled on this Testnet deployment')throw e;disabled++;}
 }
 assert.equal(encoded+disabled,106);
-assert.equal(disabled,7);
+assert.equal(disabled,3);
 assert.deepEqual(sdk.scValToNative(encodeCommand(sdk,actor,'create_character',['Demo','Female']).parameters[2]),['Demo',['Female']]);
 assert.throws(()=>encodeValue(sdk,'u32',-1));
 assert.throws(()=>encodeValue(sdk,'u64',Number.MAX_SAFE_INTEGER+1));

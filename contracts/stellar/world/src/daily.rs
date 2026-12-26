@@ -45,6 +45,8 @@ pub(crate) fn checkpoint(e:&Env)->Result<(),WorldError>{
     set(e,&Key::DailyAllocation(latest),&a);Ok(())
 }
 fn item(e:&Env,p:&Player,d:u64)->Option<Symbol>{
+    // Fence is an NFT, never ordinary Craftsman daily stock. Keep the rotation
+    // on fungible workshop goods so complete_daily can debit inventory.
     let names:&[&str]=match p.role{RoleState::Selected(Role::Farmer)=>&["wheat","corn","vegetables"],RoleState::Selected(Role::Rancher)=>&["eggs","milk"],RoleState::Selected(Role::Chef)=>&["bread","breakfast","soup"],RoleState::Selected(Role::Craftsman)=>&["parts","furniture"],_=>return None};
     Some(Symbol::new(e,names[((d+u64::from(p.id))%names.len() as u64) as usize]))
 }
@@ -146,5 +148,21 @@ mod allocation_tests{
         e.ledger().set_timestamp(172800);
         assert_eq!(crate::test::command_number(crate::test::run_command(&c,&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&2)))),1);
         assert_eq!(c.stat(&3),42);
+    }
+
+    #[test]
+    fn craftsman_daily_rotation_never_requests_fence(){
+        let e=Env::default();e.mock_all_auths();
+        let id=crate::test::register_world(&e,crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled);
+        let c=crate::WorldClient::new(&e,&id);let maker=Address::generate(&e);
+        crate::test::command_done(crate::test::run_command(&c,&maker,&crate::WorldCmd::CreateCharacter((*(&soroban_sdk::String::from_str(&e,"DailyCraft"))).clone(),(*(&crate::Gender::Female)).clone())));
+        crate::test::command_done(crate::test::run_command(&c,&maker,&crate::WorldCmd::StartProfession((*(&crate::Role::Craftsman)).clone())));
+        let fence=Symbol::new(&e,"fence");
+        for day in 1u64..=12 {
+            e.ledger().set_timestamp(day*86400);
+            let req=c.daily_request(&maker).unwrap();
+            assert_ne!(req.item,fence);
+            assert!(req.item==Symbol::new(&e,"parts")||req.item==Symbol::new(&e,"furniture"));
+        }
     }
 }

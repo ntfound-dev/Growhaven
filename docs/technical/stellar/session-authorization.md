@@ -2,7 +2,7 @@
 
 ## Why sessions are separate from normal wallet signing
 
-Ordinary gameplay uses a classic G-account and manual approval. A smart C-account can instead validate Soroban authorization entries according to contract rules. These are different owner addresses: existing character/NFT ownership is not automatically moved. The public game does not provision smart accounts or enable Auto-sign. The implementation described below is a verified, isolated Testnet recovery lab.
+Ordinary gameplay uses a classic G-account and manual approval. A smart C-account can instead validate Soroban authorization entries according to contract rules. These are different owner addresses: existing character/NFT ownership is not automatically moved. Public Testnet Auto-sign is enabled for provisioned Smart Accounts with 20/30/60-minute grants. Classic G characters keep manual approval.
 
 Adding a classic account signer through SetOptions or starting a timer in the browser does not constrain the exact World function. Never import the primary wallet secret or infer spending permission from a SEP-53 chat signature.
 

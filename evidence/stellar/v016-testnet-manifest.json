@@ -1,0 +1,115 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "release": "V0.1.6",
+  "deployer_alias": "gh-v016-deployer",
+  "registrar_alias": "gh-v016-registrar",
+  "treasury_alias": "gh-v016-treasury",
+  "faucet_alias": "gh-v016-faucet",
+  "source": "GCYGO2BVUWN7GUUG7GRLKLJ5CLDC3SQVNCHEU6DJH47ABUKCDVZSFO5Y",
+  "registrar": "GCPUGNQYSVI3GQYU7CCBVGZ7SEDYEXOXCXCARUHP7TT5WNYQU3LV3VUD",
+  "treasury": "GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB",
+  "faucet": "GBS4JHTWSIQMRIHVIY6UF6KDHBGELF5GRBRAUFVIXN5YFLXAF47GNYYH",
+  "settlement": "TokenTreasury",
+  "review": "Reviewer",
+  "conversion": false,
+  "launch": 1798292810,
+  "contracts": {
+    "rules": {
+      "id": "CCSMSHHVTQIL64O3ENLVUZPBBCJHJWKJEC2CZF3O4INI3QEJKZS4RYZR",
+      "salt": "9ed6dffa1ecde04c7c0b9661de1d7aca5e8e2a51828ddcd7609e2f066afe79e0",
+      "sha256": "5e9b2fffb14590890c1ab63e69502ed0653c939848f7b4485f93cf717190fd2e",
+      "bytes": 31345,
+      "status": "verified",
+      "receipt": {
+        "hash": "9b23be1b5ab442def06c0600f9fd4cc444ceb7955c021ed5b72d6efc10b520b3",
+        "ledger": 6453835
+      }
+    },
+    "ranking": {
+      "id": "CC4SV32K3CJQVMP6NEUT5ISSEVLQIC4JGDHJME45EI5OVIFAWBRJMZIN",
+      "salt": "ae97cf7f1fd2bf38800c4e4a6aeaf3846d5e18fd5a257447b9cb2b05e43fcf9d",
+      "sha256": "2a249e5d8906d97f1de25bbee2f503e17a3a4d231eb80c29174db15cc61dab45",
+      "bytes": 9230,
+      "status": "verified",
+      "receipt": {
+        "hash": "c5bcc52aa24e69e38d7bc44c355d688df1736ab7a72a925000e2eea006533dca",
+        "ledger": 6453837
+      }
+    },
+    "settlement": {
+      "id": "CBLPL7VGIGLRTIF2DJBNEXMFBI5VGC5VUSZK6RRSY265BUS6F47DARSM",
+      "salt": "955ba0eaf41ab85f193d6a45aa52c6836bddb70d3e3f5b1ef8b828321fa27bbd",
+      "sha256": "f970cc2ef41249d46e1cbda4f811ce38a7bcdaa6d63de6cffa4066e664b26a7e",
+      "bytes": 14614,
+      "status": "verified",
+      "receipt": {
+        "hash": "9ab09b1caceab746f327c168013821e37a6c02e9d9676a1f3925d684351fc17a",
+        "ledger": 6453839
+      }
+    },
+    "commerce": {
+      "id": "CC5F73JNPWEQUD64XF24J5PLN5PKEPMPBXOOP7BRBJ7PQVMNL6333BVF",
+      "salt": "f751b3e2c048305b118732e477e6b6dd8d3acd8fb2b89542e0b65bab2ea8b72a",
+      "sha256": "71483fc9ef11889cfb1d9f3a492f018b2195d8b6a114ef13b55f415f36276643",
+      "bytes": 69581,
+      "status": "verified",
+      "receipt": {
+        "hash": "7baa2da7a752251252bb5c6a5aaab9bfcdedfc9c6753ef713e796be4de692bfa",
+        "ledger": 6453845
+      }
+    },
+    "world": {
+      "id": "CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6",
+      "salt": "be4ab8744ae6b6acd4e53a9db77204df440d36958b92e8af27a2dd71eb3acc5e",
+      "sha256": "424733fecdf99b7b4605a59a781a4669c6aad53d96011a5e8ea5312078c71d86",
+      "bytes": 130849,
+      "status": "verified",
+      "receipt": {
+        "hash": "8c157a94db3ddd6d11d9225280775e06e600b33f57b57358dc77b6d6ed25dfc1",
+        "ledger": 6453847
+      }
+    },
+    "grow": {
+      "id": "CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM",
+      "salt": "734181d5635f59b3c7fc49f8d397400870ed3126cf763d261fdf253f11ab541f",
+      "sha256": "bf282a0c2400f703a960303747332b65062372662e573b06674cb2b40820a5ab",
+      "bytes": 37375,
+      "status": "verified",
+      "receipt": {
+        "hash": "83dd0cc5c7b4bb6f82fc1a56506e9adcee2c102febd37a6e7b43b867248b2f8b",
+        "ledger": 6453691
+      }
+    }
+  },
+  "session": {
+    "policy": {
+      "id": "CDSCRMGOAIXJXYFUXQ4E5LXKXAPXEFTJECKL4KNCXHRGHZYBGHJRPX6B",
+      "salt": "f5318ed0a46965c0be610b05d38ae2020993f13997cf1b4bd825374f8b9c0be0",
+      "sha256": "bf388c535b0d534fedf1aa9460787f531d5bae82ab8db89aa8277099c6c3e3c2",
+      "bytes": 13223,
+      "status": "verified",
+      "receipt": {
+        "hash": "81cfc824baa815f3e239f2c8b654985ac90c8038e1813f368d85e4f1ef9a053d",
+        "ledger": 6453849
+      }
+    },
+    "verifier": {
+      "id": "CDADWF46NFV5SRKR4IDZ7FXXD3UFFSJOOTEV53GSLRW3UZZEGGATSZDH",
+      "salt": "82a4dee9cefeb5dfe52cf7c73274ba182da24c692561f427bc1e00739dfc2853",
+      "sha256": "da041d75949b70a2385e05896a45b0eae3fee5a591ac920956435b969133a937",
+      "bytes": 1156,
+      "status": "verified",
+      "receipt": {
+        "hash": "846f6102da0c598198180faaad0f0cf0e208692835c720b85d938562dab5b4f2",
+        "ledger": 6453851
+      }
+    },
+    "account_wasm": {
+      "sha256": "119081bd374e84d8ee378390dd6b682a6587b8f1b8fa980d5b64093edbf41f76",
+      "bytes": 30106,
+      "status": "uploaded"
+    }
+  },
+  "core_verified": true
+}

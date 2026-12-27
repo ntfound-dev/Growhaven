@@ -20,9 +20,9 @@ try{
   const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
   await page.locator("#village-loading").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.querySelector("#presence-status")?.textContent.includes("Village 1"),{},{timeout:20000});
   await page.locator("#village-menu-toggle").click();await page.locator("#village-menu-community-open").click();
   const details=page.locator(".community-tools");if(!await details.evaluate(e=>e.open))await details.locator(":scope > summary").click();
-  await page.waitForFunction(()=>document.querySelector("#presence-status")?.textContent.includes("Village 1"),{},{timeout:20000});
   return {page,ctx};
  }
  const a=await open(),b=await open();

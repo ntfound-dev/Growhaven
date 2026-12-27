@@ -806,7 +806,7 @@ async function startScene(){
   }
  }
  const presence=(stellar?stellar.presence:createPresence)({world:v012?release:"legacy",transport:localRealtime,identityWallet:()=>verifiedChat?(trading.state().scope?.account??""):null,onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join shared village";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
- if(!estatePresence){el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};if(!estate)presence.start();}else{
+ if(!estatePresence){el("presence-toggle").disabled=!!estate;let autoJoinPublicVillage=!estate;el("presence-toggle").onclick=()=>{if(!estate){autoJoinPublicVillage=false;return presence.active()?presence.stop():presence.start();}};if(!estate){const joinWhenReady=()=>{if(autoJoinPublicVillage&&!presence.active())presence.start();};if(renderer.domElement.dataset.sceneReady==="true")joinWhenReady();else addEventListener("growhaven:village-ready",joinWhenReady,{once:true});}}else{
  const card=document.querySelector(".presence-card");card.hidden=false;
  card.querySelector("h3").textContent="Estate visitors";
  card.querySelector(".note").textContent="Optional: share your avatar with other visitors while your estate is open. Presence is anonymous and does not prove identity or ownership.";

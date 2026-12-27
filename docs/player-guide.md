@@ -122,6 +122,34 @@ Walk into the Culinary Kitchen. Ingredients sit on the Prep Table before cooking
 
 *Inside the Culinary Kitchen: three cooking pots along the kitchen counter, a prep table with ingredients laid out, and the Pantry, Drinks counter, and Warehouse nearby.*
 
+## Meeting other players
+
+Public Village is the shared square where you can walk around, see other players and talk. Entering Public Village joins the shared village automatically, so nearby players and local chat are ready without a separate join step. These screenshots were taken on Stellar Testnet.
+
+### Public Village (meeting other players & local chat)
+
+When you arrive, open **Menu** and then **Community** if you want to check the shared village. The window shows **Village residents** and **Meet other players in Growhaven**. Under **Village community** you will see **Shared village** and a short status such as **Public Village · 1 other visitors**, which means one other player is in the village with you. You can leave anytime with **Leave shared village** if you want to play solo, then rejoin later.
+
+The note in that window says you join the shared village automatically so you can see other players and use local chat. Presence is anonymous: other players do not see your wallet address from village presence, and positions and messages expire automatically.
+
+Local chat sits in the same Community window. Type a short message in **Say something…**. On Stellar Testnet, click **Verify chat** once and approve the wallet check. After that you can send a message to nearby players. Messages appear as speech bubbles and fade on their own. Do not share private information in chat.
+
+![Public Village Community window showing Shared village, Public Village · 1 other visitors, Leave shared village, and the Say something chat box](assets/village-public-chat.webp)
+
+*Public Village on Stellar Testnet with the Community window open. The status reads Public Village · 1 other visitors, Leave shared village is available, the note explains that you join automatically to see other players and use local chat, and the Say something… chat box is at the bottom of the window.*
+
+### Visiting another player's estate (Visit a player)
+
+If another player has opened their estate to visitors, you can look around in 3D. Open **Navigation**, use **Visit a player**, type their username or wallet in **Player username or wallet**, then click **Find estate**. If visits are allowed, the result shows the player's name and profession. Click **Visit estate in 3D** to walk around their property.
+
+A visit is read-only. You can walk around and look at the property. Your own profession and belongings stay yours. The visit window shows a read-only property snapshot. Use WASD, the arrow keys or the joystick to move, and click **Return to village** when you are done.
+
+To welcome visitors yourself, open your visit permission and choose **Open my estate**. You can close the estate again later.
+
+![Read-only 3D visit to demo_chef_01 · Chef, with Return to village and the Navigation visit result](assets/village-visit-estate.webp)
+
+*Visiting demo_chef_01 · Chef in 3D. The visit window shows Return to village and the line Read-only property snapshot · block 6464447 · WASD / arrows or joystick. Production refreshes periodically. On the right, Navigation has demo_chef_01 in Player username or wallet, Find estate, the result "Visits allowed. Your profession and belongings stay yours.", three empty slots, Café closed, and Visit estate in 3D.*
+
 ## Money in Growhaven
 
 | Currency | Use |

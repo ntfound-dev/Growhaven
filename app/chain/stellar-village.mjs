@@ -108,7 +108,7 @@ export function stellarVillageAdapter(load=async()=>{
  }
  return {
   services,
-  presence:options=>stellarVillagePresence(options,()=>wallet),
+  presence:options=>stellarVillagePresence(options,visitWallet),
   findVisit:async({account,search})=>findEstateVisitStellar({account,search,wallet:await visitWallet()}),
   readVisitScene:async({account,owner})=>readEstateSceneStellar({account,owner,wallet:await visitWallet()}),
   readVisitPermission:async scope=>readOwnVisitPermissionStellar(scope,await visitWallet()),
@@ -144,13 +144,22 @@ export function stellarVillageAdapter(load=async()=>{
 
 function stellarVillagePresence({onVisitors,onStatus},getWallet){
  const blocks=createChatBlocks("stellar");
- let latest=[],verified=false;
+ let latest=[],verified=false,chatEnabled=false;
  const publish=()=>onVisitors(latest.map(v=>blocks.blocked(v)?{...v,chat:undefined,chatBlocked:true}:v));
  const room=createStellarPresence({
   role:"Village",onStatus,
-  onChatState:state=>{verified=state.verified;},
+  onChatState:state=>{verified=state.verified;chatEnabled=state.enabled;},
   onVisitors:list=>{latest=list.map(v=>({...v,x:v.x*31/19}));publish();}
  });
+ async function signChat(wallet,fields){
+  for(let attempt=0;attempt<8;attempt++){
+   try{return await wallet.signChat(fields);}
+   catch(error){
+    if(attempt===7||!/in progress/i.test(error?.message??""))throw error;
+    await new Promise(resolve=>setTimeout(resolve,150));
+   }
+  }
+ }
  return {...room,
   tick:(x,z,now)=>room.tick({x:x*19/11,z:z*31/11},now),
   chatPeers:()=>latest.filter(v=>v.chat&&!blocks.blocked(v)),
@@ -166,10 +175,15 @@ function stellarVillagePresence({onVisitors,onStatus},getWallet){
    return room.report(peer.id,peer.chat[0],reason);
   },
   needsVerification:()=>!verified,
+  chatEnabled:()=>chatEnabled,
   async verify(){
-   const wallet=getWallet();
-   if(!wallet?.account()||wallet.pending())throw Error("Connect your wallet first");
-   await room.verifyChat(wallet.account(),fields=>wallet.signChat(fields));
+   const wallet=await getWallet();
+   if(!wallet?.account()||wallet.pending()||typeof wallet.signChat!=="function")throw Error("Connect your wallet first");
+   if(!chatEnabled){
+    for(let attempt=0;attempt<20&&!chatEnabled;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+    if(!chatEnabled)throw Error("Chat verification unavailable");
+   }
+   await room.verifyChat(wallet.account(),fields=>signChat(wallet,fields));
   }
  };
 }

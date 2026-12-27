@@ -13,9 +13,10 @@ test('Stellar endpoint is isolated, anonymous, same-origin and rate-limited',asy
  assert.notEqual(stellarPresenceNamespace('production','Farmer'),presenceNamespace('production','v013'));
  assert.notEqual(stellarPresenceNamespace('production','Farmer'),stellarPresenceNamespace('preview','Farmer'));
  assert.notEqual(stellarPresenceNamespace('production','Farmer'),stellarPresenceNamespace('production','Chef'));
- for(const patch of [{wallet:'GABC'},{chat:'hi'},{role:'arbitrary'},{x:8},{estateOwner:'x'}])assert.equal((await invoke({...body,...patch})).code,400);
- assert.equal((await invoke(body,'https://evil.test')).code,403);assert.equal(calls.length,2);
- limit=0;assert.equal((await invoke(body)).code,429);assert.equal(calls.length,3);
+ for(const patch of [{wallet:'GABC'},{role:'arbitrary'},{x:8},{estateOwner:'x'}])assert.equal((await invoke({...body,...patch})).code,400);
+ const unverified=await invoke({...body,chat:'hi'});assert.equal(unverified.code,200);assert.equal(unverified.value.chatEnabled,true);assert.equal(unverified.value.chatRejected,true);
+ assert.equal((await invoke(body,'https://evil.test')).code,403);assert.equal(calls.length,5);
+ limit=0;assert.equal((await invoke(body)).code,429);assert.equal(calls.length,6);
 });
 test('opt-in client throttles, removes stale peers, and never shares wallet or identity',async()=>{
  let calls=[],visitors=[],status='',fail=false;
@@ -41,15 +42,31 @@ test('chat client verifies only locally reconstructed room challenge and never s
  assert.equal(p.say('Hi'),true);await p.tick({x:0,z:0},5000);assert.equal(calls.at(-1).chat,'Hi');assert.equal(calls.at(-1).account,undefined);
  p.stop();assert.equal(p.say('Hi'),false);
 });
-test('production cannot enable unfinished chat even with flag',async()=>{
- const handler=createStellarPresenceHandler({env:{VERCEL_ENV:'production',STELLAR_CHAT_ENABLED:'true'},makeStore:()=>{throw Error('Must not access store');}});
- let code;await handler({method:'POST',headers:{host:'example.test',origin:'https://example.test'},body:{op:'chat-begin',token,role:'Village',account:'G'+'A'.repeat(55)}},{setHeader(){},status(n){code=n;return this;},json(){}});
- assert.equal(code,400);
+import {generateKeyPairSync} from 'node:crypto';
+function stellarAddress(key){
+ const b=Buffer.concat([Buffer.from([48]),key.export({format:'der',type:'spki'}).subarray(-32),Buffer.alloc(2)]);
+ let crc=0;for(const value of b.subarray(0,33)){crc^=value<<8;for(let i=0;i<8;i++)crc=((crc<<1)^((crc&0x8000)?0x1021:0))&0xffff;}b.writeUInt16LE(crc,33);
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let acc=0,bits=0,out='';for(const x of b){acc=(acc<<8)|x;bits+=8;while(bits>=5){bits-=5;out+=alphabet[(acc>>bits)&31];}}return out;
+}
+test('production Public Village chat can begin a wallet challenge unless explicitly disabled',async()=>{
+ const account=stellarAddress(generateKeyPairSync('ed25519').publicKey),calls=[];
+ const invoke=async(env,body)=>{
+  let code,value;
+  const handler=createStellarPresenceHandler({env:{PRESENCE_RATE_SECRET:'ci-test-secret-long',...env},getSource:()=>'192.0.2.10',makeStore:()=>async c=>{calls.push(c);if(c[0]==='EVAL'||c[2]===1)return 1;if(c[0]==='SET')return 'OK';return 1;}});
+  await handler({method:'POST',headers:{host:'example.test',origin:'https://example.test'},body},{setHeader(){},status(n){code=n;return this;},json(v){value=v;return v;}});
+  return {code,value};
+ };
+ const begin={op:'chat-begin',token,role:'Village',account};
+ const enabled=await invoke({VERCEL_ENV:'production'},begin);
+ assert.equal(enabled.code,200);assert.equal(enabled.value.nonce.length,64);assert.match(enabled.value.message,/Growhaven Stellar Testnet chat key verification v1/);
+ assert.match(calls.find(c=>c[0]==='SET')[1],/growhaven:presence:production:stellar-testnet-v1:village:chat:/);
+ assert.equal((await invoke({VERCEL_ENV:'production',STELLAR_CHAT_ENABLED:'false'},begin)).code,400);
+ assert.equal((await invoke({VERCEL_ENV:'preview'},begin)).code,400);
 });
 
 import {createStellarModerationHandler} from '../../../api/stellar-chat-moderation.mjs';
-test('moderation operator rejects browser origins, invalid bearer and production',async()=>{
+test('moderation operator rejects browser origins and invalid bearer, including production',async()=>{
  const env={VERCEL_ENV:'preview',STELLAR_CHAT_ENABLED:'true',STELLAR_CHAT_REPORT_SECRET:'s'.repeat(32),STELLAR_CHAT_MODERATOR_TOKEN:'m'.repeat(32)};
  const invoke=async(e,headers)=>{let code;await createStellarModerationHandler({env:e,clock:()=>86400000,makeStore:()=>async()=>[]})({method:'POST',headers:{'content-type':'application/json',...headers},body:{op:'list',day:1}},{setHeader(){},status(n){code=n;return this;},json(){}});return code;};
- const auth={authorization:'Bearer '+env.STELLAR_CHAT_MODERATOR_TOKEN};assert.equal(await invoke(env,auth),200);assert.equal(await invoke(env,{}),403);assert.equal(await invoke(env,{...auth,origin:'https://example.test'}),403);assert.equal(await invoke({...env,VERCEL_ENV:'production'},auth),403);
+ const auth={authorization:'Bearer '+env.STELLAR_CHAT_MODERATOR_TOKEN};assert.equal(await invoke(env,auth),200);assert.equal(await invoke(env,{}),403);assert.equal(await invoke(env,{...auth,origin:'https://example.test'}),403);assert.equal(await invoke({...env,VERCEL_ENV:'production'},auth),200);assert.equal(await invoke({VERCEL_ENV:'production'},auth),403);
 });

@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
+import {stellarChatMessage} from '../../../app/chain/stellar-chat-message.mjs';
 // Only the wallet/RPC boundary is replaced. Use the actual built page and controller.
 const fixture=`
 export async function readPublicOrders(){return {ledger:1,records:[]};}
@@ -14,6 +15,10 @@ export function createStellarBrowserWallet(){
   if(expected!==actor)throw Error('Account changed');
   p=JSON.parse(sessionStorage.getItem('fixture-profile'));
   return account=actor;
+ },signChat:async fields=>{
+  if(!account||fields?.account!==account)throw Error('Connect your wallet first');
+  window.chatSigned=fields;window.chatSignCount=(window.chatSignCount??0)+1;
+  return 'f'.repeat(128);
  },disconnect:()=>{account=null;},
  marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
@@ -40,9 +45,19 @@ export function createStellarBrowserWallet(){
 }
 `;
 const root=resolve('dist'),types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml'};
+const chatNonce='c'.repeat(64);let chatVerified=false,lastChat=null;
+async function readBody(req){const chunks=[];for await(const chunk of req)chunks.push(chunk);return Buffer.concat(chunks).toString('utf8');}
 const server=createServer(async(req,res)=>{
  try{const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/api/stellar-presence'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({state:'ok',visitors:[{id:'b'.repeat(64),x:1,z:2}]}));return;}
+ if(path==='/api/stellar-presence'){
+  const origin='http://'+req.headers.host,body=JSON.parse(await readBody(req)||'{}');
+  res.setHeader('Content-Type','application/json');
+  if(body.op==='chat-begin'){res.end(JSON.stringify({nonce:chatNonce,message:stellarChatMessage({origin,role:body.role,account:body.account,nonce:chatNonce})}));return;}
+  if(body.op==='chat-finish'){chatVerified=body.signature==='f'.repeat(128);res.end(JSON.stringify({label:'Key '+'e'.repeat(16)}));return;}
+  if(body.op==='leave'){chatVerified=false;res.end(JSON.stringify({state:'left'}));return;}
+  if(body.chat){if(!chatVerified){res.end(JSON.stringify({state:'ok',visitors:[{id:'b'.repeat(64),x:1,z:2}],chatEnabled:true,chatRejected:true}));return;}lastChat=body.chat;}
+  res.end(JSON.stringify({state:'ok',visitors:[{id:'b'.repeat(64),x:1,z:2,...(lastChat?{chat:[Date.now(),'Key eeeeeeeeeeeeeeee: '+lastChat]}:{})}],chatEnabled:true,chatRejected:false}));return;
+ }
  if(path==='/app/assets/stellar-wallet.mjs'){res.setHeader('Content-Type','text/javascript');res.end(fixture);return;}
  const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
  if(!file.startsWith(root+'/')){res.statusCode=403;res.end();return;}
@@ -173,5 +188,32 @@ try{
    console.log('PASS '+viewport.width+' '+role+' onboarding, starter and shared scene');
    await page.close();
   }
+ }
+ {
+  const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});
+  await page.addInitScript(()=>{
+   sessionStorage.setItem('growhaven:stellar:connected','G'+'A'.repeat(55));
+   sessionStorage.setItem('fixture-profile',JSON.stringify({username:'demo_chef_01',gender:['Female'],role:['Selected',['Chef']],starter:['Claimed',{}],coin:20,property_nft:7,character_nft:6,facility_slots:3,warehouse:24,inventory:{}}));
+  });
+  await page.goto(origin+'/app/village.html?network=stellar&realm=v013');
+  await page.locator('#village-loading').waitFor({state:'hidden',timeout:90000});
+  await page.locator('#village-menu-toggle').click();
+  await page.locator('#village-menu-community-open').click();
+  const community=page.locator('.community-tools');if(!await community.evaluate(e=>e.open))await community.locator(':scope > summary').click();
+  await page.locator('#presence-status').getByText('Public Village',{exact:false}).waitFor({timeout:45000});
+  await page.locator('.local-chat').waitFor({state:'visible',timeout:45000});
+  await page.getByRole('button',{name:'Verify chat',exact:true}).waitFor({state:'visible'});
+  await page.getByRole('button',{name:'Verify chat',exact:true}).click();
+  await page.locator('.local-chat [role=status]').getByText('Verified. Send your message when ready.').waitFor({timeout:15000});
+  await page.getByRole('button',{name:'Say',exact:true}).waitFor({state:'visible',timeout:10000});
+  assert.equal(await page.evaluate(()=>window.chatSignCount),1);
+  assert.equal(await page.evaluate(()=>window.chatSigned?.role),'Village');
+  await page.locator('.local-chat input[aria-label="Local chat"]').fill('Hello from Stellar');
+  await page.getByRole('button',{name:'Say',exact:true}).click();
+  await page.locator('.local-chat [role=status]').getByText('Queued for local chat').waitFor({timeout:5000});
+  assert.deepEqual(errors,[]);
+  console.log('PASS Stellar Public Village Verify chat signs with the connected wallet and queues a message');
+  await page.close();
  }
 }finally{await browser?.close();server.close();}

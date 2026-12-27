@@ -11,8 +11,13 @@ function claimedRole(player){
  return claimed?role:null;
 }
 
+function publicCrop(state){
+ const crop=state?.[0]==="Active"?state[1]:null;
+ return {ready:Number(crop?.ready??0),started:Number(crop?.started??0),watered:crop?.watered===true,fertilized:crop?.fertilized===true};
+}
+
 function visitVisual(player,role){
- if(role==="Farmer")return {plots:fieldCards(player).map(({value:slot,item})=>({slot,item:item??"",ready:Number((slot===0?player.crop:player.extra_crops?.[slot])?.[1]?.ready??0),watered:false,fertilized:false}))};
+ if(role==="Farmer")return {plots:fieldCards(player).map(({value:slot,item})=>({slot,item:item??"",...publicCrop(slot===0?player.crop:player.extra_crops?.[slot])}))};
  if(role==="Rancher")return {animals:animalCards(player).map(({value:slot,kind})=>({id:player.animal_nfts[slot],kind,ready:Number(player.animals?.[slot]?.ready??0)}))};
  const jobs=jobCards(player).map(({value:slot,item})=>({slot,item:item??"",ready:Number(player.jobs?.[slot]?.ready??0)}));
  if(role==="Chef")return {jobs,cafeOpen:player.cafe?.open===true};

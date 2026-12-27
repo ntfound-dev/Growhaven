@@ -63,3 +63,20 @@
 .estate-visit-scene header button{flex:none;max-width:46%;white-space:normal}
 .estate-visit-scene .visit-presence-status{overflow-wrap:anywhere}
 @media(max-height:480px) and (orientation:landscape){.estate-visit-scene{height:calc(100dvh - 16px);padding:6px;gap:4px}.estate-visit-scene .visit-pad{width:68px;height:68px;bottom:12px;left:12px}.estate-visit-scene header strong{font-size:16px}}
+
+.estate-visit-scene[data-realm="stellar"][open]{
+ display:block;position:fixed;inset:0;width:100%;height:100dvh;margin:0;
+ border:0;border-radius:0;padding:0;box-shadow:none;
+}
+.estate-visit-scene[data-realm="stellar"] .visit-canvas{position:absolute;inset:0;border-radius:0;outline:none}
+.estate-visit-scene[data-realm="stellar"] header{
+ position:absolute;z-index:1;pointer-events:none;align-items:flex-start;
+ top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));
+}
+.estate-visit-scene .visit-identity{
+ min-width:0;padding:8px 14px;background:var(--paper-paper);border:2px solid var(--paper-wood);
+ border-radius:10px;box-shadow:0 3px 0 var(--paper-frame-shadow);pointer-events:auto;
+}
+.estate-visit-scene .visit-identity p{margin-top:2px;color:var(--paper-wood)}
+.estate-visit-scene[data-realm="stellar"] header button{pointer-events:auto;padding:8px 14px;box-shadow:0 3px 0 var(--paper-frame-shadow)}
+.estate-visit-scene[data-realm="stellar"] .visit-pad{bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left))}

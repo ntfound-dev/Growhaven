@@ -55,6 +55,7 @@ export function ranchStationBlock(point,choice,data,stock,now){
  if(action==="FillLivestockWater")return data.water>=data.capacity?"Trough full":lacks("water");
  const a=Number.isInteger(point.slot)?data.animals?.[point.slot]:data.animals?.find(a=>a.id===args[0]),c=a?.status;
  if(!a||a.id!==args[0])return "Animal changed";
+ if(a.price==null)return "Listing status unavailable. Refresh to check.";
  if(a.price!==0)return "Animal listed for sale";
  if(!c||c.legacy||c.kind!==point.kind)return "Enable care in Animal care";
  switch(action){

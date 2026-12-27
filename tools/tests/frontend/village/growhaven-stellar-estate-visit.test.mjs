@@ -38,3 +38,13 @@ test("Stellar visits stay closed without permission and reject Gno routing scope
  assert.equal(validVisitScene({realm:"stellar",visitor,owner,access:"visitor",canProduce:false,role:"Farmer",height:12,visual:{plots:[]}},visitor,owner),true);
  assert.equal(validVisitScene({realm:"v013",visitor,owner,access:"visitor",canProduce:false,role:"Farmer",height:12,visual:{plots:[]}},visitor,owner),false);
 });
+
+test("public fields keep the confirmed growth clock and water state for each owned slot",async()=>{
+ const player={...farmer,land_nfts:{2:77},extra_crops:{2:["Active",{item:"corn",ready:"350",started:"230",watered:true,fertilized:true}]}};
+ const scene=await readEstateSceneStellar({account:visitor,owner,wallet:wallet({player})});
+ assert.deepEqual(scene.visual.plots,[
+  {slot:0,item:"wheat",ready:200,started:0,watered:false,fertilized:false},
+  {slot:2,item:"corn",ready:350,started:230,watered:true,fertilized:true}
+ ]);
+ assert.equal(scene.canProduce,false);
+});

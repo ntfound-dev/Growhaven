@@ -1,3 +1,4 @@
+import {readRanchListings} from "./stellar-ranch-listings.mjs";
 import {stellarServices} from "./stellar-services.mjs";
 import {reviewStellarAction} from "./stellar-review.mjs";
 import {gameplayProfile,stellarCommand,confirmStellar,maxFeeStroops} from "./stellar-gameplay.mjs";
@@ -48,6 +49,7 @@ export function stellarVillageAdapter(load=async()=>{
   try{player={...player,tool_equipped:await wallet.read("tool_equipped",[account])};}catch{/* Older World deployments omit the getter; tools stay usable. */}
   if(wallet.account()!==account)throw Error("Wallet account changed");
   current=villageProfile(account,player);
+  if(current.ranch)await readRanchListings(wallet,current);
   if(height)current.height=height;
   if(typeof wallet.marketPage==="function"&&globalThis.location?.pathname.endsWith("/village.html")&&!new URLSearchParams(location.search).has("estate")){
    try{

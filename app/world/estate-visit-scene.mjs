@@ -1,3 +1,5 @@
+import {mountFarmMeadow} from "./farm-meadow.mjs";
+import {farmerRoads} from "../professions/farmer/farm-workspaces.mjs";
 import {createChatBubble} from "../village/chat-bubble.mjs";
 import {mountLocalChat} from "../village/local-chat.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "./landscape-profile.mjs";
@@ -5,9 +7,9 @@ import {buildFarmCottage} from "./farm-cottage.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
 import {createFarmFoodModels} from "./farm-food-models.mjs";
 import {createGableRoof} from "./scene-meshes.mjs";
-import {makeAtmosphere,distantWoodland} from "./environment.mjs";
-import {treeKind,buildCanopy,buildTreeTrunk} from "./vegetation.mjs";
-import {mountNightLighting,buildPlotLantern} from "./night-lighting.mjs";
+import {makeAtmosphere,distantWoodland,seeded} from "./environment.mjs";
+import {treeKind,buildCanopy,buildTreeTrunk,groundCoverSites,buildGroundCover} from "./vegetation.mjs";
+import {mountNightLighting,buildPlotLantern,roadsideLampSites,buildRoadLantern} from "./night-lighting.mjs";
 import {createPresence} from "../village/village-presence.mjs";
 import {presenceAppearance} from "../player/presence-appearance.mjs";
 import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate-presence-peers.mjs";
@@ -15,7 +17,12 @@ export {estateWirePosition,estateGuestPosition};
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
 import {validStellarAccount} from "../chain/estate-visit-stellar.mjs";
-import {CROPS} from "../professions/farmer/crops.mjs";
+import {createFieldVisuals} from "../professions/farmer/field-visuals.mjs";
+import {fieldVisualCrop} from "../professions/farmer/unified-fields.mjs";
+import {growth} from "../professions/farmer/farm.mjs";
+import {createWorldGround,createWorldRoads,createWorldVisuals} from "./world-visuals.mjs";
+import {landscapeClear} from "./nature.mjs";
+import {blocked,rect} from "./rooms.mjs";
 import {worldInput,stick} from "../ui/controls.mjs";
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
 import {mountEstatePaths} from "./estate-paths.mjs";
@@ -43,20 +50,22 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  const host=dialog.querySelector(".visit-canvas"),pad=dialog.querySelector(".visit-pad");
  const renderer=new T.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
- const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);
- const camera=new T.PerspectiveCamera(46,1,.1,145);
- const hemisphere=new T.HemisphereLight(0xfff1d8,0x657b55,2.2);scene.add(hemisphere);scene.fog=new T.Fog(0xdce7ca,48,140);
- const light=new T.DirectionalLight(0xffefd4,2);light.position.set(8,16,12);scene.add(light);
+ const scene=new T.Scene();
+ const {camera,hemisphere,sun:light,resizeCamera}=createWorldVisuals(T,scene,renderer,{mobile:true});
  const layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
  const landscape=landscapeProfile(view.role);renderer.domElement.dataset.landscape=landscape.id;
  const atmosphere=makeAtmosphere(T,scene,{role:landscape.id,mobile:true,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,sun:light,hemisphere});
  function mesh(geo,color,x,y,z,parent=scene){
-  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
  }
  const box=(w,h,d,c,x,y,z,parent)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,parent);
  const ball=(r,c,x,y,z,parent)=>mesh(new T.SphereGeometry(r,10,8),c,x,y,z,parent);
- box(edge*2+1,.2,edge*2+1,0x8da96c,0,-.12,0);
- if(!layout.estate)for(const r of layout.roads){const road=box(r.w,.035,r.d,0xd4bc8d,r.x,.015,r.z);road.rotation.y=r.yaw??0;}
+ const ground=createWorldGround(T,scene,renderer);
+ ground.material.color.setHex(landscape.grass);
+ if(view.role==="Rancher")createWorldRoads(T,scene,renderer,layout.roads);
+ const meadow=view.role==="Farmer"?mountFarmMeadow({
+  T,scene,renderer,rand:seeded(121),mobileRender:true,fullMode:true,reducedMotion:matchMedia("(prefers-reduced-motion: reduce)").matches
+ }):null;
  const homeGroup=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
  const homeMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p),homeBox=(p,x,y,z,w,h,d,c)=>box(w,h,d,c,x,y,z,p),homeBall=(p,x,y,z,r,c)=>ball(r,c,x,y,z,p);
  const food=createFarmFoodModels({T,box:homeBox,mesh:homeMesh,ball:homeBall}),roof=createGableRoof(T,homeMesh);
@@ -89,45 +98,70 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
   mountVisitEstateDecor(T,scene,layout,obstacles,paths);
   mountEstatePaths(T,scene,renderer,layout.estate.roads.concat(paths));
  }
+ if(!layout.estate){
+  const clear=(x,z,r)=>landscapeClear(x,z,r,true)&&!blocked(x,z,obstacles,r)&&Math.hypot(x-layout.spawn.x,z-layout.spawn.z)>1.4;
+  for(const {x,z} of roadsideLampSites(layout.roads,clear)){
+   buildRoadLantern(T,homeGroup(x,z),homeMesh,homeBox);
+   obstacles.push(rect(x,z,.56,.56));
+  }
+  buildGroundCover(T,scene,groundCoverSites({edge,count:64,clear,flowerRate:landscape.flowerRate}));
+ }
  const plantMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p);
  for(let i=0;i<16;i++){const a=i*Math.PI/8,r=edge+1.6,root=new T.Group(),kind=treeKind(landscapeTreeVariant(landscape,i));root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(root);buildTreeTrunk(T,root,plantMesh,kind,i);const crown=new T.Group();root.add(crown);crown.position.y=kind.height*.72;buildCanopy(T,crown,plantMesh,kind,{mobile:true,variant:i});}
  distantWoodland(T,scene,edge,landscape.id);const nightLighting=mountNightLighting(T,scene,{mobile:true});
  // Confirmed snapshot markers on shared map coordinates, not live host activity.
  let snapshotGroup=null,snapshotHeight=0,snapshotKey=null;
- function disposeGroup(group){group?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group?.removeFromParent();}
+ let updateGrowth=null,nextGrowthCheck=0;
+ function disposeGroup(group){group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});group?.removeFromParent();}
  function drawSnapshot(next){
-  const cells=visitCells(next),group=new T.Group();
+  const cells=visitCells(next),group=new T.Group(),plants=[];
   const drawBox=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,group),drawBall=(r,c,x,y,z)=>ball(r,c,x,y,z,group),drawMesh=(g,c,x,y,z)=>mesh(g,c,x,y,z,group);
   const jobRole=next.role==="Chef"||next.role==="Craftsman";
-  try{for(const {entry,x,z} of cells){
-  if(next.role==="Farmer"){
-   drawBox(2.25,.18,2.25,entry.watered?0x765133:0x9d7046,x,.09,z);
-   if(entry.item){const color=CROPS[String(entry.item).toLowerCase()]?.color??0x79a75d;
-    for(const dx of [-.62,0,.62])for(const dz of [-.62,.62]){
-     drawBox(.08,.45,.08,0x54813e,x+dx,.38,z+dz);
-     drawBall(.20,color,x+dx,.64,z+dz);
+  const fields=next.role==="Farmer"&&cells.length?createFieldVisuals({
+   T,renderer,mat:color=>new T.MeshStandardMaterial({color}),box:homeBox,mesh:homeMesh,rand:seeded(5317)
+  }):null;
+  try{
+   if(next.role==="Farmer")createWorldRoads(T,group,renderer,farmerRoads(layout.roads,cells));
+   for(const {entry,x,z} of cells){
+    if(fields){
+     const root=new T.Group();root.position.set(x,0,z);group.add(root);
+     const bed=fields.bed(root);
+     if(entry.watered)for(const part of [bed.soil,...bed.rows])part.material=fields.wetSoil;
+     buildPlotLantern(T,root,homeMesh,homeBox,1.70,-1.56,"farmer:plot:"+entry.slot);
+     if(entry.item){
+      const crop=fieldVisualCrop(entry.item);
+      const plant={crop,planted:entry.started?entry.started*1000:undefined,ready:entry.ready*1000,watered:entry.watered};
+      const indices=bed.crops.map((_,i)=>i);
+      let previous=-1;
+      plants.push(now=>{
+       const stage=growth(plant,now);
+       if(stage!==previous)fields.render(bed,crop,stage,indices);
+       previous=stage;
+      });
+     }
+    }else if(next.role==="Rancher"){
+     drawBox(2.3,.12,2.3,0xaac17e,x,.06,z);
+     const kind=String(entry.kind??"").toLowerCase(),hen=/hen|chicken/.test(kind),bee=/bee|hive|colony/.test(kind);
+     if(bee){for(let i=0;i<3;i++)drawBox(.84,.24,.65,0xd2a651,x,.2+i*.24,z);}
+     else if(hen){drawBall(.31,0xf4e8c9,x,.34,z);drawBall(.17,0xeed8a0,x,.64,z-.17);drawBall(.08,0xb64a3e,x,.79,z-.17);}
+     else{drawBox(1.05,.58,.61,0xe9dcc3,x,.58,z);drawBox(.4,.43,.44,0xb58b64,x+.66,.72,z);for(const dx of [-.35,.35])for(const dz of [-.21,.21])drawBox(.13,.37,.13,0x795740,x+dx,.2,z+dz);}
+    }else if(jobRole){
+     drawBox(2,.15,1.6,0xdec39c,x,.07,z);drawBox(1.55,.15,.75,0x88613f,x,.88,z);
+     for(const dx of [-.6,.6])drawBox(.15,.8,.56,0x765237,x+dx,.42,z);
+     if(next.role==="Chef"){drawMesh(new T.CylinderGeometry(.35,.25,.26,12),0x737b75,x,1.08,z);drawBall(.15,0xd8aa63,x,1.23,z);}
+     else{drawBox(.65,.24,.35,0x65727a,x,1.08,z);drawBox(.14,.16,.65,0xa47645,x+.45,1.05,z);}
     }
    }
-  }else if(next.role==="Rancher"){
-   drawBox(2.3,.12,2.3,0xaac17e,x,.06,z);
-   const kind=String(entry.kind??"").toLowerCase(),hen=/hen|chicken/.test(kind),bee=/bee|hive|colony/.test(kind);
-   if(bee){for(let i=0;i<3;i++)drawBox(.84,.24,.65,0xd2a651,x,.2+i*.24,z);}
-   else if(hen){drawBall(.31,0xf4e8c9,x,.34,z);drawBall(.17,0xeed8a0,x,.64,z-.17);drawBall(.08,0xb64a3e,x,.79,z-.17);}
-   else{drawBox(1.05,.58,.61,0xe9dcc3,x,.58,z);drawBox(.4,.43,.44,0xb58b64,x+.66,.72,z);for(const dx of [-.35,.35])for(const dz of [-.21,.21])drawBox(.13,.37,.13,0x795740,x+dx,.2,z+dz);}
-  }else if(jobRole){
-   drawBox(2,.15,1.6,0xdec39c,x,.07,z);drawBox(1.55,.15,.75,0x88613f,x,.88,z);
-   for(const dx of [-.6,.6])drawBox(.15,.8,.56,0x765237,x+dx,.42,z);
-   if(next.role==="Chef"){drawMesh(new T.CylinderGeometry(.35,.25,.26,12),0x737b75,x,1.08,z);drawBall(.15,0xd8aa63,x,1.23,z);}
-   else{drawBox(.65,.24,.35,0x65727a,x,1.08,z);drawBox(.14,.16,.65,0xa47645,x+.45,1.05,z);}
-  }
- }
+   const update=now=>{for(const draw of plants)draw(now);};
+   update(Date.now());
+   updateGrowth=plants.length?update:null;
   }catch(e){disposeGroup(group);throw e;}
   return group;
  }
  function refresh(next){
   if(!validVisitScene(next,view.visitor,view.owner)||next.role!==view.role||next.height<snapshotHeight)throw Error("Invalid estate snapshot update");
   const key=JSON.stringify(next.visual);
-  if(key!==snapshotKey){const group=drawSnapshot(next);scene.add(group);disposeGroup(snapshotGroup);snapshotGroup=group;snapshotKey=key;}
+  if(key!==snapshotKey){const group=drawSnapshot(next);scene.add(group);disposeGroup(snapshotGroup);snapshotGroup=group;snapshotKey=key;nightLighting.invalidate();}
   snapshotHeight=next.height;return snapshotHeight;
  }
  refresh(view);
@@ -153,7 +187,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  const pointerMove=e=>{if(e.pointerId!==pointer)return;const r=pad.getBoundingClientRect();analog=stick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width/2);};
  const pointerDown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);pointerMove(e);};
  const pointerUp=e=>{if(e.pointerId===pointer)clear();};
- function resize(){const r=host.getBoundingClientRect();if(r.width<1||r.height<1)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+ function resize(){const r=host.getBoundingClientRect();if(r.width<1||r.height<1)return;renderer.setSize(r.width,r.height,false);resizeCamera(r.width,r.height);}
  function loop(now){
   if(disposed)return;
   if(!isCurrent()){onInvalid();return;}
@@ -166,7 +200,12 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
   const wire=estateWirePosition(player.position,edge-.5);
   void presence.tick(wire.x,wire.z,now,()=>presenceAppearance(player.rotation.y,local.parts));
   peers.tick(now,dt);bubble.tick(now);
-  camera.position.set(next.x,8,next.z+10);camera.lookAt(next.x,0,next.z);
+  camera.position.set(next.x,5.7,next.z+6.8);camera.lookAt(next.x,.62,next.z-1.6);
+  if(updateGrowth&&now>=nextGrowthCheck){
+   updateGrowth(Date.now());
+   nextGrowthCheck=now+500;
+  }
+  meadow?.meadowWind(now/1000);
   const sky=atmosphere.update(camera,now/1000,{dt,player:player.position});nightLighting.update(sky,player.position,now);renderer.render(scene,camera);frame=requestAnimationFrame(loop);
  }
  host.append(renderer.domElement);renderer.domElement.setAttribute("aria-label","Read-only estate snapshot in 3D");
@@ -174,5 +213,5 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  window.addEventListener("blur",clear);document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leavePresence);
  pad.addEventListener("pointerdown",pointerDown);pad.addEventListener("pointermove",pointerMove);pad.addEventListener("pointerup",pointerUp);pad.addEventListener("pointercancel",pointerUp);pad.addEventListener("lostpointercapture",pointerUp);
  const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(loop);
- return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();composer.destroy();bubble.clear();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}renderer.dispose();renderer.domElement.remove();}};
+ return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();composer.destroy();bubble.clear();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}light.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

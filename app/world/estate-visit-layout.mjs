@@ -10,7 +10,7 @@ import {WORLD_LIMIT,rect,blocked} from "./rooms.mjs";
 export function visitLayout(role){
  const houses=farmHouses(true).map(h=>({...h,w:6.2,d:5.6,kind:h.variant?"warehouse":"home"}));
  const roads=farmRoads(true);
- if(role==="Farmer")return {edge:WORLD_LIMIT,spawn:{x:0,z:23},roads,buildings:houses,districts:[]};
+ if(role==="Farmer")return {edge:WORLD_LIMIT,spawn:{x:V012_FIELD_SLOTS[0].x+1.9,z:0},roads,buildings:houses,districts:[]};
  if(role==="Rancher")return {edge:WORLD_LIMIT,spawn:RANCH_SPAWN,roads:ranchRoads(roads),buildings:houses,districts:RANCH_DISTRICTS,fences:RANCH_DISTRICTS.flatMap(ranchFenceSegments),fixtures:[{...HEN_HOUSE,kind:"henHouse"},{...HEN_FEED,kind:"feed"},{...HEN_WATER,kind:"water"},{...BEE_WATER,kind:"water"}]};
  if(role!=="Chef"&&role!=="Craftsman")throw Error("Unknown estate layout");
  const layout=professionScene(true,true,role.toLowerCase());

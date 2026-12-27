@@ -40,24 +40,41 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    if(token!==epoch||scope()?.account!==account||!visible)return;
    if(!validVisitScene(scene,account,view.owner)||scene.role!==view.role)throw Error("Invalid estate scene");
    const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
+   const stellar=view.realm===STELLAR_VISIT_REALM;
+   if(stellar)dialog.setAttribute("data-realm",view.realm);
    const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
    title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
    const describe=height=>"Read-only property snapshot · block "+height+" · WASD / arrows or joystick. Production refreshes periodically."+(view.realm==="stellar"?"":" Shared presence is anonymous and optional.");
-   note.textContent=describe(scene.height);
+   function updateNote(height){
+    if(stellar)note.title=describe(height);
+    else note.textContent=describe(height);
+   }
+   updateNote(scene.height);
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
    const social=doc.createElement("div"),join=doc.createElement("button"),guestStatus=doc.createElement("p");social.className="visit-presence";join.className="visit-presence-toggle";join.type="button";join.disabled=true;join.textContent="Join shared guests";join.setAttribute("aria-pressed","false");guestStatus.className="visit-presence-status";guestStatus.setAttribute("role","status");guestStatus.textContent="Solo · anonymous presence off";social.append(join,guestStatus);
-   header.append(title,exit);dialog.append(header,note,social,canvas,pad);doc.body.append(dialog);
+   if(stellar){
+    const identity=doc.createElement("div");
+    identity.className="visit-identity";
+    note.textContent="Visiting · View only";
+    identity.append(title,note);header.append(identity,exit);
+    canvas.tabIndex=-1;canvas.setAttribute("role","region");
+    canvas.setAttribute("aria-label","Explore with WASD, arrow keys or joystick");
+    dialog.append(header,social,canvas,pad);
+   }else{
+    header.append(title,exit);dialog.append(header,note,social,canvas,pad);
+   }
+   doc.body.append(dialog);
    const visit={dialog,renderer:null,timer:null};activeVisit=visit;opened=visit;
    const current=()=>activeVisit===visit&&token===epoch&&scope()?.account===account&&visible&&dialog.open;
    const invalidate=()=>{if(activeVisit===visit){closeVisit();status.textContent="Visit ended · permission or wallet changed."; }};
    exit.onclick=closeVisit;dialog.addEventListener("close",()=>{if(activeVisit===visit)closeVisit();});
-   dialog.showModal();exit.focus();
+   dialog.showModal();if(stellar)canvas.focus({preventScroll:true});else exit.focus();
    const gender=verifiedAvatarGender(account,worldState()?.character);if(!gender)throw Error("Your character is still loading. Sync your profile and try again.");
    const renderer=await mountVisitScene(dialog,scene,{isCurrent:current,onInvalid:invalidate,gender});
    if(!current()){renderer?.destroy();return;}visit.renderer=renderer;
    // A revoked permission or lost RPC closes the snapshot rather than showing stale access.
    let checking=false;visit.timer=setInterval(async()=>{if(checking||!current())return;checking=true;
-    try{const next=await readScene({account,owner:view.owner});if(!current())return;const height=renderer.refresh(next);note.textContent=describe(height);status.textContent="Estate snapshot · block "+height;}
+    try{const next=await readScene({account,owner:view.owner});if(!current())return;const height=renderer.refresh(next);updateNote(height);status.textContent="Estate snapshot · block "+height;}
     catch{invalidate();}finally{checking=false;}
    },30000);
    status.textContent="Estate snapshot · block "+scene.height;

@@ -23,16 +23,27 @@ Judges can verify the live Protocol 30 Testnet deployment on-chain immediately:
 
 Node.js 24 and GNU Make recommended.
 
+Gno.land V0.1.3:
+
 ```sh
 make install
 make fe
 ```
 
-Optional local configuration: copy [`.env.example`](.env.example) to `.env`.
+Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
+
+Stellar Testnet V0.1.6 (built client; `make fe` serves the Gno source tree and does not enable Stellar):
+
+```sh
+make install
+make fe-stellar
+```
+
+Open http://localhost:4173/app/?network=stellar or http://localhost:4173/app/village.html?network=stellar&realm=v013. Live deployed client: [Play on Stellar Testnet](https://growhaven-pi.vercel.app/app/village.html?network=stellar&realm=v013).
+
+Optional local configuration: copy [`.env.example`](.env.example) to `.env`. Stellar Testnet contract IDs are compiled from `packages/wallet/stellar/networks.mjs`; copying `.env` is not required.
 
 Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/technical/gno/local-development.md) for prerequisites.
-
-Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
 ## Repository
 

@@ -26,7 +26,6 @@ async function open(){
 async function join(client){
  const {page}=client;
  const response=page.waitForResponse(r=>isPresence(r)&&r.request().postDataJSON()?.op==="update",{timeout:20000});
- await page.locator("#presence-toggle").click();
  const r=await response;assert.equal(r.status(),200,"Production admission failed");
  const data=await r.json();assert.equal(data.state,"ok");assert.equal(data.room,0);assert.equal(data.roomCount,1);
  await page.waitForFunction(()=>document.querySelector("#presence-status")?.textContent.includes("Village 1"),{},{timeout:20000});
@@ -65,7 +64,7 @@ try{
  for(const c of [a,b]){
   if(c===b){await c.page.locator("#village-menu-toggle").click();await c.page.locator("#village-menu-community-open").click();const details=c.page.locator(".community-tools");if(!await details.evaluate(e=>e.open))await details.locator(":scope > summary").click();}
   await c.page.locator("#presence-toggle").click();
-  await c.page.waitForFunction(()=>document.querySelector("#presence-status")?.textContent.includes("Solo"),{},{timeout:10000});
+  await c.page.waitForFunction(()=>/solo/i.test(document.querySelector("#presence-status")?.textContent??""),{},{timeout:10000});
  }
 }catch(error){failed=true;console.error("Production Village browser smoke failed:",String(error.message).split("\n")[0]);}
 finally{

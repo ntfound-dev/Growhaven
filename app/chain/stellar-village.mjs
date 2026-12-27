@@ -4,6 +4,7 @@ import {gameplayProfile,stellarCommand,confirmStellar,maxFeeStroops} from "./ste
 import {createChatBlocks} from "../village/chat-blocks.mjs";
 import {selectedChatMessage} from "../village/chat-selection.mjs";
 import {createStellarPresence} from "./stellar-presence.mjs";
+import {findEstateVisitStellar,readEstateSceneStellar,readOwnVisitPermissionStellar} from "./estate-visit-stellar.mjs";
 
 export const stellarVillage="./village.html?realm=v013&network=stellar";
 export const stellarAccount="./?network=stellar#account-setup";
@@ -96,9 +97,21 @@ export function stellarVillageAdapter(load=async()=>{
   return {account,realm:"stellar",chainId:"stellar-testnet"};
  }
  const unavailable=async()=>{throw Error("Open your wallet from the main menu to continue.");};
+ async function visitWallet(){
+  wallet??=await load();
+  if(!wallet.account()){
+   try{await resumeStellarAccount(wallet);}
+   catch{throw Error("Connect your own wallet first");}
+  }
+  if(!wallet.account())throw Error("Connect your own wallet first");
+  return wallet;
+ }
  return {
   services,
   presence:options=>stellarVillagePresence(options,()=>wallet),
+  findVisit:async({account,search})=>findEstateVisitStellar({account,search,wallet:await visitWallet()}),
+  readVisitScene:async({account,owner})=>readEstateSceneStellar({account,owner,wallet:await visitWallet()}),
+  readVisitPermission:async scope=>readOwnVisitPermissionStellar(scope,await visitWallet()),
   reader:{async village(){
    const {readPublicOrders}=await import("../assets/stellar-wallet.mjs");
    const page=await readPublicOrders();

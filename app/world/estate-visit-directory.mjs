@@ -2,6 +2,8 @@ import {verifiedAvatarGender} from "../player/player-avatar.mjs";
 import {findEstateVisitV015,readEstateSceneV015,readOwnVisitPermissionV015} from "../chain/estate-visit-v015.mjs";
 import {mountVisitScene,validVisitScene} from "./estate-visit-scene.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
+const STELLAR_VISIT_REALM="stellar";
+const visitRealm=scope=>scope?.realm===WORLD_V015_REALM||scope?.realm===STELLAR_VISIT_REALM?scope.realm:null;
 // Public directory preview only. Never substitutes a host's inventory or
 // wallet for the viewer's own scope, and never signs or changes profession.
 export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV015,readScene=readEstateSceneV015,readPermission=readOwnVisitPermissionV015,submitPermission}={}){
@@ -40,7 +42,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
    const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
    title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
-   const describe=height=>"Read-only property snapshot · block "+height+" · WASD / arrows or joystick. Production refreshes periodically. Shared presence is anonymous and optional.";
+   const describe=height=>"Read-only property snapshot · block "+height+" · WASD / arrows or joystick. Production refreshes periodically."+(view.realm==="stellar"?"":" Shared presence is anonymous and optional.");
    note.textContent=describe(scene.height);
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
    const social=doc.createElement("div"),join=doc.createElement("button"),guestStatus=doc.createElement("p");social.className="visit-presence";join.className="visit-presence-toggle";join.type="button";join.disabled=true;join.textContent="Join shared guests";join.setAttribute("aria-pressed","false");guestStatus.className="visit-presence-status";guestStatus.setAttribute("role","status");guestStatus.textContent="Solo · anonymous presence off";social.append(join,guestStatus);
@@ -64,7 +66,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
  }
 
  function reset(){closeVisit();epoch++;busy=false;permissionValue=null;permissionBusy=false;permissionNote.textContent="";input.value="";status.textContent="";result.replaceChildren();root.open=false;}
- function scope(){const s=worldState?.();return s?.scope?.realm===WORLD_V015_REALM&&!s.busy&&!s.pending?s.scope:null;}
+ function scope(){const s=worldState?.();return visitRealm(s?.scope)&&!s.busy&&!s.pending?s.scope:null;}
  function sync(show=true){
   const current=scope(),next=current?.account??null;
   if(next!==owner||!show&&visible){reset();owner=next;}
@@ -76,7 +78,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
   try{
    const view=await find({account:current.account,search:input.value});
    if(token!==epoch||scope()?.account!==current.account||!visible)return;
-   if(view.visitor!==current.account||view.realm!==WORLD_V015_REALM||view.access!=="visitor"||view.canProduce!==false)throw Error("Invalid visitor view");
+   if(view.visitor!==current.account||view.realm!==visitRealm(current)||view.access!=="visitor"||view.canProduce!==false)throw Error("Invalid visitor view");
    const scene=await readScene({account:current.account,owner:view.owner});
    if(token!==epoch||scope()?.account!==current.account||!visible)return;
    if(scene.visitor!==current.account||scene.owner!==view.owner||scene.role!==view.role||scene.access!=="visitor"||scene.canProduce!==false)throw Error("Invalid estate scene");

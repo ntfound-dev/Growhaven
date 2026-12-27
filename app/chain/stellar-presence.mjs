@@ -16,7 +16,7 @@ export function createStellarPresence({role,request=send,makeToken=()=>Array.fro
  let token=null,generation=0,nextAt=0,inflight=null,enabled=false,verified=false,queued=null,authBusy=false,expires=0,latest=[],reporting=false;
  const chatState=()=>onChatState({enabled,verified,busy:authBusy});
  const leave=old=>void Promise.resolve().then(()=>request({op:'leave',token:old,role})).catch(()=>{});
- function stop(message='Solo · presence off'){
+ function stop(message='Playing solo. You can rejoin anytime.'){
   const old=token,flight=inflight;token=null;generation++;nextAt=0;enabled=false;verified=false;queued=null;expires=0;latest=[];chatState();onVisitors([]);onStatus(message);
   if(old){if(flight)void flight.catch(()=>{}).then(()=>leave(old));else leave(old);}
  }

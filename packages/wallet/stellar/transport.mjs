@@ -1,4 +1,5 @@
 import {readMarketPage} from './market-page.mjs';
+import {readUsernameOwner,readVisitAllowed} from './visit-lookup.mjs';
 import {stellarChatMessage} from '../../../app/chain/stellar-chat-message.mjs';
 import {STELLAR_TESTNET as network} from './networks.mjs';
 import {encodeCommand,encodeRead} from './codec.mjs';
@@ -83,6 +84,8 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       return options.withLedger===true?{value,ledger:positiveInteger(sim.latestLedger)}:value;
     }),
     marketPage:(kind,before=null)=>run(async()=>{const a=account;await check(a);const result=await readMarketPage(sdk,rpc,kind,before);await check(a);return result;}),
+    lookupUsername:username=>run(async()=>{const a=account;await check(a);const result=await readUsernameOwner(sdk,rpc,username);await check(a);return result;}),
+    visitAllowed:owner=>run(async()=>{const a=account;await check(a);const result=await readVisitAllowed(sdk,rpc,owner);await check(a);return result;}),
     // Read-only bounded discovery. Event IDs are hints; current records are
     // simulated against the deployed Commerce contract before display or use.
     discoverTrades:(kind)=>run(async()=>{

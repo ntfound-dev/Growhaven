@@ -23,4 +23,10 @@ test('chat proof is bound to origin, room and token; nonce cannot replay',async(
  assert.equal(await stellarChatText({...cfg,text:'Hi'}),result.label+': Hi');assert.equal(await stellarChatText({...cfg,text:'a'.repeat(73)}),null);
  assert.equal(await stellarChatText({...cfg,namespace:'growhaven:presence:preview:stellar-testnet-v1:chef',text:'Hi'}),null);
  await revokeStellarChat(cfg);assert.equal(await stellarChatText({...cfg,text:'Hi'}),null);
+ const production={...cfg,namespace:'growhaven:presence:production:stellar-testnet-v1:village'};
+ const productionChallenge=await beginStellarChat({...production,account});
+ const productionSignature=sign(null,createHash('sha256').update('Stellar Signed Message:\n'+productionChallenge.message).digest(),privateKey).toString('base64');
+ assert.equal((await finishStellarChat({...production,nonce:productionChallenge.nonce,signature:productionSignature})).label,result.label);
+ assert.equal(await stellarChatText({...production,text:'Hi'}),result.label+': Hi');
+ assert.equal(await stellarChatText({...cfg,text:'Hi'}),null);
 });

@@ -1,4 +1,4 @@
-import {stellarModerationEnabled,listStellarReports,reviewStellarReport} from '../server/stellar-chat-moderation.mjs';
+import {stellarChatEnvironment,stellarModerationEnabled,listStellarReports,reviewStellarReport} from '../server/stellar-chat-moderation.mjs';
 import {moderatorAuthorized} from '../server/chat-moderation.mjs';
 import {createPresenceStore} from '../server/village-presence.mjs';
 // Operator-only endpoint: no browser cookie, wallet proof or visitor token authorizes reviews.
@@ -12,7 +12,7 @@ export function createStellarModerationHandler({env=process.env,clock=Date.now,m
    const raw=typeof req.body==='string'?req.body:JSON.stringify(req.body??null);if(Buffer.byteLength(raw)>1024||Number(req.headers['content-length']||0)>1024)return reply(413,{error:'Request too large'});
    const b=JSON.parse(raw);if(!b||!['list','review'].includes(b.op)||Object.keys(b).some(k=>!(b.op==='list'?['op','day','offset']:['op','day','id','decision','seconds']).includes(k)))throw Error('Invalid operation');
    const store=makeStore();if(!store)throw Error('Unavailable');
-   const args={store,day:b.day,now:clock()};return reply(200,b.op==='list'?await listStellarReports({...args,offset:b.offset}):await reviewStellarReport({...args,id:b.id,decision:b.decision,seconds:b.seconds}));
+   const args={store,environment:stellarChatEnvironment(env),day:b.day,now:clock()};return reply(200,b.op==='list'?await listStellarReports({...args,offset:b.offset}):await reviewStellarReport({...args,id:b.id,decision:b.decision,seconds:b.seconds}));
   }catch{return reply(400,{error:'Moderation operation unavailable'});}
  };
 }

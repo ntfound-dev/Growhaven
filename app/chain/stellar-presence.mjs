@@ -57,5 +57,5 @@ export function createStellarPresence({role,request=send,makeToken=()=>Array.fro
   try{const result=await request({op:'chat-report',token,role,evidence:visitor.reportEvidence,reason});if(stamp!==generation||!['reported','duplicate'].includes(result.status))throw Error('Report unavailable');return result.status;}
   finally{reporting=false;}
  }
- return {start,stop,tick,verifyChat,say,report,active:()=>!!token};
+ return {start,stop,tick,verifyChat,say,report,active:()=>!!token,chatEnabled:()=>enabled};
 }

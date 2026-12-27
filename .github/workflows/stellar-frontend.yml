@@ -45,6 +45,11 @@ on:
       - '!packages/wallet/stellar/**/*.md'
       - 'tools/script/frontend/build-frontend.mjs'
       - 'tools/tests/wallet/stellar-frontend.mjs'
+      - 'tools/tests/wallet/stellar-village-chat.mjs'
+      - 'app/village/local-chat.mjs'
+      - 'server/stellar-chat-auth.mjs'
+      - 'server/stellar-chat-moderation.mjs'
+      - 'api/stellar-presence.mjs'
       - '.github/workflows/stellar-frontend.yml'
   workflow_dispatch:
 permissions:
@@ -71,6 +76,7 @@ jobs:
       - run: node tools/tests/wallet/stellar-action-catalog.mjs
       - run: node tools/tests/wallet/stellar-estate-view.mjs
       - run: node tools/tests/wallet/shared-actions.mjs
+      - run: node tools/tests/wallet/stellar-village-chat.mjs
       - run: npm run build -- --stellar
       - run: bash tools/script/frontend/install-chromium.sh
       - run: node tools/tests/wallet/stellar-frontend.mjs

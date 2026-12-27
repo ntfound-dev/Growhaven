@@ -32,6 +32,16 @@ These materials are the profession starter grant, in addition to the eligible ba
 
 Optional GROW packs include Village Style (5 GROW), Adventurer (15), Founder (30), and Basic (15), Plus (35) and Pro (60) for each profession. Cosmetic packs change appearance; productive packs include equipment or additional capacity and supplies. Check your eligibility and the exact contents before buying; paid packs are not required to begin.
 
+### Auto-sign
+
+Every action in Growhaven is saved on-chain. Approving every click in your wallet can feel slow, so you can turn on **Auto-sign** for 20, 30, or 60 minutes. Choose how long the session should last and how many actions it may cover, then confirm to enable it. You can end the session whenever you want.
+
+On this Testnet screen, Auto-sign currently covers Rest, Sleep and Drink. Other actions still ask you to approve in your wallet.
+
+![Auto-sign session modal](assets/autosign-session.webp)
+
+*The Auto-sign window: pick a session length (20, 30, or 60 minutes), set the action limit, read the short safety note, and confirm to enable. This screenshot shows 20 minutes and an action limit of 60. The note on the window says only Rest, Sleep and Drink can use Auto-sign.*
+
 ## Working together
 
 A Farmer can sell wheat to a Chef, a Rancher supplies eggs and milk, and a Chef prepares meals for the whole village. A Craftsman makes parts and equipment that help businesses keep working. Ranchers can also supply manure for fertilizer, and Farmers can supply fiber for workshop materials. Cooperation makes your profession useful, not just profitable.
@@ -72,6 +82,46 @@ These screenshots follow one wheat cycle on FARMLAND NFT #7, from planting a see
 
 *Step 4: Harvest collects the crop into your inventory (Crops counter updates) and frees the plot.*
 
+### Rancher in practice
+
+These screenshots show a Rancher homestead: first the Compost station, then the Feed mill.
+
+**Step 1 — Compost.** Open the Compost station to turn collected Hen or Cow manure into Fertilizer.
+
+![Rancher homestead and Compost station](assets/rancher-step-1-homestead-compost.webp)
+
+*Step 1: The Rancher homestead with the Compost station open. Choose Hen Manure or Cow Manure to make Fertilizer. The Cattle barn and Feed mill are in the background.*
+
+**Step 2 — Feed mill.** Open the Feed mill to prepare animal feed from your supplies.
+
+![Rancher Feed mill](assets/rancher-step-2-feedmill.webp)
+
+*Step 2: The Feed mill station is open on the ranch. You can choose Hay, Poultry Feed, or Cattle Feed to prepare animal feed. The Cattle barn is in the background.*
+
+### Craftsman in practice
+
+These screenshots show the Craftsman Workshop: first the three workbench slots, then a Furniture craft in progress.
+
+**Step 1 — Workshop.** Walk into the Craftsman Workshop and open the Workshop office. Three workbench slots are ready.
+
+![Craftsman Workshop office](assets/craftsman-step-1-workshop.webp)
+
+*Step 1: Inside the Craftsman Workshop. The Workshop office shows Slot 1, Slot 2, and Slot 3, all free and ready to use.*
+
+**Step 2 — Crafting.** Start a Furniture craft on a free slot. After you confirm, the slot shows a live timer.
+
+![Craftsman crafting Furniture on Slot 1](assets/craftsman-step-2-crafting.webp)
+
+*Step 2: Furniture is crafting on Slot 1. The Furniture bench shows Slot 1 working, a live timer (Finishes in 38s), and that the bag was updated after confirming. Collect finished goods at Pickup.*
+
+### Chef in practice
+
+Walk into the Culinary Kitchen. Ingredients sit on the Prep Table before cooking. Recipes such as Garden Salad and Sandwich need those ingredients in your bag before you start.
+
+![Chef Culinary Kitchen with prep table](assets/chef-step-1-kitchen-prep.webp)
+
+*Inside the Culinary Kitchen: three cooking pots along the kitchen counter, a prep table with ingredients laid out, and the Pantry, Drinks counter, and Warehouse nearby.*
+
 ## Money in Growhaven
 
 | Currency | Use |
@@ -85,6 +135,22 @@ Coin is game money, not cash or a guaranteed claim on GROW. Testnet assets have 
 ### Buying and selling
 
 Visit Market Hall or use player requests and barter in the village. A player can offer a price and another player may accept it. Compare the quoted price, quantity and your next input cost. NPCs are a fallback for basic supplies and sales, not unlimited customers.
+
+### Selling at the Village Market
+
+Visit the Market Hall in the Village, open the Sell tab, choose what you harvested, set the quantity, and sell for Coin. Approve in your wallet if the game asks.
+
+**Step 1 — Sell.** Choose harvested Wheat, set the quantity, and click Sell for Coin.
+
+![Village Market sell form](assets/market-step-1-sell-form.webp)
+
+*Step 1: At the Village Market, the Sell tab is open. Wheat quantity is set to 2, the button reads Sell for 12 Coin, and the game asks you to approve in your wallet. Balance is 20 Coin.*
+
+**Step 2 — Sold.** After the sale completes, Coin goes up and the sold goods leave your bag.
+
+![Village Market trade complete](assets/market-step-2-sold.webp)
+
+*Step 2: The sale is complete. Coin rose from 20 to 32, the bag went from 24/48 to 22/48, and the sold Wheat is gone.*
 
 In the new release you can buy up to twelve ordinary NPC supply units per day; a Farmer has four separate paid fertilizer purchases. Farmers can sell up to 28 units and other professions up to 12, subject to a shared 240 Coin gross NPC sales ceiling. Café NPC customers have additional limits. These limits reset at 08:00 WITA. Player-to-player trades do not consume NPC quotas.
 

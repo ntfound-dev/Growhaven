@@ -1,6 +1,6 @@
 # Multiplayer and chat
 
-Presence is opt-in and presentation-only. The browser sends a random visitor token and approximate scene coordinates to /api/stellar-presence. Server-assigned namespaces separate Stellar Testnet profession rooms and Public Village from Gno and from deployment environments. Each room holds at most 40 visitors and receives a heartbeat every five seconds. Stale entries expire and leaving clears the local peers. The shared Redis limiter restricts request and token rotation rates. Room avatars do not affect collisions, ownership, access or production.
+Public Village joins anonymous presence automatically on entry. Players can leave from the Community menu and rejoin later. Presence remains presentation-only. The browser sends a random visitor token and approximate scene coordinates to /api/stellar-presence. Server-assigned namespaces separate Stellar Testnet profession rooms and Public Village from Gno and from deployment environments. Each room holds at most 40 visitors and receives a heartbeat every five seconds. Stale entries expire and leaving clears the local peers. The shared Redis limiter restricts request and token rotation rates. Room avatars do not affect collisions, ownership, access or production.
 
 Public Village uses a fixed shared layout with a return portal. Only public facility panels are shown there; this is a UI distinction, not a contract-level location requirement.
 
@@ -18,7 +18,7 @@ API, Redis and browser fixture tests have passed. A real-wallet preview with two
 
 ## Integration and configuration
 
-The frontend [presence adapter](../../../app/chain/stellar-presence.mjs) is started only when the player opts in. It creates an ephemeral random 32-byte token, not an account credential. Every five seconds it sends a bounded position update; one request is in flight at a time, with a 4.5-second fetch timeout. Stopping clears local peers and chat state immediately, and sends a best-effort leave. A stale response from a previous scene is ignored. Redis room entries expire after 25 seconds, so a disconnected client does not remain indefinitely.
+The frontend [presence adapter](../../../app/chain/stellar-presence.mjs) starts when the player enters Public Village. It creates an ephemeral random 32-byte token, not an account credential. Every five seconds it sends a bounded position update; one request is in flight at a time, with a 4.5-second fetch timeout. Stopping clears local peers and chat state immediately, and sends a best-effort leave. A stale response from a previous scene is ignored. Redis room entries expire after 25 seconds, so a disconnected client does not remain indefinitely.
 
 The [API handler](../../../api/stellar-presence.mjs) derives the namespace itself: growhaven:presence:<environment>:stellar-testnet-v1:<role>. The role is a scene label, not evidence of an on-chain profession. Each role has one shared room, including Village; production and preview are separate. The limit is 40 including the local visitor (up to 39 peers returned). Server coordinates are bounded to |x| ≤ 7 and |z| ≤ 11; they are normalized scene coordinates, not geographical location.
 

@@ -14,6 +14,7 @@ import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate
 export {estateWirePosition,estateGuestPosition};
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
+import {validStellarAccount} from "../chain/estate-visit-stellar.mjs";
 import {CROPS} from "../professions/farmer/crops.mjs";
 import {worldInput,stick} from "../ui/controls.mjs";
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
@@ -22,7 +23,9 @@ import {mountVisitEstateDecor} from "./estate-visit-decor.mjs";
 
 const fields={Farmer:"plots",Rancher:"animals",Chef:"jobs",Craftsman:"jobs"};
 export function validVisitScene(view,account,owner){
- return !!(view&&validAddress(account)&&validAddress(owner)&&account!==owner&&view.realm===WORLD_V015_REALM&&view.visitor===account&&view.owner===owner&&view.access==="visitor"&&view.canProduce===false&&Object.hasOwn(fields,view.role)&&Number.isSafeInteger(view.height)&&view.height>0&&Array.isArray(view.visual?.[fields[view.role]]));
+ const gno=validAddress(account)&&validAddress(owner)&&view?.realm===WORLD_V015_REALM;
+ const stellar=validStellarAccount(account)&&validStellarAccount(owner)&&view?.realm==="stellar";
+ return !!((gno||stellar)&&view&&account!==owner&&view.visitor===account&&view.owner===owner&&view.access==="visitor"&&view.canProduce===false&&Object.hasOwn(fields,view.role)&&Number.isSafeInteger(view.height)&&view.height>0&&Array.isArray(view.visual?.[fields[view.role]]));
 }
 // Stable grid of public snapshot markers; no production or wallet actions.
 export function visitCells(view){
@@ -132,12 +135,14 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  const join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
  const bubble=createChatBubble(T,player);
  let verifiedChat=false;
- const composer=mountLocalChat(join.parentElement,{client:()=>presence,onIdentity:value=>{verifiedChat=value;},onMute:value=>peers.mute(value)});
- const presence=presenceFactory({world:"v015",estateOwner:view.owner,identityWallet:()=>verifiedChat?view.visitor:null,onVisitors:peers.update,onChat:message=>{if(message)bubble.update(message);else bubble.clear();},onStatus:message=>{composer.sync();
+ const stellarVisit=view.realm==="stellar";
+ if(stellarVisit){join.hidden=true;presenceNote.hidden=true;}
+ const composer=stellarVisit?{sync(){},destroy(){}}:mountLocalChat(join.parentElement,{client:()=>presence,onIdentity:value=>{verifiedChat=value;},onMute:value=>peers.mute(value)});
+ const presence=stellarVisit?{start(){},stop(){},tick(){},active:()=>false}:presenceFactory({world:"v015",estateOwner:view.owner,identityWallet:()=>verifiedChat?view.visitor:null,onVisitors:peers.update,onChat:message=>{if(message)bubble.update(message);else bubble.clear();},onStatus:message=>{composer.sync();
   presenceNote.textContent=message;join.textContent=presence.active()?"Leave shared guests":"Join shared guests";join.setAttribute("aria-pressed",String(presence.active()));
  }});
- join.onclick=()=>{if(isCurrent())presence.active()?presence.stop():presence.start();};
- join.disabled=false;
+ join.onclick=()=>{if(isCurrent()&&!stellarVisit)presence.active()?presence.stop():presence.start();};
+ join.disabled=stellarVisit;
  const leavePresence=()=>{if(presence.active())presence.stop();};
  const hide=()=>{clear();if(document.hidden)leavePresence();};
  player.position.set(layout.spawn.x,0,layout.spawn.z);

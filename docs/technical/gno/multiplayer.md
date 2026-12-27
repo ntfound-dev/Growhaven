@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-Presence remains opt-in and anonymous. Each room holds at most 40 sessions; the server tries up to eight deterministic candidate rooms when the home room is full. A signed room ticket keeps subsequent heartbeats and leave requests in the assigned room. Property visits use an isolated owner namespace with one room and the existing chain permission check. No economic action or wallet signing is performed by presence.
+Public Village joins anonymous presence automatically on entry so nearby players and local chat are available immediately. Players can leave from Menu → Community → Village community and rejoin later. Each room holds at most 40 sessions; the server tries up to eight deterministic candidate rooms when the home room is full. A signed room ticket keeps subsequent heartbeats and leave requests in the assigned room. Property visits use an isolated owner namespace with one room and the existing chain permission check. No economic action or wallet signing is performed by presence.
 
 Chat is plain text, at most 100 Unicode code points, one queued message per five-second heartbeat. The server excludes a message from responses after 12 seconds. The last message may remain in the position record until the next heartbeat, leave, or expiry. Stale presence expires after 25 seconds. The client displays a received bubble for up to 12 seconds from receipt, not necessarily 12 seconds from the original send. Clients draw temporary oval speech bubbles on avatars, using one shared renderer. Local mute hides remote bubbles. No history or direct messages. Do not put personal information in chat.
 

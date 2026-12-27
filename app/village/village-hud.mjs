@@ -114,7 +114,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  doc.addEventListener("pointerdown",e=>{if(!camera.hidden&&!camera.contains(e.target)&&!cameraTrigger.contains(e.target))setCameraOpen(false);});
  doc.addEventListener("keydown",e=>{if(e.key==="Escape"&&!camera.hidden){setCameraOpen(false);cameraTrigger.focus();}});
  const go=(id,fn)=>{el(id).onclick=()=>{menu.close();fn();};};
- go("village-menu-directory",openDirectory);go("village-menu-feed",showFeed);go("adventure-invite",guideToReferral);go("adventure-visit",openVisits);el("adventure-invite").hidden=!!estate||!v012;el("adventure-visit").hidden=release!=="v015"||!!estate;
+ go("village-menu-directory",openDirectory);go("village-menu-feed",showFeed);go("adventure-invite",guideToReferral);go("adventure-visit",openVisits);el("adventure-invite").hidden=!!estate||!v012;el("adventure-visit").hidden=!(release==="v015"||stellar)||!!estate;
  el("village-menu-feed").hidden=!!estate;
  el("village-menu-connect").onclick=()=>el("village-connect").click();
  const syncWallet=async()=>{if(trading.state().scope)await trading.sync();else await trading.resume();await refreshGrow();};

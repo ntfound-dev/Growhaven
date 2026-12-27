@@ -1,6 +1,6 @@
 import {chatMessageKey,selectedChatMessage} from "./chat-selection.mjs";
 import {CHAT_MAX} from "./chat-protocol.mjs";
-// Shared composer for the village and property visits. Opt-in; no chat history.
+// Shared composer for the village and property visits. Shown while presence is active; no chat history.
 export function mountLocalChat(host,{client,onMute=()=>{},onIdentity=null}){
  const doc=host.ownerDocument,form=doc.createElement("form"),input=doc.createElement("input"),send=doc.createElement("button"),mute=doc.createElement("button"),status=doc.createElement("small");
  form.className="local-chat";form.hidden=true;input.type="text";input.maxLength=CHAT_MAX;input.placeholder="Say something…";input.setAttribute("aria-label","Local chat");input.autocomplete="off";
@@ -51,7 +51,7 @@ export function mountLocalChat(host,{client,onMute=()=>{},onIdentity=null}){
    finally{send.disabled=false;sync();}
    return;
   }
-  if(room?.say(input.value)){input.value="";status.textContent="Queued for local chat";}else status.textContent="Join the room or wait for the previous message.";});
+  if(room?.say(input.value)){input.value="";status.textContent="Queued for local chat";}else status.textContent=room?.needsVerification?.()?"Verify chat to speak.":"Wait for the previous message, or rejoin the shared village.";});
  form.addEventListener("keydown",e=>{e.stopPropagation();});
  function sync(){
   if(client()?.needsVerification)send.textContent=client().needsVerification()?"Verify chat":"Say";

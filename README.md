@@ -2,9 +2,18 @@
 
 ![Growhaven](app/assets/growhaven-logo.webp)
 
-A 3D farming, ranching, business and life simulation developed by DXJ Labs. The Gno.land client is available; Stellar Protocol 30 Testnet gameplay and signed trade tests are verified, with a production browser client. Isolated Smart Account Kit, Relayer and TGROW proofs passed; public Auto-sign and conversion remain disabled.
+A 3D farming, ranching, business and life simulation developed by DXJ Labs. The Gno.land client is available. Stellar Protocol 30 Testnet V0.1.6 is live with 4 professions, Village Market, Public Village (auto-join presence, SEP-53 verified local chat, and 3D Visit a player), and public Auto-sign (20/30/60m) enabled on Testnet, while `convert_coin` and paid packs (`buy_cosmetic_pack`, `buy_productive_pack`) remain intentionally gated.
 
-[Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
+[Play Growhaven](https://growhaven-pi.vercel.app/) · [Play on Stellar Testnet](https://growhaven-pi.vercel.app/app/village.html?network=stellar&realm=v013) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
+
+## Stellar Testnet V0.1.6
+
+Judges can verify the live Protocol 30 Testnet deployment on-chain immediately:
+
+- World: [`CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6`](https://stellar.expert/explorer/testnet/contract/CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6)
+- TGROW Token: [`CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM`](https://stellar.expert/explorer/testnet/contract/CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM)
+- Treasury: [`GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB`](https://stellar.expert/explorer/testnet/account/GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB)
+- Faucet: [`GBS4JHTWSIQMRIHVIY6UF6KDHBGELF5GRBRAUFVIXN5YFLXAF47GNYYH`](https://stellar.expert/explorer/testnet/account/GBS4JHTWSIQMRIHVIY6UF6KDHBGELF5GRBRAUFVIXN5YFLXAF47GNYYH)
 
 ## Review and play
 

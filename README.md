@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://growhaven-pi.vercel.app/">Play Growhaven</a></strong> ·
+  <strong><a href="https://growhaven-pi.vercel.app/app/stellar.html">Play on Stellar Testnet</a></strong> ·
   <a href="https://growhaven-pi.vercel.app/app/village.html?network=stellar&amp;realm=v013">Explore the Stellar village</a> ·
+  <a href="https://growhaven-pi.vercel.app/">Play on Gno.land</a> ·
   <a href="docs/player-guide.md">Player guide</a>
 </p>
 
@@ -29,6 +30,15 @@ Mira, the village **Chef**, wants to serve breakfast. She buys wheat from Arlo, 
 In the Public Village, you can chat with other players, visit a neighbor’s farm with their permission and post orders for supplies. On Stellar, the contract holds the buyer’s Coin until the seller delivers the goods.
 
 [View the café demo and its 22 transactions](docs/technical/stellar/cafe-demo.md) · [Learn the controls](docs/growhaven-3d.md)
+
+## Stellar Hacks: Full Orbit
+
+Growhaven's game concept and 3D world existed before the hackathon. The Stellar implementation was built during the submission period.
+
+- **Contracts:** [8 Soroban contract addresses](docs/technical/stellar/current-status.md)
+- **On-chain proof:** [26 signed gameplay receipts](docs/technical/stellar/testnet-verification.md) and [22-transaction café demo](docs/technical/stellar/cafe-demo.md)
+- **Tests:** [commands and results](docs/technical/stellar/current-status.md) · [CI runs](https://github.com/ntfound-dev/Growhaven/actions)
+- **Reviewer guide:** [start here](docs/technical/stellar/review.md)
 
 ## Choose a network
 

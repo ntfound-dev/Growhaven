@@ -3,7 +3,11 @@
 </h1>
 
 <p align="center">
-  A 3D village life sim by DXJ Labs. Pick a profession, build your homestead and trade with your neighbors.
+  Growhaven is a multiplayer farming and life simulation game where players grow crops, raise animals, craft goods and run their own businesses. Every profession plays a part in the village economy.
+</p>
+
+<p align="center">
+  Developed by DXJ Labs.
 </p>
 
 <p align="center">

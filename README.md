@@ -1,60 +1,51 @@
-# Growhaven
+<h1 align="center">
+  <img src="app/assets/growhaven-logo.webp" alt="Growhaven" width="240">
+</h1>
 
-![Growhaven](app/assets/growhaven-logo.webp)
+<p align="center">
+  A 3D village life sim by DXJ Labs. Pick a profession, build your homestead and trade with your neighbors.
+</p>
 
-A 3D farming, ranching, business and life simulation developed by DXJ Labs. The Gno.land client is available. Stellar Protocol 30 Testnet V0.1.6 is live with 4 professions, Village Market, Public Village (auto-join presence, SEP-53 verified local chat, and 3D Visit a player), and public Auto-sign (20/30/60m) enabled on Testnet, while `convert_coin` and paid packs (`buy_cosmetic_pack`, `buy_productive_pack`) remain intentionally gated.
+<p align="center">
+  <strong><a href="https://growhaven-pi.vercel.app/">Play Growhaven</a></strong> ·
+  <a href="https://growhaven-pi.vercel.app/app/village.html?network=stellar&amp;realm=v013">Explore the Stellar village</a> ·
+  <a href="docs/player-guide.md">Player guide</a>
+</p>
 
-[Play Growhaven](https://growhaven-pi.vercel.app/) · [Play on Stellar Testnet](https://growhaven-pi.vercel.app/app/village.html?network=stellar&realm=v013) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
+<p align="center">
+  <img src="docs/assets/growhaven-field.jpg" alt="Arlo waters his wheat field" width="32%">
+  <img src="docs/assets/growhaven-ranch.jpg" alt="Lila walks to the cattle barn" width="32%">
+  <img src="docs/assets/growhaven-cafe.jpg" alt="Mira arrives at her café" width="32%">
+</p>
 
-## Stellar Testnet V0.1.6
+## One breakfast, four professions
 
-Judges can verify the live Protocol 30 Testnet deployment on-chain immediately:
+Mira, the village **Chef**, wants to serve breakfast. She buys wheat from Arlo, a **Farmer**, and milk from Lila, a **Rancher**. With an egg from her pantry, she has everything she needs to cook. Finn, the **Craftsman**, builds a table that gives the café two more seats. Then Arlo comes back to buy breakfast.
 
-- World: [`CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6`](https://stellar.expert/explorer/testnet/contract/CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6)
-- TGROW Token: [`CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM`](https://stellar.expert/explorer/testnet/contract/CBVOES6WGLAESPZU3LISCI2PO7U5PWEBNPZBFGPVVNYIKSYY5ZTQLKFM)
-- Treasury: [`GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB`](https://stellar.expert/explorer/testnet/account/GCUKOHOMXAK4UJYRWZ6JDNIPJN2SL4R6SLHCD7NFHWUTRR7Y464CFBHB)
-- Faucet: [`GBS4JHTWSIQMRIHVIY6UF6KDHBGELF5GRBRAUFVIXN5YFLXAF47GNYYH`](https://stellar.expert/explorer/testnet/account/GBS4JHTWSIQMRIHVIY6UF6KDHBGELF5GRBRAUFVIXN5YFLXAF47GNYYH)
+In the Public Village, you can chat with other players, visit a neighbor’s farm with their permission and post orders for supplies. On Stellar, the contract holds the buyer’s Coin until the seller delivers the goods.
 
-## Review and play
+[View the café demo and its 22 transactions](docs/technical/stellar/cafe-demo.md) · [Learn the controls](docs/growhaven-3d.md)
 
-[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/technical/gno/unified-contract.md) explains the unified V016 candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
+## Choose a network
+
+| Network | Start playing | Technical guide |
+| --- | --- | --- |
+| [Stellar Testnet · v0.1.6](docs/technical/stellar/current-status.md) | [Create a character](https://growhaven-pi.vercel.app/app/stellar.html) | [Stellar reviewer guide](docs/technical/stellar/review.md) |
+| Gno.land · v0.1.3 | [Open the game](https://growhaven-pi.vercel.app/) | [Gno.land reviewer guide](docs/technical/gno/review.md) |
+
+Each network keeps its own characters, items and balances. On Stellar, your profession is permanent. [Check wallet requirements](docs/technical/stellar/getting-started.md) before choosing one.
 
 ## Run locally
 
-Node.js 24 and GNU Make recommended.
+Use Node.js 24 and GNU Make. Run `make install` once, then choose one server.
 
-Gno.land V0.1.3:
+- **Stellar** — Run `make fe-stellar` and open [localhost:4173/app/?network=stellar](http://localhost:4173/app/?network=stellar). The built client connects to Stellar Testnet using the [configured contracts](packages/wallet/stellar/networks.mjs).
+- **Gno.land** — Run `make fe` and open [localhost:4173](http://localhost:4173/). Local play and Onyx Testnet use separate ledgers.
 
-```sh
-make install
-make fe
-```
+Run `make help` for development and test commands. Optional settings are in [`.env.example`](.env.example).
 
-Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
-
-Stellar Testnet V0.1.6 (built client; `make fe` serves the Gno source tree and does not enable Stellar):
-
-```sh
-make install
-make fe-stellar
-```
-
-Open http://localhost:4173/app/?network=stellar or http://localhost:4173/app/village.html?network=stellar&realm=v013. Live deployed client: [Play on Stellar Testnet](https://growhaven-pi.vercel.app/app/village.html?network=stellar&realm=v013).
-
-Optional local configuration: copy [`.env.example`](.env.example) to `.env`. Stellar Testnet contract IDs are compiled from `packages/wallet/stellar/networks.mjs`; copying `.env` is not required.
-
-Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/technical/gno/local-development.md) for prerequisites.
-
-## Repository
-
-[Game client](app/README.md) · [Gno contracts](contracts/gno/README.md) · [Stellar contracts and deployment](docs/technical/stellar/README.md) · [Tools and tests](tools/README.md) · [CI](.github/workflows/README.md)
-
-[System architecture](docs/technical/gno/architecture.md) · [Security model](docs/technical/gno/security.md) · [Backend and API](docs/technical/gno/backend.md)
-
-[Multiplayer and chat](docs/technical/gno/multiplayer.md) · [Account linking](docs/technical/gno/social-accounts.md) · [Release status](docs/technical/gno/current-status.md)
+[Documentation](docs/README.md) · [Game client](app/README.md) · [Stellar contracts](docs/technical/stellar/README.md) · [Gno contracts](contracts/gno/README.md) · [Privacy](docs/privacy.md)
 
 ## License
 
-[MIT License](LICENSE) — Copyright (c) 2026 DXJ Labs.
-
-Original software and associated documentation are licensed under MIT. Original standalone artwork and branding are covered separately by [ASSET-LICENSE.md](ASSET-LICENSE.md). Third-party licenses and previously granted rights remain unaffected.
+DXJ Labs licenses the original code and documentation under [MIT](LICENSE). [Artwork and branding](ASSET-LICENSE.md) have separate terms. Third-party licenses and previously granted rights remain unchanged.

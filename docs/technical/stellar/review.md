@@ -4,6 +4,8 @@ The existing Gno game predates Stellar Full Orbit and is baseline work. New Stel
 
 ## Evidence
 
+[Follow the café demo](cafe-demo.md) to trace a wheat order from the chef’s payment to the farmer’s delivery, then check the final café sale.
+
 | Criterion | Evidence and limits |
 |---|---|
 | Working product | [Public Stellar Testnet V0.1.6 client](https://growhaven-pi.vercel.app/app/village.html?network=stellar&realm=v013), Protocol 30 world [`CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6`](https://stellar.expert/explorer/testnet/contract/CDC2YBMRZXTPPHF4MAVF6FAVXFPGBIJLG23Z3VKOGY6AIXMNUA46JJA6) with TGROW TokenTreasury settlement and public Auto-sign for provisioned Smart Accounts, [26 signed Testnet receipts and 83 assertions](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463), passing transport/browser/frontend fixtures; physical-wallet verification pending. Conversion and paid packs remain intentionally gated. No mainnet. |
